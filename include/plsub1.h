@@ -1,0 +1,95 @@
+/* The fighters' shared moves: rates, landing, attacks, supers and throws. */
+#ifndef PLSUB1_H
+#define PLSUB1_H
+
+#include "player.h"
+
+void ef_char_set2(WORK *wp, PLW *pw, int tblno);
+void ef_catch_hosei0(PLW *pw, WORK *wp);
+int ef_nage_range_ck(PLW *pw, PLW *em, WORK *wp, int atck_hit, HIT_RANGE *range);
+int ef_catch_ck(PLW *pw, WORK *wp, int atck_hit);
+void score_wait_set(PLW *pw);
+void score_wait_wait(PLW *pw);
+void pl_suki_move(PLW *pw);
+void pl_rate_dir_x(PLW *pw);
+void pl_rate_dir(PLW *pw);
+void pl_rate_add_y(PLW *pw);
+void pl_rate_add_x(PLW *pw);
+void pl_rate_add(PLW *pw);
+void rate_x_dir(PLW *pw);
+void pl_rate_clr_x(PLW *pw);
+void pl_rate_clr(PLW *pw);
+void land_pos_set(PLW *pw);
+int land_pos_ck2(PLW *pw, short offs);
+int land_pos_ck(PLW *pw);
+int auto_atck_set(PLW *pw);
+int pl0f_auto_atck(PLW *pw);
+int special_req_ck(void);
+void rate_escape1(PLW *pw);
+void rate_escape0(PLW *pw);
+void rate_escape(PLW *pw);
+void rate_dash3(PLW *pw);
+void rate_dash2(PLW *pw);
+void rate_dash1(PLW *pw);
+void rate_dash0(PLW *pw);
+void rate_dash(PLW *pw);
+int pshl_hit_stop_ck(HITW *wp);
+void pshl_tbl_set2(HITW *w, unsigned char type);
+void pshl_tbl_set(HITW *w, unsigned char type);
+int pl_rensya(PLW *pw);
+void cancel_time_set(PLW *pw);
+int vampire_air_atck(PLW *pw);
+int pl_touroku(PLW *pw);
+void pl_at_mv_x(PLW *pw);
+void pl_atck_move(PLW *pw);
+void pl_atck_nml(PLW *pw, int tblofst);
+void shl_super_time_set(PLW *pw);
+void super_time_set(PLW *pw);
+void gc_calc(PLW *pw);
+void especial_calc(PLW *pw);
+int especial_ck(PLW *pw);
+void em_es_checker(PLW *pw);
+void combo_calc(PLW *pw);
+void combo_last_ck(PLW *pw, unsigned char level);
+void combo_kick(PLW *pw, COM_WORK *cw);
+void combo_punch(PLW *pw, COM_WORK *cw);
+void pl_sp_kick(PLW *pw, COM_WORK *cw);
+void pl_sp_punch(PLW *pw, COM_WORK *cw);
+int pl_oricom_ok_ck(PLW *pw, int no, int super);
+int pl_sp_ok_ck_2(PLW *pw, int no, int super);
+int pl_btn_ck2(PLW *pw);
+int pl_level_up_ok_ck(PLW *pw, int no, int super);
+int pl_btn_ck(PLW *pw);
+int pl_uc_ok_ck(PLW *pw);
+int pl_u_guard_ok_ck(PLW *pw, int no, int super);
+int u_guard_ok_ck(PLW *pw);
+int pl_sp_ok_ck4(PLW *pw);
+int pl_sp_ok_ck3(PLW *pw);
+int pl_sp_ok_ck2(PLW *pw);
+int pl_sp_ok_ck(PLW *pw);
+int d_atck_ok_ck(PLW *pw);
+int super_ok_ck2(PLW *pw);
+int super_ok_ck(PLW *pw);
+int level_up_ok_ck(PLW *pw);
+int oricom_ok_ck(PLW *pw);
+int em_super_ck(PLW *pw);
+int super_ck(PLW *pw);
+int em_super3_ck(PLW *pw);
+int super3_ck(PLW *pw);
+void catch_hosei1(PLW *pw);
+void catch_hosei0(PLW *pw);
+int pl_nige_check(PLW *pw, PLW *em);
+void pl_furi_check(PLW *pw);
+int catch_dm_calc3(PLW *pw, int atck_hit);
+int catch_dm_calc(PLW *pw, int atck_hit);
+void catch_out2(PLW *pw, int atck_hit);
+void catch_out(PLW *pw, int atck_hit);
+void ok_catch(PLW *pw);
+int dm_catch_check1(PLW *pw, int atck_hit);
+int dm_catch_check(PLW *pw, int atck_hit);
+int catch_check(PLW *pw, int atck_hit);
+int jp_catch_ck0(PLW *pw, PLW *em, int atck_hit);
+int jp_catch_check4(PLW *pw, int atck_hit);
+int jp_catch_check(PLW *pw, int atck_hit);
+
+#endif

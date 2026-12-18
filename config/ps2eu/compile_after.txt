@@ -1,0 +1,7 @@
+# Modules mwccps2 compiles in the same run as another module's file, after it: MODULE FIRST, a pair a line
+# (tools/project.py's compiled_after). The compiler carries state from one file of a run to the next, as the one
+# compiler Capcom's IDE kept loaded did, so MODULE's object is not the one its file gives alone.
+
+# flPADACRConf: after the helper call for ps2PAD.c's double addition, the compiler takes a conversion helper's call
+# to read a1 as well as a0, so a1 holds nothing before that call and the routine saves one more register
+acrsdk/common/mlPAD acrsdk/ps2/ps2PAD

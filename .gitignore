@@ -1,0 +1,7 @@
+# everything the build makes
+/build/
+# your copy of the game, and the toolchains tools/toolchains.py fetches
+/rom/*
+!/rom/README
+/toolchains/
+__pycache__/

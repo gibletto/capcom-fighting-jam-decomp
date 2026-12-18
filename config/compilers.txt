@@ -1,0 +1,150 @@
+# Which compiler builds a C module (tools/project.py): GLOB COMPILER [FLAGS...], one module path glob a line.
+# The first line whose glob matches the module (lib/abs, src/enemy) wins; a module no line matches is built with
+# mwccps2 (project.CC_BUILD, 3.0b50) and project.CFLAGS. mwcc-b38 pins a module to mwccps2 3.0b38, with
+# project.CFLAGS when the line gives no flags.
+#
+# lib/: SCE's build of newlib 1.10 and of libgcc comes first, module by module: they were built with -g, which the
+# driver passes on to the assembler, and under which it moves no instruction into a delay slot (only the
+# compiler's own fills are made). The globs catch only those libraries' modules.
+
+# newlib's libc, with -fno-builtin as newlib builds it, so its calls stay calls.
+lib/_*_r ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/_Balloc ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__errno ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/errno ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__malloc_lock ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__sfvwrite ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__smakebuf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__sprint ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__sread ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__submore ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__svfscanf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__swsetup ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/_fwalk ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/_ctype_ ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/abs ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/atof ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/atoi ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/atol ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/eofread ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/exit ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/fflush ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/fread ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/impure_data ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/lflush ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/malloc ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/malloc_extend_top ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/quorem ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/std ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/strcasecmp ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/strstr ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/strupr ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/vsprintf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+
+# newlib's libm (fdlibm, with _FLT_LARGEST_EXPONENT_IS_NORMAL and _FLT_NO_DENORMALS for the EE's floats), built
+# as libc is, so fabs and the like are calls.
+lib/__ieee754_* ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__kernel_* ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/__infinity ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/atan ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/atan2 ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/copysignf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/cosf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/fabs ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/fabsf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/floor ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/floorf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/isinf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/isnan ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/log ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/scalbnf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/sqrt ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/sqrtf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+lib/tanf ee-gcc2.96 -O2 -G0 -g -fno-builtin
+
+# libgcc's libgcc2.c.
+lib/__*di3 ee-gcc2.96 -O2 -G0 -g
+lib/__fix* ee-gcc2.96 -O2 -G0 -g
+lib/__float* ee-gcc2.96 -O2 -G0 -g
+
+# libgcc's fp-bit.c, under US_SOFTWARE_GOFAST's names.
+lib/__make_* ee-gcc2.96 -O2 -G0 -g
+lib/__pack_* ee-gcc2.96 -O2 -G0 -g
+lib/__unpack_* ee-gcc2.96 -O2 -G0 -g
+lib/__fpcmp_parts_d ee-gcc2.96 -O2 -G0 -g
+lib/__thenan_df ee-gcc2.96 -O2 -G0 -g
+lib/_fpadd_parts ee-gcc2.96 -O2 -G0 -g
+lib/dp* ee-gcc2.96 -O2 -G0 -g
+lib/fptodp ee-gcc2.96 -O2 -G0 -g
+lib/litodp ee-gcc2.96 -O2 -G0 -g
+
+# SCE's own libraries (libgraph, libdma, libvu0, libkernl) and Namco's n246jvio: 16-byte register save slots, written
+# with sd, which 2.96 doesn't give, and two nops before each div.s. libvu0 is assembled by the compiler's own assembler
+# (tools/project.py), and so is libkernl: resetiop's short loop has the nops of its R5900 fix, which 2.96's doesn't add.
+lib/sceGsResetGraph ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceGsResetPath ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceGsSyncV ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceGsSyncPath ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceGsSyncVCallback ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceGsSetDefLoadImage ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceGsExecLoadImage ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/WaitDma ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceVu0ApplyMatrix ee-gcc2.9-991111-01 -O2 -G0
+lib/n246jvio ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sifcmd ee-gcc2.9-991111-01 -O2 -G0
+lib/sifrpc ee-gcc2.9-991111-01 -O2 -G0
+lib/filestub ee-gcc2.9-991111-01 -O2 -G0
+lib/iopheap ee-gcc2.9-991111-01 -O2 -G0
+lib/resetiop ee-gcc2.9-991111-01 -O2 -G0
+lib/rebootnotify ee-gcc2.9-991111-01 -O2 -G0
+lib/deci2 ee-gcc2.9-991111-01 -O2 -G0
+lib/glue ee-gcc2.9-991111-01 -O2 -G0
+lib/__ps2_klibinfo__ ee-gcc2.9-991111-01 -O2 -G0
+lib/setD3_CHCR ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/setD4_CHCR ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceMpegInit ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/_initSeqAgain ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/_defStopDMA ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/_doCSC ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/_motionComp0 ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/timer ee-gcc2.9-991111-01 -O2 -G0
+lib/initsys ee-gcc2.9-991111-01 -O2 -G0
+lib/timeralarm ee-gcc2.9-991111-01 -O2 -G0
+lib/thread ee-gcc2.9-991111-01 -O2 -G0
+lib/tty ee-gcc2.9-991111-01 -O2 -G0
+lib/cache ee-gcc2.9-991111-01 -O2 -G0
+lib/intr ee-gcc2.9-991111-01 -O2 -G0
+lib/diei ee-gcc2.9-991111-01 -O2 -G0
+lib/execpatch ee-gcc2.9-991111-01 -O2 -G0
+lib/exec ee-gcc2.9-991111-01 -O2 -G0
+lib/alarm ee-gcc2.9-991111-01 -O2 -G0
+lib/tlb ee-gcc2.9-991111-01 -O2 -G0
+lib/loadfile ee-gcc2.9-991111-01 -O2 -G0
+lib/kprintf ee-gcc2.9-991111-01 -O2 -G0
+lib/RFU000_FullReset ee-gcc2.9-991111-01 -O2 -G0
+lib/_kTLBException ee-gcc2.9-991111-01 -O2 -G0
+lib/sceSifWriteBackDCache ee-gcc2.9-991111-01 -O2 -G0
+lib/scePad2Init ee-gcc2.9-991111-01 -O2 -G0
+lib/sceVibGetProfile ee-gcc2.9-991111-01 -O2 -G0
+lib/sceDbcGetModVersion ee-gcc2.9-991111-01 -O2 -G0
+lib/sceCdCallback ee-gcc2.9-991111-01+as2.96 -O2 -G0 -fno-common
+lib/sceMcInit ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceCdRead ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceCdSeek ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceCdGetError ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceCdBreak ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceCdMmode ee-gcc2.9-991111-01+as2.96 -O2 -G0
+lib/sceCdReadClock ee-gcc2.9-991111-01+as2.96 -O2 -G0
+
+# CRI's file-system modules (CVFS, DVCI, HTCI) were built with -fno-strict-aliasing, and the other CRI libraries
+# were not.
+lib/cvFsCallUsrErrFn ee-gcc2.96 -O2 -G0 -fno-strict-aliasing
+lib/dvci_conv_fname ee-gcc2.96 -O2 -G0 -fno-strict-aliasing
+lib/htci_is_inc_colon ee-gcc2.96 -O2 -G0 -fno-strict-aliasing
+
+# CRI Sofdec's seamless-play module was built without -fgcse: mwPlyLinkStm reads the link flag again after a store.
+lib/mwPlyEntryFname ee-gcc2.96 -O2 -G0 -fno-gcse
+
+# lib/: the rest, SCE's, CRI's and Namco's libraries, built with ee-gcc 2.96 (CRI's version strings say
+# "GCC2096 SCE2810").
+lib/* ee-gcc2.96 -O2 -G0

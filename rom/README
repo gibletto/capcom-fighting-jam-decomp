@@ -1,0 +1,12 @@
+Put your copies of the game here.
+
+MAME's fghtjam.zip (Capcom Fighting Jam, JAM1 Ver. A): the build reads only the security cart from it,
+jam1vera.ic002, the memory card with the program, FJMLOAD, on it, and jam1vera_spr.ic002, the card's spare bytes.
+It takes the game's sound banks and VU1 microcode from that copy of FJMLOAD, and writes the rebuilt program back
+into a copy of the card (build/jam1vera.ic002 and build/jam1vera_spr.ic002). The DVD (jam1-dvd0.chd) is not
+needed. The card also has all of the Japanese and European PS2 programs' data, so those two build from it as well.
+
+A PS2 disc: the US or European disc of Capcom Fighting Evolution, or the Japanese disc of Capcom Fighting Jam, as an
+.iso, a .bin with its .cue, or a .chd (which needs MAME's chdman). Any file name will do: tools/setup.py finds the
+disc that boots the program it is building. The build takes that program's data from it, and writes the whole disc
+back out with the rebuilt program on it (build/ps2us/SLUS_209.50.iso, and so on).

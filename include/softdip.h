@@ -1,3 +1,4 @@
+/* The soft DIP switches. */
 #ifndef SOFTDIP_H
 #define SOFTDIP_H
 

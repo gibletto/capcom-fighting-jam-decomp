@@ -4,6 +4,26 @@
 
 #define JVIO_ID_LEN 102 /* a board's ID string, its terminator included */
 
+/* a player's switch word, the first byte high */
+#define JVS_SW_START 0x8000
+#define JVS_SW_SERVICE 0x4000
+#define JVS_SW_UP 0x2000
+#define JVS_SW_DOWN 0x1000
+#define JVS_SW_LEFT 0x0800
+#define JVS_SW_RIGHT 0x0400
+#define JVS_SW_B1 0x0200
+#define JVS_SW_B2 0x0100
+#define JVS_SW_B3 0x0080
+#define JVS_SW_B4 0x0040
+#define JVS_SW_B5 0x0020
+#define JVS_SW_B6 0x0010
+#define JVS_SW_B7 0x0008
+#define JVS_SW_B8 0x0004
+
+/* the system byte */
+#define JVS_SYS_TEST 0x80
+#define JVS_SYS_TILT 0x40
+
 unsigned char n246JvioJammaMode(void); /* nonzero when the switches come from a Jamma I/O, not JVS boards */
 int n246JvioCreditDec(int board, int slot, unsigned short num); /* 0 once taken off, else busy */
 int n246JvioCoinDec(int board, int slot, unsigned short num);   /* 0 once taken off, else busy */
@@ -12,42 +32,42 @@ void n246JvioCounterSet(unsigned char num); /* the coin counters to step */
 int n246JvioCoinSub(int board, int slot, unsigned short num); /* 0 once taken off, else busy */
 void n246JvioCoinClear(void);
 unsigned char *n246JvioWork(void); /* the library's work, which the packets go through */
-/* node 0 the library, else an I/O board: its name, version or specification, as no picks */
+/* node 0 the library, else an I/O board: its name, version or specification, as no picks it */
 char *n246JvioNodeInfo(unsigned char node, int no, char *work);
 int n246JvioReady(int read_first); /* 1 once the IOP has taken the last monitor settings; its report read first when read_first */
 
 /* what an I/O board has (its JVS feature check) */
 typedef struct {
-    unsigned char players;     /* 0x148 */
-    unsigned char switches;    /* 0x149: per player */
-    unsigned char coins;       /* 0x14A: slots */
-    unsigned char analogs;     /* 0x14B: channels */
-    unsigned char rotaries;    /* 0x14C */
-    unsigned char keycode;     /* 0x14D */
-    unsigned char screens;     /* 0x14E */
-    unsigned char cards;       /* 0x14F */
-    unsigned char hoppers;     /* 0x150 */
-    unsigned char gpos;        /* 0x151: general outputs */
-    unsigned char analog_outs; /* 0x152 */
-    unsigned char misc;        /* 0x153: misc switch bits */
-    unsigned char cyber_lead;  /* 0x154 */
-    unsigned char slotlink;    /* 0x155 */
-    unsigned char pl_set;      /* 0x156: takes Namco's "PL" setting */
-    unsigned char sys_sw;      /* 0x157: answers Namco's board switch read */
-    unsigned char namco;       /* 0x158 */
-    unsigned char backup;      /* 0x159 */
-    unsigned char char_width;  /* 0x15A */
-    unsigned char char_height; /* 0x15B */
-    unsigned char analog_bits; /* 0x15C */
+    unsigned char players;     /* 0x00 */
+    unsigned char switches;    /* 0x01: per player */
+    unsigned char coins;       /* 0x02: slots */
+    unsigned char analogs;     /* 0x03: channels */
+    unsigned char rotaries;    /* 0x04 */
+    unsigned char keycode;     /* 0x05 */
+    unsigned char screens;     /* 0x06 */
+    unsigned char cards;       /* 0x07 */
+    unsigned char hoppers;     /* 0x08 */
+    unsigned char gpos;        /* 0x09: general outputs */
+    unsigned char analog_outs; /* 0x0A */
+    unsigned char misc;        /* 0x0B: misc switch bits */
+    unsigned char cyber_lead;  /* 0x0C */
+    unsigned char slotlink;    /* 0x0D */
+    unsigned char pl_set;      /* 0x0E: takes Namco's "PL" setting */
+    unsigned char sys_sw;      /* 0x0F: answers Namco's board switch read */
+    unsigned char namco;       /* 0x10 */
+    unsigned char backup;      /* 0x11 */
+    unsigned char char_width;  /* 0x12 */
+    unsigned char char_height; /* 0x13 */
+    unsigned char analog_bits; /* 0x14 */
     unsigned char screen_x_bits;
     unsigned char screen_y_bits;
-    unsigned char char_type; /* 0x15F */
+    unsigned char char_type; /* 0x17 */
 } JVIO_SPEC;
 
 /* what is read from or written to a board each frame (n246JvioInputSet) */
 typedef struct {
-    unsigned char players;  /* 0x160 */
-    unsigned char switches; /* 0x161: bits per player */
+    unsigned char players;  /* 0x00 */
+    unsigned char switches; /* 0x01: bits per player */
     unsigned char coins;
     unsigned char analogs;
     unsigned char rotaries;
@@ -55,13 +75,13 @@ typedef struct {
     unsigned char screens;
     unsigned char cards;
     unsigned char hoppers;
-    unsigned char gpos; /* 0x169: bits */
+    unsigned char gpos; /* 0x09: bits */
     unsigned char analog_outs;
-    unsigned char misc; /* 0x16B: bits */
-    unsigned char led;  /* 0x16C */
-    unsigned char namco_in; /* 0x16D: words read by Namco's JVN_IN (0x73) */
+    unsigned char misc; /* 0x0B: bits */
+    unsigned char led;  /* 0x0C */
+    unsigned char namco_in; /* 0x0D: words read by Namco's JVN_IN (0x73) */
     unsigned char spare;    /* cleared, never read */
-    unsigned char sys_sw; /* 0x16F: the board switches (InputSet's 'D') */
+    unsigned char sys_sw; /* 0x0F: the board switches (InputSet's 'D') */
 } JVIO_REQ;
 
 /* a node's state: node 0 the library, else an I/O board */
@@ -72,7 +92,7 @@ typedef struct {
     unsigned char cmdrev;
     unsigned char jvsrev;
     unsigned char commver;
-    unsigned char pad00F;
+    unsigned char unused;
     unsigned char system;          /* 0x010: the JVS system switches, test 0x80 */
     unsigned char sys_sw;          /* 0x011: the test and tilt switches */
     unsigned short sw[4][4];       /* 0x012: each side's switches */
@@ -135,6 +155,22 @@ void n246JvioLedStart(unsigned char *list, unsigned char *data, int check, unsig
 int n246JvioLedStep(void);
 int n246JvioLedTotal(void); /* the LED download's address pairs */
 int n246JvioLedDone(void);
+void n246JvioCountGet(int *count); /* the coin decrement under way: its step, node, slot and coins left */
+void n246JvioRecvSync(void);       /* the replies' work read past the data cache */
+unsigned char *n246JvioTxBuf(void);  /* the packet buffers in the library's work */
+unsigned char *n246JvioRxBuf(void);
+unsigned char *n246JvioTx2Buf(void);
+unsigned char *n246JvioRx2Buf(void);
+void n246JvioBootReset(void); /* n246JvioBoot from its first step, a step a call */
+void n246JvioBootStep(void);
+unsigned char n246JvioNamcoInputSet(unsigned char n, char kind, unsigned char num); /* 'L' LEDs, 'D' board switches */
+void n246JvioMainIdSet(unsigned char *id); /* the main board's ID string to each Namco board */
+void n246JvioNamcoUnlock(void);            /* Namco's own commands to every board */
+void n246JvioSumSet(volatile unsigned char *pkt); /* a packet's checksum */
+int n246JvioTxDone(void);          /* the boot packet: 1 once answered, -1 when it failed, else 0 */
+int n246JvioTxCheck(int skip);     /* as n246JvioTxDone, 1 at once when skip */
+void n246JvioReinit(void);         /* the library started over */
+unsigned char n246JvioJammaSystem(void); /* the Jamma side's test and tilt, as a JVS system byte */
 
 /* the routines the library calls, which the game provides */
 void jvio_recv(void);                         /* the I/O's replies read into the library's work */

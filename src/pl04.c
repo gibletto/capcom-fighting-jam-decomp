@@ -120,7 +120,7 @@ void pl04_init(PLW *pw)
 
 void pl04_win(PLW *pw)
 {
-    static void (*pl04_win_tbl[4])() = {
+    static void (*pl04_win_tbl[4])(PLW *) = {
         pl04_win0,
         pl04_win1,
         pl04_win2,
@@ -160,7 +160,7 @@ static void pl04_win3(PLW *pw)
 
 void pl04_appear(PLW *pw)
 {
-    static void (*pl04_appear_tbl[2])() = {
+    static void (*pl04_appear_tbl[2])(PLW *) = {
         pl04_app_int,
         pl04_app_mov,
     };
@@ -204,19 +204,19 @@ static void pl04_app_mov(PLW *pw)
 
 void pl04_atck(PLW *pw)
 {
-    static void (*pl04_np_tbl[2])() = {
+    static void (*pl04_np_tbl[2])(PLW *) = {
         pl04_nml_p00,
         pl_atck_move,
     };
-    static void (*pl04_nk_tbl[2])() = {
+    static void (*pl04_nk_tbl[2])(PLW *) = {
         pl04_nml_k00,
         pl_atck_move,
     };
-    static void (*pl04_sp_tbl[2])() = {
+    static void (*pl04_sp_tbl[2])(PLW *) = {
         pl04_sit_p00,
         pl_atck_move,
     };
-    static void (*pl04_sk_tbl[2])() = {
+    static void (*pl04_sk_tbl[2])(PLW *) = {
         pl04_sit_k00,
         pl_atck_move,
     };
@@ -623,7 +623,7 @@ void em04_special(PLW *pw)
 #pragma auto_inline on
 void pl04_special(PLW *pw)
 {
-    static void (*pl04_sp_tbl[10])() = {
+    static void (*pl04_sp_tbl[10])(PLW *) = {
         pl04_sp0,
         pl04_sp1,
         pl04_sp2,
@@ -642,7 +642,7 @@ void pl04_special(PLW *pw)
 
 static void pl04_sp0(PLW *pw)
 {
-    static void (*pl04_sp0_tbl[3])() = {
+    static void (*pl04_sp0_tbl[3])(PLW *) = {
         pl04_sp00,
         pl04_sp01,
         pl_suki_move,
@@ -672,7 +672,7 @@ static void pl04_sp01(PLW *pw)
 
 static void pl04_sp1(PLW *pw)
 {
-    static void (*pl04_sp1_tbl[7])() = {
+    static void (*pl04_sp1_tbl[7])(PLW *) = {
         pl04_sp10,
         pl04_sp11,
         pl04_sp12,
@@ -852,7 +852,7 @@ static void pl04_sp16(PLW *pw)
 
 static void pl04_sp2(PLW *pw)
 {
-    static void (*pl04_sp2_tbl[4])() = {
+    static void (*pl04_sp2_tbl[4])(PLW *) = {
         pl04_sp20,
         pl04_sp21,
         pl04_sp22,
@@ -908,7 +908,7 @@ static void pl04_sp22(PLW *pw)
 
 static void pl04_sp3(PLW *pw)
 {
-    static void (*pl04_sp3_tbl[4])() = {
+    static void (*pl04_sp3_tbl[4])(PLW *) = {
         pl04_sp30,
         pl04_sp31,
         pl04_sp32,
@@ -969,7 +969,7 @@ static void pl04_sp32(PLW *pw)
 
 static void pl04_sp4(PLW *pw)
 {
-    static void (*pl04_sp4_tbl[4])() = {
+    static void (*pl04_sp4_tbl[4])(PLW *) = {
         pl04_sp40,
         pl04_sp31,
         pl04_sp32,
@@ -991,7 +991,7 @@ static void pl04_sp40(PLW *pw)
 /* the Final Atomic Buster: the grab, then slams, more at the higher levels */
 static void pl04_sp5(PLW *pw)
 {
-    static void (*pl04_sp5_tbl[12])() = {
+    static void (*pl04_sp5_tbl[12])(PLW *) = {
         pl04_sp50,
         pl04_sp51,
         pl04_sp52,
@@ -1237,7 +1237,7 @@ static void pl04_sp5a(PLW *pw)
 /* the Flying Powerbomb: a hop forward to grab, then the jump and the slam */
 static void pl04_sp6(PLW *pw)
 {
-    static void (*pl04_sp6_tbl[9])() = {
+    static void (*pl04_sp6_tbl[9])(PLW *) = {
         pl04_sp60,
         pl04_sp61,
         pl04_sp62,
@@ -1401,7 +1401,7 @@ static void pl04_sp68(PLW *pw)
 /* the Atomic Suplex: the grab, a knee, the jump and the slam */
 static void pl04_sp7(PLW *pw)
 {
-    static void (*pl04_sp7_tbl[9])() = {
+    static void (*pl04_sp7_tbl[9])(PLW *) = {
         pl04_sp70,
         pl04_sp71,
         pl04_sp72,
@@ -1565,7 +1565,7 @@ static void pl04_sp78(PLW *pw)
 /* the Aerial Russian Slam: a jump to grab in the air, then slams, more at the higher levels */
 static void pl04_sp8(PLW *pw)
 {
-    static void (*pl04_sp8_tbl[16])() = {
+    static void (*pl04_sp8_tbl[16])(PLW *) = {
         pl04_sp80,
         pl04_sp81,
         pl04_sp82,
@@ -1832,7 +1832,7 @@ static void pl04_sp8e(PLW *pw)
 /* the EX Banishing Flat */
 static void pl04_sp9(PLW *pw)
 {
-    static void (*pl04_sp9_tbl[4])() = {
+    static void (*pl04_sp9_tbl[4])(PLW *) = {
         pl04_sp90,
         pl04_sp91,
         pl04_sp92,
@@ -1870,7 +1870,7 @@ static void pl04_sp92(PLW *pw)
 
 void pl04_nage(PLW *pw)
 {
-    static void (*pl04_nage_tbl[2])() = {
+    static void (*pl04_nage_tbl[2])(PLW *) = {
         pl04_nage_int,
         pl04_nage_mov,
     };
@@ -1906,7 +1906,7 @@ static void pl04_nage_int(PLW *pw)
 
 static void pl04_nage_mov(PLW *pw)
 {
-    static void (*pl04_nage_mov_tbl[3])() = {
+    static void (*pl04_nage_mov_tbl[3])(PLW *) = {
         nage_jman,
         nage_pdrive,
         nage_kami,
@@ -1939,7 +1939,7 @@ static void nage_jman(PLW *pw)
 /* the leap forward and the slam */
 static void nage_pdrive(PLW *pw)
 {
-    static void (*nage_pdrive_tbl[5])() = {
+    static void (*nage_pdrive_tbl[5])(PLW *) = {
         nage_pdrive00,
         nage_pdrive01,
         nage_pdrive02,
@@ -2014,7 +2014,7 @@ static void nage_pdrive03(PLW *pw)
 /* the hold: a hit each time, until it ends or the opponent breaks out */
 static void nage_kami(PLW *pw)
 {
-    static void (*nage_kami_tbl[2])() = {
+    static void (*nage_kami_tbl[2])(PLW *) = {
         nage_kami00,
         nage_kami01,
     };

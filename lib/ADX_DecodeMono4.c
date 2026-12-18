@@ -4,9 +4,6 @@
 /* a nibble as a signed number */
 const Sint32 AdxQtbl[16] = {0, 1, 2, 3, 4, 5, 6, 7, -8, -7, -6, -5, -4, -3, -2, -1};
 
-/* a block: its scale, big-endian, then 32 samples of 4 bits */
-#define ADX_BLKLEN 18
-
 /* a block's scale; its top bit set means the data has ended */
 #define ADX_SCALE(p) ((*(Uint16 *)(p) << 8 & 0xFF00) | (Uint8)(p)[1])
 

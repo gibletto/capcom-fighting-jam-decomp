@@ -1,4 +1,4 @@
-/* pl16's shots: pshl16_set's flies straight on, type 1 a shorter one than type 0; pshl16_db_set's eight pieces
+/* Demitri's shots: pshl16_set's flies straight on, type 1 a shorter one than type 0; pshl16_db_set's eight pieces
    hang about the fighter, each for its own time, then fly off and fall. */
 #include "player.h"
 #include "work.h"

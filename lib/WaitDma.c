@@ -54,7 +54,7 @@ static void *CheckAddress(void *addr)
 
     if (a >> 28 == 7) {
         a &= 0x0FFFFFFF;
-        a |= 0x80000000;
+        a |= D_MADR_SPR_M;
     }
     return (void *)a;
 }

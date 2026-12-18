@@ -240,9 +240,9 @@ void round_set(void)
     char max;
 
 #ifdef TARGET_PS2
-    if (Sys->cs_mode_flag == 3) {
+    if (Sys->cs_mode_flag == HOME_TRAINING) {
 #else
-    if (Sys->cs_mode_flag == 1) {
+    if (Sys->cs_mode_flag == HOME_SURVIVAL) {
 #endif
         demo_com_set(2);
         return;

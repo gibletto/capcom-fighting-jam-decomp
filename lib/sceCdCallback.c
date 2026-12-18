@@ -470,7 +470,8 @@ int _sceCd_scmd_prechk(int cmd)
 
 int _sceCdSC(int code, int *param)
 {
-    /* each value after all the tests, as SLUS has them: a conditional nested on its "no" side */
+    /* the command state code names, for libcdvd's other modules: 0x8001 to 0x8004 the N commands', 0x8011 to 0x8014
+       the S commands' */
     *param = code != 0x8001
                  ? code != 0x8003
                        ? code != 0x8002

@@ -1,3 +1,4 @@
+/* The fighters' sprites from their motion data, and their palette animations. */
 #ifndef MTRANS_H
 #define MTRANS_H
 

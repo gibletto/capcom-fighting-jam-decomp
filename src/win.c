@@ -161,7 +161,7 @@ void win_demo(void)
             Sys->cnt_4 = 0;
             Sys->no_attend_flag = 1;
             Sys->stg_load_flag = 1;
-            load_bin_req(stex_tbl[stage_type] | 0x10000, mdl_load_ptr);
+            load_bin_req(stex_tbl[stage_type] | AFS_DATA, mdl_load_ptr);
         }
         break;
     case 1:

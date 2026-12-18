@@ -1,4 +1,4 @@
-/* pl22's shots. */
+/* Ingrid's shots. */
 #ifndef PSHL22_H
 #define PSHL22_H
 

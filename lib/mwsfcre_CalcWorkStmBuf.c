@@ -596,8 +596,8 @@ void MWSFCRE_SetCondSfd(MWPLY mwply, MwsfdCrePrm *cprm, Sint32 disp_cycle, Sint3
     SFD_SetCond(sfd, SFD_COND_DRAW_LEAD, lead);
     SFD_SetCond(sfd, SFD_COND_GETFRM_LEAD, lead);
     SFD_SetCond(sfd, SFD_COND_LATE_TIME, lead);
-    SFD_SetCond(sfd, SFD_COND_TMODE, 2);
-    SFD_SetCond(sfd, 51, 0);
+    SFD_SetCond(sfd, SFD_COND_TMODE, SFTIM_TMODE_AUDIO);
+    SFD_SetCond(sfd, SFD_COND_STAGNANT_TIME, 0);
     SFD_SetCond(sfd, SFD_COND_TIMESYNC, 0);
     SFD_SetCond(sfd, SFD_COND_Y16, 0);
     SFD_SetMpvCond(sfd, 5, 0);

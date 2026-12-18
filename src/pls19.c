@@ -1,4 +1,4 @@
-/* pl19's effect objects, each kind by its own steps. Most are drawn from its animation while a move runs and go
+/* Jedah's effect objects, each kind by its own steps. Most are drawn from its animation while a move runs and go
    when the move ends; special move 4 throws spears from 32 places about the opponent and sparks about either
    fighter. */
 #include "player.h"

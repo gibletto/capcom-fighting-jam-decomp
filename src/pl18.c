@@ -1,4 +1,4 @@
-/* pl18: the fighter's entrance, wins, normal and jump attacks, commands, special moves, throws and dashes. */
+/* Anakaris: the fighter's entrance, wins, normal and jump attacks, commands, special moves, throws and dashes. */
 #include "player.h"
 #include "system.h"
 #include "key.h"
@@ -108,7 +108,7 @@ void pl18_init(PLW *pw)
 
 void pl18_win(PLW *pw)
 {
-    static void (*pl18_win_tbl[4])() = {
+    static void (*pl18_win_tbl[4])(PLW *) = {
         pl18_win0,
         pl18_win1,
         pl18_win2,
@@ -158,7 +158,7 @@ static void pl18_win3(PLW *pw)
 
 void pl18_appear(PLW *pw)
 {
-    static void (*pl18_appear_tbl[3])() = {
+    static void (*pl18_appear_tbl[3])(PLW *) = {
         pl18_appear0,
         pl18_appear1,
         pl18_appear2,
@@ -225,11 +225,11 @@ static void pl18_appear2(PLW *pw)
 /* On the ground an attack's slide stops once its speed and its slowing point the same way. */
 void pl18_atck(PLW *pw)
 {
-    static void (*pl18_np_tbl[2])() = { pl18_nml_p00, pl_atck_move };
-    static void (*pl18_nk_tbl[4])() = { pl18_nml_k00, pl_atck_move, pl18_nml_k02, pl18_nml_k03 };
-    static void (*pl18_sp_tbl[2])() = { pl18_sit_p00, pl_atck_move };
-    static void (*pl18_sk_tbl[2])() = { pl18_sit_k00, pl_atck_move };
-    static void (*pl18_jatck_tbl[1])() = { pl18_jatck00 };
+    static void (*pl18_np_tbl[2])(PLW *) = { pl18_nml_p00, pl_atck_move };
+    static void (*pl18_nk_tbl[4])(PLW *) = { pl18_nml_k00, pl_atck_move, pl18_nml_k02, pl18_nml_k03 };
+    static void (*pl18_sp_tbl[2])(PLW *) = { pl18_sit_p00, pl_atck_move };
+    static void (*pl18_sk_tbl[2])(PLW *) = { pl18_sit_k00, pl_atck_move };
+    static void (*pl18_jatck_tbl[1])(PLW *) = { pl18_jatck00 };
 
     if (pw->atck_status == 0) {
         pw->pl_stand_flag = 0;
@@ -867,7 +867,7 @@ void em18_special(PLW *pw)
 #pragma auto_inline on
 void pl18_special(PLW *pw)
 {
-    static void (*pl18_sp_tbl[8])() = {
+    static void (*pl18_sp_tbl[8])(PLW *) = {
         pl18_sp0, pl18_sp1, pl18_sp2, pl18_sp3, pl18_sp4, pl18_sp5, pl18_sp6, pl18_sp7,
     };
 
@@ -878,7 +878,7 @@ void pl18_special(PLW *pw)
 /* special move 0 */
 static void pl18_sp0(PLW *pw)
 {
-    static void (*pl18_sp0_tbl[2])() = {
+    static void (*pl18_sp0_tbl[2])(PLW *) = {
         pl18_sp00,
         pl18_sp01,
     };
@@ -912,7 +912,7 @@ static void pl18_sp01(PLW *pw)
    lever; the EX one drops eight in a row */
 static void pl18_sp1(PLW *pw)
 {
-    static void (*pl18_sp1_tbl[4])() = {
+    static void (*pl18_sp1_tbl[4])(PLW *) = {
         pl18_sp10,
         pl18_sp11,
         pl18_sp12,
@@ -1020,7 +1020,7 @@ static void pl18_sp13(PLW *pw)
    throws them. The computer picks the level by distance; the EX one's effects sweep forward in a wave (sp29 on). */
 static void pl18_sp2(PLW *pw)
 {
-    static void (*pl18_sp2_tbl[15])() = {
+    static void (*pl18_sp2_tbl[15])(PLW *) = {
         pl18_sp20, pl18_sp21, pl18_sp22, pl18_sp23, pl18_sp24, pl18_sp25, pl18_sp26, pl18_sp27,
         pl18_sp28, pl18_sp29, pl18_sp2a, pl18_sp2b, pl18_sp2c, pl18_sp2d, pl18_sp2e,
     };
@@ -1404,7 +1404,7 @@ static void pl18_sp2e(PLW *pw)
    the fighter's other side and are thrown to the ground. */
 static void pl18_sp3(PLW *pw)
 {
-    static void (*pl18_sp3_tbl[9])() = {
+    static void (*pl18_sp3_tbl[9])(PLW *) = {
         pl18_sp30, pl18_sp31, pl18_sp32, pl18_sp33, pl18_sp34, pl18_sp35, pl18_sp36, pl18_sp37, pl18_sp38,
     };
 
@@ -1606,7 +1606,7 @@ static void pl18_sp38(PLW *pw)
    a win with it ends in the special win pose. */
 static void pl18_sp4(PLW *pw)
 {
-    static void (*pl18_sp4_tbl[9])() = {
+    static void (*pl18_sp4_tbl[9])(PLW *) = {
         pl18_sp40, pl18_sp41, pl18_sp42, pl18_sp43, pl18_sp44, pl18_sp45, pl18_sp46, pl18_sp47, pl18_sp48,
     };
 
@@ -1776,7 +1776,7 @@ static void pl18_sp48(PLW *pw)
    back, the EX one after a further attack with an effect (pls18 set 5, ef_wk[3]). */
 static void pl18_sp5(PLW *pw)
 {
-    static void (*pl18_sp5_tbl[8])() = {
+    static void (*pl18_sp5_tbl[8])(PLW *) = {
         pl18_sp50, pl18_sp51, pl18_sp52, pl18_sp53, pl18_sp54, pl18_sp55, pl18_sp56, pl18_sp57,
     };
 
@@ -1951,7 +1951,7 @@ static void pl18_sp57(PLW *pw)
 /* special move 6, the taunt */
 static void pl18_sp6(PLW *pw)
 {
-    static void (*pl18_sp6_tbl[3])() = {
+    static void (*pl18_sp6_tbl[3])(PLW *) = {
         pl18_sp60,
         pl18_sp61,
         pl_suki_move,
@@ -1982,7 +1982,7 @@ static void pl18_sp61(PLW *pw)
    before it uses it again. */
 static void pl18_sp7(PLW *pw)
 {
-    static void (*pl18_sp7_tbl[3])() = {
+    static void (*pl18_sp7_tbl[3])(PLW *) = {
         pl18_sp70,
         pl18_sp71,
         pl18_sp72,
@@ -2038,7 +2038,7 @@ void pl18_nage(PLW *pw)
    the other way (dash4 on). */
 void pl18_dash(PLW *pw)
 {
-    static void (*pl18_dash_tbl[9])() = {
+    static void (*pl18_dash_tbl[9])(PLW *) = {
         pl18_dash0, pl18_dash1, pl18_dash2, pl18_dash3, pl18_dash4, pl18_dash5, pl18_dash6, pl18_dash7, pl18_dash8,
     };
 

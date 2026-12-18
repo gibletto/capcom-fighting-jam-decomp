@@ -1,4 +1,4 @@
-/* pl0b's shots: the shot (type 0), the shot of its super combo (1 to 3), which hits more than once, and the shot
+/* Sakura's shots: the shot (type 0), the shot of its super combo (1 to 3), which hits more than once, and the shot
    held at its hands (4) till its animation ends. */
 #include "player.h"
 #include "plsub1.h"
@@ -32,7 +32,7 @@ static const unsigned char pshl0b_00_time_tbl[4] = { 45, 30, 20, 20 };
 
 HITW *pshl0b_set(PLW *pl_w, unsigned char type)
 {
-    static void (*pshl0b_set_tbl[5])() = {
+    static void (*pshl0b_set_tbl[5])(HITW *) = {
         pshl0b_00_move, pshl0b_01_move, pshl0b_01_move, pshl0b_01_move, pshl0b_04_move,
     };
     HITW *wp;
@@ -297,7 +297,7 @@ static void pshl0b_04_int(HITW *wp)
     wp->ana_ref_ok = 0;
 }
 
-/* Till pl0b is struck or the animation ends; a pause between its hits. */
+/* Till Sakura is struck or the animation ends; a pause between its hits. */
 static void pshl0b_04_mov(HITW *wp)
 {
     PLW *pw = (PLW *)wp->master_add;
@@ -435,7 +435,7 @@ static void pshl0b_04_die0(HITW *wp)
     wp->be_flag = 2;
 }
 
-/* Till its animation ends, which lets pl0b's move go on. */
+/* Till its animation ends, which lets Sakura's move go on. */
 static void pshl0b_04_die1(HITW *wp)
 {
     if (wp->trans.seq_type < 0) {

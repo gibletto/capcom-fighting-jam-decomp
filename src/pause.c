@@ -1,5 +1,6 @@
 /* The pause menu held over a fight, and the training mode's menus under it. */
 #include "cardinit.h"
+#include "common.h"
 #include "cs_menu.h"
 #include "cs_mode3.h"
 #include "drawsub.h"
@@ -24,9 +25,6 @@
 #include "system.h"
 #include "trans.h"
 #include "work.h"
-
-#define ANG_DEG(n) ((n) * 360.0f / 65536.0f)
-#define DEG_RAD(n) (3.1415927f * (n) / 180.0f)
 
 #pragma inline_depth(4)
 
@@ -308,7 +306,7 @@ static void CS_PauseCheckSub(PAUSE_WORK *ptr, int no)
     if (Sys->pause_disable) {
         return;
     }
-    if (Sys->cs_mode_flag == 3) {
+    if (Sys->cs_mode_flag == HOME_TRAINING) {
         if (!(Sys->cs_player_flag & 1 << no) && Sys->act_type[no] == 4) {
             ptr->player |= 1 << no;
         } else {
@@ -327,7 +325,7 @@ static void CS_PauseCheckSub(PAUSE_WORK *ptr, int no)
                         ptr->info[no] = 2;
                         ptr->screen_flag = 0;
                     }
-                } else if (Sys->cs_mode_flag == 4 && Replay_status() && !no) {
+                } else if (Sys->cs_mode_flag == HOME_REPLAY && Replay_status() && !no) {
                     ptr->info[no] = 2;
                     ptr->screen_flag = 1;
                 }
@@ -430,20 +428,20 @@ void CS_PauseInit(void)
     ptr->info[0] = 0;
     ptr->info[1] = 0;
     pause_timer = 0;
-    if (Sys->game_status == 0x60) {
+    if (Sys->game_status == PLAY_GAME) {
         switch (Sys->cs_mode_flag) {
-        case 0:
-        case 1:
-        case 2:
+        case HOME_ARCADE:
+        case HOME_SURVIVAL:
+        case HOME_VERSUS:
             ptr->player = Sys->entry_flag;
             break;
-        case 4:
+        case HOME_REPLAY:
             ptr->player = Sys->cs_player_flag;
             break;
-        case 3:
+        case HOME_TRAINING:
             ptr->player = Sys->cs_player_flag;
             break;
-        case 5:
+        case HOME_OPTION:
             ptr->player = 0;
             break;
         }
@@ -888,9 +886,9 @@ static void CS_PauseDrawSaver(void)
 static inline int pause_menu_no(PAUSE_WORK *pp)
 {
     switch (Sys->cs_mode_flag) {
-    case 3:
+    case HOME_TRAINING:
         return 1;
-    case 4:
+    case HOME_REPLAY:
         if (!pp->screen_flag) {
             return 2;
         }
@@ -1001,13 +999,12 @@ static void CS_PauseDraw00(void)
 #pragma opt_loop_invariants reset
 #pragma opt_strength_reduction reset
 
-
 static void CS_PauseMove010(PAUSE_WORK *pp)
 {
     unsigned short id = !(pp->pause_flag & 1);
 
-    if ((Sys->cs_mode_flag == 3 && Sys->turbo_speed != turbo_tbl[CS_Train_Work.option[4]])
-        || (Sys->cs_mode_flag == 3 && Sys->act_type[id ^ 1] != 3 && CS_Train_Work.dummy[1] == 3)) {
+    if ((Sys->cs_mode_flag == HOME_TRAINING && Sys->turbo_speed != turbo_tbl[CS_Train_Work.option[4]])
+        || (Sys->cs_mode_flag == HOME_TRAINING && Sys->act_type[id ^ 1] != 3 && CS_Train_Work.dummy[1] == 3)) {
         pp->routine_0 = 6;
         pp->routine_1 = 0;
         SysTransSet(CS_PauseDraw00);

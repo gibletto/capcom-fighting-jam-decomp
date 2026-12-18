@@ -159,6 +159,8 @@ int PlaySe(CSE_REQP *pReqp, unsigned short bank, unsigned short prog);
 int mlTsbInit(void);
 int mlTsbExecServer(void);
 int mlTsbSetBankAddr(unsigned int bank, void *addr);
+#define RTPC_MAX 10 /* a request's run-time parameters */
+
 int mlTsbRequest(unsigned short bank, unsigned short code, int *aRtpc);
 
 #endif

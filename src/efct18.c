@@ -1,4 +1,4 @@
-/* pl18's effects: two sprites that follow the fighter, each a frame of one animation picked by its own
+/* Anakaris's effects: two sprites that follow the fighter, each a frame of one animation picked by its own
    animation's free_no and efct_no. */
 #include "player.h"
 #include "plsub1.h"

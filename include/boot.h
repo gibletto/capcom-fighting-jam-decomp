@@ -4,29 +4,29 @@
 
 /* the operator's game settings; the continue and event switches are 0 for on */
 typedef struct {
-    int demo_sound;   /* 0x00 */
+    int demo_sound;   /* 0x00: 0 on, 1 half, 2 off */
     int continue_off; /* 0x04 */
-    int nando;        /* 0x08 */
-    int damage_level; /* 0x0C */
-    int timer_level;  /* 0x10 */
-    int turbo_mode;   /* 0x14 */
-    int round_1p;     /* 0x18 */
-    int round_vs;     /* 0x1C */
+    int nando;        /* 0x08: the difficulty, 0 to 7 */
+    int damage_level; /* 0x0C: 0 to 3 */
+    int timer_level;  /* 0x10: the timer's speed, 0 to 3 */
+    int turbo_mode;   /* 0x14: the game's speed, 0 to 3 */
+    int round_1p;     /* 0x18: 0 to 2 for 1, 3 or 5 rounds */
+    int round_vs;     /* 0x1C: 0 to 2 for 1, 3 or 5 rounds */
     int event_off;    /* 0x20 */
-    int here_disable; /* 0x24 */
+    int here_disable; /* 0x24: 0 when a second player may join in */
 } GAME_SET;
 
 /* the operator's system settings */
 typedef struct {
     unsigned char monitor[8]; /* 0x00 */
-    unsigned char sound_type; /* 0x08 */
-    unsigned char monitor_sw; /* 0x09: 1 when the system switches' bit 0x40 was on at boot */
+    unsigned char sound_type; /* 0x08: 0 stereo, 1 mono */
+    unsigned char monitor_sw; /* 0x09: 1 when SYS_SW_DIP2 was on at boot */
     int free_play;            /* 0x0C */
-    int coin_chute_each;      /* 0x10 */
-    int coin_price;           /* 0x14 */
-    int cont_price;           /* 0x18 */
-    int coin_counter;         /* 0x1C */
-    int coin_mech[2];         /* 0x20 */
+    int coin_chute_each;      /* 0x10: 1 for a credit count per chute, 0 for one shared */
+    int coin_price;           /* 0x14: coins to start */
+    int cont_price;           /* 0x18: coins to continue */
+    int coin_counter;         /* 0x1C: 0 for one counter, 1 for two */
+    int coin_mech[2];         /* 0x20: each chute's mechanical value */
 } SYS_SET;
 
 /* the bookkeeping counts */

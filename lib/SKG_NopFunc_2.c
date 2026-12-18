@@ -6,8 +6,6 @@
 #include "stddef.h"
 #include "string.h"
 
-#define ADX_BLKSMPL 32 /* an ADX block's samples */
-#define ADX_BLKLEN 18  /* and its bytes: the scale, then the codes */
 #define ADX_SCTLEN 0x800
 #define ADX_GAIN_FULL 32767.0 /* a residual at the peak scales to this */
 #define ADX_CODE_STEP 4681 /* a code's step: the peak over 7 */
@@ -574,7 +572,7 @@ Sint32 adxsje_output_header(ADXSJE sje, SJ sjo)
     Sint32 i;
 
     crilen = strlen(cri_str);
-    sjo->vtbl->GetChunk(sjo, SJ_LIN_FREE, 0x7FFFFFFF, &ck);
+    sjo->vtbl->GetChunk(sjo, SJ_LIN_FREE, SJCK_LEN_MAX, &ck);
     room = ck.len;
     sjo->vtbl->UngetChunk(sjo, SJ_LIN_FREE, &ck);
     if (room < sje->hdinfolen + 4) {
@@ -1037,7 +1035,6 @@ void adxsje_encode_exec(ADXSJE sje)
 {
     Sint32 len;
 
-    /* a loop made with goto: gcc would copy a while's test to the bottom, which the arcade doesn't */
 again:
     if (sje->eos == 0) {
         while ((len = adxsje_encode_data(sje)) != 0) {

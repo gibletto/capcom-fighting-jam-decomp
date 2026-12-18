@@ -34,7 +34,7 @@ void CpuHereCheck(PLW *plw)
     char sp_tbl[3] = {0, 1, 2};
 
     Sys->cpu_here_flag = 0;
-    if (Sys->cs_mode_flag == 0 && Sys->entry_flag != 3 && Sys->vs_flag == 0 && plw->pl_enemy_flag == 0
+    if (Sys->cs_mode_flag == HOME_ARCADE && Sys->entry_flag != 3 && Sys->vs_flag == 0 && plw->pl_enemy_flag == 0
         && plw->my_stage_num == 3 && Sys->loca_flag == 0) {
         if (plw->boss_ng_flag || plw->pl_continue || Sys->sp_com_cnt[plw->pl_id] <= sp_tbl[Sys->round_1p]) {
             plw->my_stage_num++;
@@ -53,7 +53,7 @@ void BossBattleCheck(void)
 
     Sys->boss_demo_flag = 0;
     plw = &player_work[Sys->win_player];
-    if (Sys->r_no_2 == 2 && Sys->boss_mode_flag == 0 && Sys->cs_mode_flag == 0 && Sys->entry_flag
+    if (Sys->r_no_2 == 2 && Sys->boss_mode_flag == 0 && Sys->cs_mode_flag == HOME_ARCADE && Sys->entry_flag
         && Sys->vs_flag == 0 && Sys->cpu_here_flag == 0 && plw->pl_enemy_flag == 0 && Sys->stage >= 6) {
         if (Sys->stage == 6) {
             if (plw->first_atck_cnt < f_tbl[Sys->round_1p] && plw->perfect_cnt > p_tbl[Sys->round_1p]

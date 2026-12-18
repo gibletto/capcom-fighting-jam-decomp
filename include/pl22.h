@@ -1,10 +1,10 @@
-/* pl22: the routines the shared player code calls through its tables, and its own work. */
+/* Ingrid: the routines the shared player code calls through its tables, and her own work. */
 #ifndef PL22_H
 #define PL22_H
 
 #include "player.h"
 
-/* Its own work, in local_work: the countdowns between the flashes of pls22_set on the fighter and on the
+/* Her own work, in local_work: the countdowns between the flashes of pls22_set on the fighter and on the
    opponent during some moves. */
 typedef struct {
     signed char flash_timer;    /* 0x0 */

@@ -1,4 +1,4 @@
-/* pl19's effect objects. */
+/* Jedah's effect objects. */
 #ifndef PLS19_H
 #define PLS19_H
 

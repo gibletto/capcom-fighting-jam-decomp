@@ -1,4 +1,4 @@
-/* pl1f's effect: a sprite that follows it, drawn by its animation's free_no and placed by its efct_no. */
+/* Felicia's effect: a sprite that follows it, drawn by its animation's free_no and placed by its efct_no. */
 #include "player.h"
 #include "plsub1.h"
 #include "o_sub2.h"
@@ -80,7 +80,7 @@ static void free_int(WORK *wp)
     wp->dst_mode = 5;
 }
 
-/* efct_no moves the sprite from pl1f's place, back from where it faces, and may turn it round (dir). */
+/* efct_no moves the sprite from Felicia's place, back from where it faces, and may turn it round (dir). */
 static void free_mov(WORK *wp)
 {
     short x_adj;

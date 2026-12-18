@@ -9,7 +9,7 @@ int sceCdSeek(unsigned int lsn)
 {
     unsigned int *sdata = _sceCd_ncmdsdata;
 
-    if (sceCdNcmdDiskReady() == 6) {
+    if (sceCdNcmdDiskReady() == SCECdNotReady) {
         return 0;
     }
     if (_sceCd_ncmd_prechk(9) == 0) {

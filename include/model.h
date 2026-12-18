@@ -1,3 +1,4 @@
+/* The work areas of loaded models: their textures, materials, clays and render states. */
 #ifndef MODEL_H
 #define MODEL_H
 

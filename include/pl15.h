@@ -1,10 +1,10 @@
-/* pl15: the routines the shared player code calls through its tables. */
+/* Pyron: the routines the shared player code calls through its tables. */
 #ifndef PL15_H
 #define PL15_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* His own work, in local_work. */
 typedef struct {
     char wait;    /* 0x0: frames left before the super's next step */
     char add_cnt; /* 0x1: the super's extra presses, 0 to 3 */

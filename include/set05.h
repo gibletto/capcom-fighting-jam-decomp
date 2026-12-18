@@ -1,3 +1,4 @@
+/* Afterimages: the copies that trail a fighter through some moves. */
 #ifndef SET05_H
 #define SET05_H
 

@@ -76,12 +76,14 @@ static void sw_data_conv_sub(int id);
 static void Replay_record_sub(int i, int flag);
 static void Replay_play_sub(int i);
 
-void RndInit(void) {
+void RndInit(void)
+{
     Krnd0 = 1;
     Krnd1 = 0xC3;
 }
 
-unsigned int Rnd(void) {
+unsigned int Rnd(void)
+{
     unsigned short tmp;
 
     tmp = Krnd1 + (Krnd0 << 8);
@@ -91,7 +93,8 @@ unsigned int Rnd(void) {
     return Krnd1;
 }
 
-void sw_set(void) {
+void sw_set(void)
+{
     int i;
 
     player_work[0].sys_sw_buff = &Psw[0];
@@ -100,7 +103,7 @@ void sw_set(void) {
     sw_data_conv_sub(1);
     player_work[0].sw_buff = &Csw[0];
     player_work[1].sw_buff = &Csw[1];
-    if (Sys->cs_mode_flag == 3) {
+    if (Sys->cs_mode_flag == HOME_TRAINING) {
 #ifdef TARGET_PS2
         TrainingControll();
 #endif
@@ -128,13 +131,14 @@ void sw_set(void) {
     }
 }
 
-static void sw_data_conv_sub(int id) {
+static void sw_data_conv_sub(int id)
+{
     int ctr;
     unsigned short wk;
     unsigned short *ptr;
     unsigned short cid;
 
-    if (Sys->cs_mode_flag == 3 && CS_Train_Work.rep_flag) {
+    if (Sys->cs_mode_flag == HOME_TRAINING && CS_Train_Work.rep_flag) {
         cid = (Sys->cs_player_flag & 1) != 0;
         if (player_work[cid].gc_grv_flag) {
             Csw[id] = Psw[id];
@@ -164,7 +168,8 @@ static void sw_data_conv_sub(int id) {
 }
 
 /* 1 when start or a button is pressed: on a side that plays, or before the game on a side that is in */
-int Clear_demo_cut(void) {
+int Clear_demo_cut(void)
+{
     int flag = 0;
 
     if (Sys->entry_flag) {
@@ -193,10 +198,12 @@ int Clear_demo_cut(void) {
     return flag;
 }
 
-void pl_screen_ck(void) {
+void pl_screen_ck(void)
+{
 }
 
-int screen_in_ck(WORK *wp) {
+int screen_in_ck(WORK *wp)
+{
     if (scroll_work.pos.xx.w.h + scroll_work.limit_l > wp->disp_pos.xx.w.h + wp->range_l) {
         return 0;
     }
@@ -215,7 +222,8 @@ int screen_in_ck(WORK *wp) {
     return 1;
 }
 
-int screen_lr_ck(WORK *wp) {
+int screen_lr_ck(WORK *wp)
+{
     if (scroll_work.pos.xx.w.h + scroll_work.limit_l > wp->disp_pos.xx.w.h + (short)wp->range_l) {
         return 0;
     }
@@ -228,7 +236,8 @@ int screen_lr_ck(WORK *wp) {
     return 1;
 }
 
-int screen_ud_ck(WORK *wp) {
+int screen_ud_ck(WORK *wp)
+{
     if (scroll_work.pos.yy.w.h + 224 + scroll_work.limit_u < wp->disp_pos.yy.w.h - (short)wp->range_u) {
         return 0;
     }
@@ -244,7 +253,8 @@ int screen_ud_ck(WORK *wp) {
 /* Unpack s into d. Each bit of a flag word, from the top, says whether the next word is a word to copy as it is
    or a run: a distance back into d in its low 11 bits and a length in its top 5, or in the word after when they are
    0. A distance of 0 is a run of zeros, and a run of no length ends the data. */
-void Meltw(unsigned short *s, unsigned short *d) {
+void Meltw(unsigned short *s, unsigned short *d)
+{
     int flag;
     int fbit;
     unsigned int s_add;
@@ -288,7 +298,8 @@ void Meltw(unsigned short *s, unsigned short *d) {
 
 #ifdef TARGET_PS2
 /* -1 once the recording is full or the playback has run out of keys, else 0. */
-int Replay_status(void) {
+int Replay_status(void)
+{
     if (Sys->replay_status == REPLAY_REC) {
         if (replay_rec_ptr[0] >= REPLAY_REC_MAX || replay_rec_ptr[1] >= REPLAY_REC_MAX) {
             return -1;
@@ -305,11 +316,13 @@ int Replay_status(void) {
 }
 
 #endif
-void Replay_stop(void) {
+void Replay_stop(void)
+{
     Sys->replay_status = REPLAY_STOP;
 }
 
-void Replay_record(void) {
+void Replay_record(void)
+{
     int i;
 
     flMISCGetDate(&ReplayWork.info.date);
@@ -373,7 +386,8 @@ void Replay_record(void) {
 
 /* side i's keys since its last key word, as a key word with their frames (callers pass 0 for flag, which it
    never reads) */
-static void Replay_record_sub(int i, int flag) {
+static void Replay_record_sub(int i, int flag)
+{
     PSW *sw;
     unsigned short key;
 
@@ -412,7 +426,8 @@ static void Replay_record_sub(int i, int flag) {
 
 /* Emitted, and inlined into Replay_record_stop. */
 #pragma auto_inline on
-void Replay_record_pause(void) {
+void Replay_record_pause(void)
+{
     int i;
 
     for (i = 0; i < 2; i++) {
@@ -424,11 +439,13 @@ void Replay_record_pause(void) {
 }
 #pragma auto_inline reset
 
-void Replay_record_continue(void) {
+void Replay_record_continue(void)
+{
     Sys->replay_status = REPLAY_REC;
 }
 
-void Replay_record_stop(void) {
+void Replay_record_stop(void)
+{
     if (Sys->replay_status) {
         Replay_record_pause();
         Sys->replay_status = REPLAY_STOP;
@@ -437,7 +454,8 @@ void Replay_record_stop(void) {
     }
 }
 
-void Replay_play_start(void) {
+void Replay_play_start(void)
+{
     Sys->replay_status = REPLAY_PLAY;
     replay_ply_ptr[0] = 0;
     replay_ply_ptr[1] = 0;
@@ -458,7 +476,8 @@ void Replay_play_start(void) {
     replay_start_flag = 1;
 }
 
-void Replay_play_set(void) {
+void Replay_play_set(void)
+{
     int i;
 
     replay_ply_ptr[0] = 0;
@@ -507,7 +526,8 @@ void Replay_play_set(void) {
 }
 
 /* side i's switches for the frame from its next key word, or the last one's while its frames last */
-static void Replay_play_sub(int i) {
+static void Replay_play_sub(int i)
+{
     unsigned int key;
 
     if (player_work[i].pl_enemy_flag) {
@@ -550,7 +570,8 @@ static void Replay_play_sub(int i) {
     Csw[i].off = replay_Psw[i].off;
 }
 
-void Replay_play_pause(void) {
+void Replay_play_pause(void)
+{
     int i;
 
     for (i = 0; i < 2; i++) {
@@ -559,11 +580,13 @@ void Replay_play_pause(void) {
     Sys->replay_status = REPLAY_PAUSE;
 }
 
-void Replay_play_continue(void) {
+void Replay_play_continue(void)
+{
     Sys->replay_status = REPLAY_PLAY;
 }
 
-void CS_ConfigSet(void) {
+void CS_ConfigSet(void)
+{
     Sys->sound_type = CS_Option_Work.sound_type;
 #ifdef TARGET_PS2
     Sys->demo_sound = 0;
@@ -600,7 +623,8 @@ void CS_ConfigSet(void) {
 #endif
 }
 
-void CS_GameConfigSet(void) {
+void CS_GameConfigSet(void)
+{
     Sys->round_mode = 0;
     if (Sys->battle_type == 0) {
         Sys->round_mode = 0;
@@ -644,9 +668,9 @@ void CS_GameConfigSet(void) {
             Sys->col_player[i] = ColPlayer[i];
         }
     }
-    if (Sys->cs_mode_flag == 1) {
+    if (Sys->cs_mode_flag == HOME_SURVIVAL) {
         Sys->timer_type = 2;
-    } else if (Sys->cs_mode_flag == 3) {
+    } else if (Sys->cs_mode_flag == HOME_TRAINING) {
         Sys->timer_type = 3;
     } else {
         Sys->timer_type = CS_Option_Work.timer_level;

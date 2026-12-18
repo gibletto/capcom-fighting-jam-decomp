@@ -245,7 +245,7 @@ void adxsjd_decexec_start(ADXSJD sjd)
         sjd->stat = ADXSJD_STAT_DECEND;
         return;
     }
-    sji->vtbl->GetChunk(sji, SJ_LIN_DATA, 0x7FFFFFFF, &sjd->ick);
+    sji->vtbl->GetChunk(sji, SJ_LIN_DATA, SJCK_LEN_MAX, &sjd->ick);
     if (ADXB_GetFormat(adxb) == ADXB_FMT_ADX && sjd->ick.len >= 4 &&
         ADXSJD_GET_BE16(sjd->ick.data) == ADX_FOOTER_ID) {
         sjd->stat = ADXSJD_STAT_DECEND;
@@ -261,7 +261,7 @@ void adxsjd_decexec_start(ADXSJD sjd)
         if (sjd->lnksw == 0) {
             return;
         }
-        while (sji->vtbl->GetChunk(sji, SJ_LIN_DATA, 0x7FFFFFFF, &sjd->ick), (len = sjd->ick.len) != 0) {
+        while (sji->vtbl->GetChunk(sji, SJ_LIN_DATA, SJCK_LEN_MAX, &sjd->ick), (len = sjd->ick.len) != 0) {
             /* the zeros at its start go back as free space */
             for (i = 0; i < sjd->ick.len; i++) {
                 if (sjd->ick.data[i] != 0) {

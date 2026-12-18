@@ -9,7 +9,6 @@
 #include "string.h"
 
 #define SPUBANKID_MAX 16
-#define RTPC_MAX 10
 
 /* the RPC commands */
 #define CMD_VTRANS_STATUS 0x20000000
@@ -104,30 +103,30 @@ int cseCheckVTransStatus(unsigned int vtrans_check_type) {
     numReqInQueue = mlRpcQueueGetNumVtransReq();
     result = 0;
     if (numReqInQueue != 0) {
-        result |= 0x1;
+        result |= CSE_VTRANS_QUEUED;
     }
     if (pResult->dma_remain != 0) {
-        result |= 0x10;
+        result |= CSE_VTRANS_DMA;
     }
     if (pResult->sifdma_move != 0) {
-        result |= 0x100;
+        result |= CSE_VTRANS_SIFDMA;
     }
     if (pResult->vtrans_move != 0) {
-        result |= 0x1000;
+        result |= CSE_VTRANS_SPU;
     }
     switch (vtrans_check_type) {
     case 0:
         if (result == 0) {
             result = 0;
         } else {
-            result |= 0x80000000;
+            result |= CSE_VTRANS_BUSY;
         }
         break;
     case 1:
-        if (!(result & 0x111)) {
+        if (!(result & (CSE_VTRANS_QUEUED | CSE_VTRANS_DMA | CSE_VTRANS_SIFDMA))) {
             result = 0;
         } else {
-            result |= 0x80000000;
+            result |= CSE_VTRANS_BUSY;
         }
         break;
     default:

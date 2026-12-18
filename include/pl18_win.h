@@ -1,4 +1,4 @@
-/* pl18's win effects. */
+/* Anakaris's win effects. */
 #ifndef PL18_WIN_H
 #define PL18_WIN_H
 

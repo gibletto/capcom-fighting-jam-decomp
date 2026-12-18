@@ -1,4 +1,4 @@
-/* pl11: win pose, entrance, normal and jumping attacks, special moves and super combos, and throw. Each move
+/* Hydron: win pose, entrance, normal and jumping attacks, special moves and super combos, and throw. Each move
    is a run of steps picked by routine_3 from a table. */
 #include "player.h"
 #include "system.h"

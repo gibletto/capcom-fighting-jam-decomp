@@ -26,7 +26,7 @@ void pl00_init(void)
 
 void pl00_win(PLW *pw)
 {
-    static void (*pl00_win_tbl[])() = {
+    static void (*pl00_win_tbl[])(PLW *) = {
         pl00_win0,
         pl00_win1,
         pl00_win2,
@@ -64,7 +64,7 @@ void pl00_win3(PLW *pw)
 
 void pl00_appear(PLW *pw)
 {
-    static void (*pl00_appear_tbl[])() = {
+    static void (*pl00_appear_tbl[])(PLW *) = {
         pl00_appear0,
         pl00_appear1,
         pl00_appear2,
@@ -110,23 +110,23 @@ static void pl00_appear2(PLW *pw)
 
 void pl00_atck(PLW *pw)
 {
-    static void (*pl00_np_tbl[])() = {
+    static void (*pl00_np_tbl[])(PLW *) = {
         pl00_nml_p00,
         pl_atck_move,
         pl00_nml_p02,
         pl00_nml_p03,
     };
-    static void (*pl00_nk_tbl[])() = {
+    static void (*pl00_nk_tbl[])(PLW *) = {
         pl00_nml_k00,
         pl_atck_move,
         pl00_nml_k02,
         pl00_nml_k03,
     };
-    static void (*pl00_sp_tbl[])() = {
+    static void (*pl00_sp_tbl[])(PLW *) = {
         pl00_sit_p00,
         pl_atck_move,
     };
-    static void (*pl00_sk_tbl[])() = {
+    static void (*pl00_sk_tbl[])(PLW *) = {
         pl00_sit_k00,
         pl_atck_move,
     };
@@ -575,7 +575,7 @@ void em00_special(PLW *pw)
 #pragma auto_inline on
 void pl00_special(PLW *pw)
 {
-    static void (*pl00_sp_tbl[])() = {
+    static void (*pl00_sp_tbl[])(PLW *) = {
         pl00_sp0,
         pl00_sp1,
         pl00_sp2,
@@ -595,7 +595,7 @@ void pl00_special(PLW *pw)
 #pragma auto_inline reset
 void pl00_sp0(PLW *pw)
 {
-    static void (*pl00_sp0_tbl[])() = {
+    static void (*pl00_sp0_tbl[])(PLW *) = {
         pl00_sp00,
         pl00_sp01,
         pl00_sp02,
@@ -667,7 +667,7 @@ void pl00_sp03(PLW *pw)
 
 void pl00_sp1(PLW *pw)
 {
-    static void (*pl00_sp1_tbl[])() = {
+    static void (*pl00_sp1_tbl[])(PLW *) = {
         pl00_sp10,
         pl00_sp11,
         pl_suki_move,
@@ -706,7 +706,7 @@ void pl00_sp11(PLW *pw)
 
 void pl00_sp2(PLW *pw)
 {
-    static void (*pl00_sp2_tbl[])() = {
+    static void (*pl00_sp2_tbl[])(PLW *) = {
         pl00_sp20,
         pl00_sp21,
         pl00_sp22,
@@ -789,7 +789,7 @@ void pl00_sp23(PLW *pw)
 
 void pl00_sp3(PLW *pw)
 {
-    static void (*pl00_sp3_tbl[])() = {
+    static void (*pl00_sp3_tbl[])(PLW *) = {
         pl00_sp30,
         pl00_sp31,
         pl00_sp32,
@@ -898,7 +898,7 @@ void pl00_sp33(PLW *pw)
 
 void pl00_sp4(PLW *pw)
 {
-    static void (*pl00_sp4_tbl[])() = {
+    static void (*pl00_sp4_tbl[])(PLW *) = {
         pl00_sp40,
         pl00_sp41,
         pl00_sp42,
@@ -950,7 +950,7 @@ void pl00_sp43(PLW *pw)
 
 void pl00_sp5(PLW *pw)
 {
-    static void (*pl00_sp5_tbl[])() = {
+    static void (*pl00_sp5_tbl[])(PLW *) = {
         pl00_sp50,
         pl00_sp51,
         pl00_sp52,
@@ -1044,7 +1044,7 @@ void pl00_sp55(PLW *pw)
 
 void pl00_sp6(PLW *pw)
 {
-    static void (*pl00_sp6_tbl[])() = {
+    static void (*pl00_sp6_tbl[])(PLW *) = {
         pl00_sp60,
         pl_suki_move,
     };
@@ -1073,7 +1073,7 @@ void pl00_sp60(PLW *pw)
 
 void pl00_sp7(PLW *pw)
 {
-    static void (*pl00_sp7_tbl[])() = {
+    static void (*pl00_sp7_tbl[])(PLW *) = {
         pl00_sp70,
         pl00_sp71,
         pl00_sp72,
@@ -1132,7 +1132,7 @@ void pl00_sp73(PLW *pw)
 
 void pl00_sp8(PLW *pw)
 {
-    static void (*pl00_sp8_tbl[])() = {
+    static void (*pl00_sp8_tbl[])(PLW *) = {
         pl00_sp80,
         pl_suki_move,
     };
@@ -1150,7 +1150,7 @@ void pl00_sp80(PLW *pw)
 
 void pl00_spa(PLW *pw)
 {
-    static void (*pl00_spa_tbl[])() = {
+    static void (*pl00_spa_tbl[])(PLW *) = {
         pl00_spa0,
         pl00_spa1,
         pl00_spa2,
@@ -1266,7 +1266,7 @@ void pl00_spa7(PLW *pw)
 
 void pl00_nage(PLW *pw)
 {
-    static void (*pl00_nage_tbl[])() = {
+    static void (*pl00_nage_tbl[])(PLW *) = {
         pl00_nage0,
         pl00_nage1,
         pl00_nage2,

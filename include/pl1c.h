@@ -1,10 +1,10 @@
-/* pl1c: the routines the shared player code calls through its tables, and its own work. */
+/* Leo: the routines the shared player code calls through its tables, and his own work. */
 #ifndef PL1C_H
 #define PL1C_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* His own work, in local_work. */
 typedef struct {
     unsigned char next_atck; /* 0x0: the follow-up asked for in special move 0: 1 by the punches, 2 by the kicks */
 } PL1C_WORK;

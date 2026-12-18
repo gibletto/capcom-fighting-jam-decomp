@@ -1,5 +1,6 @@
 /* plsub1: the fighters' shared moves: the throws, the gauge's checks, the special moves and supers started,
    the attacks, the dashes and rolls, and the moves by speed. */
+#include "common.h"
 #include "player.h"
 #include "system.h"
 #include "key.h"
@@ -13,9 +14,6 @@
 #include "sub0.h"
 #include "sysdemo.h"
 #include "plsub1.h"
-
-/* the size of x */
-#define ABS(x) ((x) < 0 ? -(x) : (x))
 
 /* Where a throw puts the one thrown, by the thrower's code_ptr catch_no. */
 typedef struct {

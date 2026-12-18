@@ -6,7 +6,6 @@
 #include "stddef.h"
 #include "string.h"
 
-#define ADXT_ERRNUM_LEN 16 /* two numbers, as text */
 #define ADXT_EOS_NONE 0x7FFFFFFF /* the stream reads to the end of the file */
 #define ADXT_READ_ALL 0x7FFFFFFF
 #define ADXT_MIN_NDATA 64 /* fewer bytes or samples than this and the joint is as good as empty */

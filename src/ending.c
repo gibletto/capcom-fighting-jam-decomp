@@ -132,7 +132,7 @@ short staff_yyy[10]; /* the height of each of the staff roll's pictures, by its 
 
 void EndingMainMove(void)
 {
-    static void (*ending_main_jmp[4])() = { ending_init, ending_move, ending_staff, ending_exit };
+    static void (*ending_main_jmp[4])(void) = { ending_init, ending_move, ending_staff, ending_exit };
 
     if (Sys->loca_flag) {
         Sys->r_no_3 = 3;

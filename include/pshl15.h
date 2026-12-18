@@ -1,4 +1,4 @@
-/* pl15's shots. */
+/* Pyron's shots. */
 #ifndef PSHL15_H
 #define PSHL15_H
 

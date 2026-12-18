@@ -1,4 +1,4 @@
-/* pl1f: its wins, entrance, normal and special moves, super and throws. */
+/* Felicia: its wins, entrance, normal and special moves, super and throws. */
 #include "player.h"
 #include "system.h"
 #include "key.h"
@@ -119,7 +119,7 @@ void pl1f_init(PLW *pw)
 
 void pl1f_win(PLW *pw)
 {
-    static void (*pl1f_win_tbl[4])() = { pl1f_win0, pl1f_win1, pl1f_win2, pl1f_win3 };
+    static void (*pl1f_win_tbl[4])(PLW *) = { pl1f_win0, pl1f_win1, pl1f_win2, pl1f_win3 };
 
     pl1f_win_tbl[pw->routine_3](pw);
 }
@@ -167,7 +167,7 @@ static void pl1f_win3(PLW *pw)
 
 void pl1f_appear(PLW *pw)
 {
-    static void (*pl1f_appear_tbl[2])() = { pl1f_appear0, pl1f_appear1 };
+    static void (*pl1f_appear_tbl[2])(PLW *) = { pl1f_appear0, pl1f_appear1 };
 
     pl1f_appear_tbl[pw->routine_3](pw);
 }
@@ -239,11 +239,11 @@ static void pl1f_appear1(PLW *pw)
 
 void pl1f_atck(PLW *pw)
 {
-    static void (*pl1f_np_tbl[2])() = { pl1f_nml_p00, pl_atck_move };
-    static void (*pl1f_nk_tbl[2])() = { pl1f_nml_k00, pl_atck_move };
-    static void (*pl1f_sp_tbl[2])() = { pl1f_sit_p00, pl_atck_move };
-    static void (*pl1f_sk_tbl[2])() = { pl1f_sit_k00, pl_atck_move };
-    static void (*pl1f_jatck_tbl[1])() = { pl1f_jatck00 };
+    static void (*pl1f_np_tbl[2])(PLW *) = { pl1f_nml_p00, pl_atck_move };
+    static void (*pl1f_nk_tbl[2])(PLW *) = { pl1f_nml_k00, pl_atck_move };
+    static void (*pl1f_sp_tbl[2])(PLW *) = { pl1f_sit_p00, pl_atck_move };
+    static void (*pl1f_sk_tbl[2])(PLW *) = { pl1f_sit_k00, pl_atck_move };
+    static void (*pl1f_jatck_tbl[1])(PLW *) = { pl1f_jatck00 };
 
     if (pw->atck_status == 0) {
         pw->pl_stand_flag = 0;
@@ -770,7 +770,7 @@ void em1f_special(PLW *pw)
 #pragma auto_inline on
 void pl1f_special(PLW *pw)
 {
-    static void (*pl1f_sp_tbl[12])() = {
+    static void (*pl1f_sp_tbl[12])(PLW *) = {
         pl1f_sp0, pl1f_sp1, pl1f_sp2, pl1f_sp3, pl1f_sp4, pl1f_sp5,
         pl1f_sp6, pl1f_sp7, pl1f_sp8, pl1f_sp2, pl1f_spa, pl1f_spb,
     };
@@ -782,7 +782,7 @@ void pl1f_special(PLW *pw)
 /* special move 0: charging the super gauge while two kicks are held */
 static void pl1f_sp0(PLW *pw)
 {
-    static void (*pl1f_sp0_tbl[3])() = { pl1f_sp00, pl1f_sp01, pl1f_sp02 };
+    static void (*pl1f_sp0_tbl[3])(PLW *) = { pl1f_sp00, pl1f_sp01, pl1f_sp02 };
 
     pl1f_sp0_tbl[pw->routine_3](pw);
 }
@@ -855,7 +855,7 @@ static void pl1f_sp02(PLW *pw)
 /* special move 1: a rush forward that speeds up to a cap; a punch follows it up */
 static void pl1f_sp1(PLW *pw)
 {
-    static void (*pl1f_sp1_tbl[6])() = { pl1f_sp10, pl1f_sp11, pl1f_sp12, pl1f_sp13, pl1f_sp14, pl1f_sp15 };
+    static void (*pl1f_sp1_tbl[6])(PLW *) = { pl1f_sp10, pl1f_sp11, pl1f_sp12, pl1f_sp13, pl1f_sp14, pl1f_sp15 };
 
     pl1f_sp1_tbl[pw->routine_3](pw);
 }
@@ -1051,7 +1051,7 @@ static void pl1f_sp15(PLW *pw)
 /* special moves 2 and 9: a leap straight up that comes down in an arc forward; a hit on the way down bounces it */
 static void pl1f_sp2(PLW *pw)
 {
-    static void (*pl1f_sp2_tbl[6])() = { pl1f_sp20, pl1f_sp21, pl1f_sp22, pl1f_sp23, pl1f_sp24, pl1f_sp25 };
+    static void (*pl1f_sp2_tbl[6])(PLW *) = { pl1f_sp20, pl1f_sp21, pl1f_sp22, pl1f_sp23, pl1f_sp24, pl1f_sp25 };
 
     pl1f_sp2_tbl[pw->routine_3](pw);
 }
@@ -1195,7 +1195,7 @@ static void pl1f_sp25(PLW *pw)
 /* special move 3: a hop; at the strongest it throws its shot, else it raises a burst (pls1f) */
 static void pl1f_sp3(PLW *pw)
 {
-    static void (*pl1f_sp3_tbl[4])() = { pl1f_sp30, pl1f_sp31, pl1f_sp32, pl1f_sp33 };
+    static void (*pl1f_sp3_tbl[4])(PLW *) = { pl1f_sp30, pl1f_sp31, pl1f_sp32, pl1f_sp33 };
 
     pl1f_sp3_tbl[pw->routine_3](pw);
 }
@@ -1307,7 +1307,7 @@ static void pl1f_sp33(PLW *pw)
 /* special move 4: a grab that carries the opponent up and slams them down */
 static void pl1f_sp4(PLW *pw)
 {
-    static void (*pl1f_sp4_tbl[7])() = { pl1f_sp40, pl1f_sp41, pl1f_sp42, pl1f_sp43, pl1f_sp44, pl1f_sp45, pl1f_sp46 };
+    static void (*pl1f_sp4_tbl[7])(PLW *) = { pl1f_sp40, pl1f_sp41, pl1f_sp42, pl1f_sp43, pl1f_sp44, pl1f_sp45, pl1f_sp46 };
 
     pl1f_sp4_tbl[pw->routine_3](pw);
 }
@@ -1428,7 +1428,7 @@ static void pl1f_sp46(PLW *pw)
 /* special move 5, the super: a rush; a hit lands it beside the opponent for a flurry, then a leap */
 static void pl1f_sp5(PLW *pw)
 {
-    static void (*pl1f_sp5_tbl[6])() = { pl1f_sp50, pl1f_sp51, pl1f_sp52, pl1f_sp53, pl1f_sp54, pl1f_sp55 };
+    static void (*pl1f_sp5_tbl[6])(PLW *) = { pl1f_sp50, pl1f_sp51, pl1f_sp52, pl1f_sp53, pl1f_sp54, pl1f_sp55 };
 
     pw->routine_2 = 8;
     pl1f_sp5_tbl[pw->routine_3](pw);
@@ -1577,7 +1577,7 @@ static void pl1f_sp55(PLW *pw)
 /* special move 6, the phantoms' super: an opening shot; a hit sends its four phantoms (pshl1f_phm) in */
 static void pl1f_sp6(PLW *pw)
 {
-    static void (*pl1f_sp6_tbl[7])() = { pl1f_sp60, pl1f_sp61, pl1f_sp62, pl1f_sp63, pl1f_sp64, pl1f_sp65, pl1f_sp66 };
+    static void (*pl1f_sp6_tbl[7])(PLW *) = { pl1f_sp60, pl1f_sp61, pl1f_sp62, pl1f_sp63, pl1f_sp64, pl1f_sp65, pl1f_sp66 };
 
     pw->routine_2 = 8;
     pl1f_sp6_tbl[pw->routine_3](pw);
@@ -1709,7 +1709,7 @@ static void pl1f_sp66(PLW *pw)
 /* special move 7: a hit on the downed opponent */
 static void pl1f_sp7(PLW *pw)
 {
-    static void (*pl1f_sp7_tbl[2])() = { pl1f_sp70, pl1f_sp71 };
+    static void (*pl1f_sp7_tbl[2])(PLW *) = { pl1f_sp70, pl1f_sp71 };
 
     pl1f_sp7_tbl[pw->routine_3](pw);
 }
@@ -1741,7 +1741,7 @@ static void pl1f_sp71(PLW *pw)
 /* special move 8: a leap onto the downed opponent; the strongest bounces and comes down again */
 static void pl1f_sp8(PLW *pw)
 {
-    static void (*pl1f_sp8_tbl[8])() = {
+    static void (*pl1f_sp8_tbl[8])(PLW *) = {
         pl1f_sp80, pl1f_sp81, pl1f_sp82, pl1f_sp83, pl1f_sp84, pl1f_sp85, pl1f_sp86, pl1f_sp87,
     };
 
@@ -1911,7 +1911,7 @@ static void pl1f_sp87(PLW *pw)
 /* special move 10: an attack that can't be thrown back */
 static void pl1f_spa(PLW *pw)
 {
-    static void (*pl1f_spa_tbl[2])() = { pl1f_spa0, pl1f_spa1 };
+    static void (*pl1f_spa_tbl[2])(PLW *) = { pl1f_spa0, pl1f_spa1 };
 
     pl1f_spa_tbl[pw->routine_3](pw);
 }
@@ -1943,7 +1943,7 @@ static void pl1f_spa1(PLW *pw)
 /* special move 11: a grab and throw in reach, except at a location test; otherwise a taunt */
 static void pl1f_spb(PLW *pw)
 {
-    static void (*pl1f_spb_tbl[6])() = { pl1f_spb0, pl_suki_move, pl1f_spb2, pl1f_spb3, pl1f_spb4, pl1f_spb5 };
+    static void (*pl1f_spb_tbl[6])(PLW *) = { pl1f_spb0, pl_suki_move, pl1f_spb2, pl1f_spb3, pl1f_spb4, pl1f_spb5 };
 
     pl1f_spb_tbl[pw->routine_3](pw);
 }
@@ -2074,9 +2074,9 @@ static void pl1f_spb5(PLW *pw)
 /* the throws: on the ground by punch (pnage) or by kick (knage), and in the air (jnage) */
 void pl1f_nage(PLW *pw)
 {
-    static void (*pl1f_jnage_tbl[3])() = { pl1f_jnage0, pl1f_jnage1, pl1f_jnage2 };
-    static void (*pl1f_pnage_tbl[4])() = { pl1f_pnage0, pl1f_pnage1, pl1f_pnage2, pl1f_pnage3 };
-    static void (*pl1f_knage_tbl[6])() = {
+    static void (*pl1f_jnage_tbl[3])(PLW *) = { pl1f_jnage0, pl1f_jnage1, pl1f_jnage2 };
+    static void (*pl1f_pnage_tbl[4])(PLW *) = { pl1f_pnage0, pl1f_pnage1, pl1f_pnage2, pl1f_pnage3 };
+    static void (*pl1f_knage_tbl[6])(PLW *) = {
         pl1f_knage0, pl1f_knage1, pl1f_knage2, pl1f_knage3, pl1f_knage4, pl1f_knage5,
     };
 
@@ -2283,7 +2283,7 @@ static void pl1f_jnage2(PLW *pw)
 /* the hop forward or back */
 void pl1f_dash(PLW *pw)
 {
-    static void (*pl1f_dash_tbl[5])() = { pl1f_dash0, pl1f_dash1, pl1f_dash2, pl1f_dash3, pl1f_dash4 };
+    static void (*pl1f_dash_tbl[5])(PLW *) = { pl1f_dash0, pl1f_dash1, pl1f_dash2, pl1f_dash3, pl1f_dash4 };
 
     pl1f_dash_tbl[pw->routine_3](pw);
 }
@@ -2407,7 +2407,7 @@ void pl1f_dash4(PLW *pw)
 /* getting up: on the spot, or rolling forward or back */
 void pl1f_oki(PLW *pw)
 {
-    static void (*pl1f_oki_tbl[7])() = {
+    static void (*pl1f_oki_tbl[7])(PLW *) = {
         pl1f_oki0, pl1f_oki1, pl1f_oki2, pl1f_oki3, pl1f_oki4, pl1f_oki5, pl1f_oki6,
     };
 

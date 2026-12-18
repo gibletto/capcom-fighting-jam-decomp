@@ -1,10 +1,10 @@
-/* pl13: the routines the shared player code calls through its tables, and its own work. */
+/* Rose: the routines the shared player code calls through its tables, and her own work. */
 #ifndef PL13_H
 #define PL13_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* Her own work, in local_work. */
 typedef struct {
     unsigned char shake_req; /* 0x0: set by a catch in the air; the screen shakes when the opponent lands */
 } PL13_WORK;

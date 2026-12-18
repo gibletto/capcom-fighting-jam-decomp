@@ -1,4 +1,4 @@
-/* pl1b's shots. */
+/* Urien's shots. */
 #ifndef PSHL1B_H
 #define PSHL1B_H
 

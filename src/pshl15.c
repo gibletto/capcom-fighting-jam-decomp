@@ -1,4 +1,4 @@
-/* pl15's shots: two shots by strength (types 0 and 1), the burst that type 1 at its top strength leaves where it
+/* Pyron's shots: two shots by strength (types 0 and 1), the burst that type 1 at its top strength leaves where it
    lands (2), and a hit that grows with its animation (3). */
 #include "player.h"
 #include "scroll.h"
@@ -48,7 +48,7 @@ static const int pshl15_01_spd_tbl[4][4] = {
 
 HITW *pshl15_set(PLW *pl_w, unsigned char type)
 {
-    static void (*pshl15_set_tbl[4])() = { pshl15_00_move, pshl15_01_move, pshl15_02_move, pshl15_03_move };
+    static void (*pshl15_set_tbl[4])(HITW *) = { pshl15_00_move, pshl15_01_move, pshl15_02_move, pshl15_03_move };
     HITW *wp;
 
     if ((wp = Pull_hitck(0, 0x80, 0))) {
@@ -287,7 +287,7 @@ static void pshl15_03_int(HITW *wp)
     wp->dst_mode = 5;
 }
 
-/* Its flight, till pl15 is hit, it leaves the screen, its time is up or it reaches the ground; a pause between
+/* Its flight, till Pyron is hit, it leaves the screen, its time is up or it reaches the ground; a pause between
    its hits. */
 static void pshl15_00_mov(HITW *wp)
 {
@@ -348,7 +348,7 @@ static void pshl15_01_mov(HITW *wp)
     pshl15_00_mov(wp);
 }
 
-/* It lasts while pl15 isn't hit, it is on the screen and its time and animation last. */
+/* It lasts while Pyron isn't hit, it is on the screen and its time and animation last. */
 static void pshl15_02_mov(HITW *wp)
 {
     PLW *pw = (PLW *)wp->master_add;
@@ -397,7 +397,7 @@ static void pshl15_02_mov(HITW *wp)
     shell_char_move(wp);
 }
 
-/* It takes every hit, after timer0, at pl15's size, or half as big again while its animation's chr01 is set. */
+/* It takes every hit, after timer0, at Pyron's size, or half as big again while its animation's chr01 is set. */
 static void pshl15_03_mov(HITW *wp)
 {
     PLW *pw = (PLW *)wp->master_add;

@@ -145,7 +145,7 @@ Sint32 MPV_DecodePicAtrSj(MPV mpv, SJ sj)
         return MPVERR_SetCode(NULL, MPV_ERR_PICATR);
     }
     mpv->picusr.len = 0;
-    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, &ck);
+    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
     sj->vtbl->UngetChunk(sj, SJ_LIN_DATA, &ck);
     ck2.data = ck.data;
     ck2.len = ck.len;
@@ -191,7 +191,7 @@ static Sint32 mpvhdec_GetCurDelim(SJ sj)
 {
     SJCK ck;
 
-    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, &ck);
+    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
     sj->vtbl->UngetChunk(sj, SJ_LIN_DATA, &ck);
     if (ck.len < 4) {
         return 0;
@@ -263,7 +263,7 @@ static Sint32 mpvhdec_DecShcSj(MPV mpv, SJ sj)
     ck = &mpv->ck;
     mpv->level = MPV_LEVEL_SEQ;
     picatr->seq_count++;
-    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, ck);
+    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, ck);
     BS_INIT(ck->data);
     BS_GETCODE(code);
     BS_GET(picatr->width, 12);
@@ -318,7 +318,7 @@ static Sint32 mpvhdec_DecGscSj(MPV mpv, SJ sj)
     ck = &mpv->ck;
     mpv->level = MPV_LEVEL_GOP;
     picatr->gop_count++;
-    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, ck);
+    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, ck);
     BS_INIT(ck->data);
     BS_GETCODE(code);
     BS_GET(tc, 25);
@@ -362,7 +362,7 @@ static Sint32 mpvhdec_DecPscSj(MPV mpv, SJ sj)
     picatr = &mpv->picatr;
     ck = &mpv->ck;
     mpv->level = MPV_LEVEL_PIC;
-    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, ck);
+    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, ck);
     BS_INIT(ck->data);
     BS_GETCODE(code);
     BS_GET(picatr->temporal_reference, 10);
@@ -423,7 +423,7 @@ static Sint32 mpvhdec_DecEscSj(MPV mpv, SJ sj, Sint32 level)
     Sint8 *end;
 
     ck = &mpv->ck;
-    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, ck);
+    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, ck);
     BS_INIT(ck->data);
     BS_GETCODE(code);
     bitpos = pos & 7;
@@ -451,7 +451,7 @@ static Sint32 mpvhdec_DecUdscSj(MPV mpv, SJ sj, Sint32 level)
     Sint32 ret;
 
     ck = &mpv->ck;
-    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, ck);
+    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, ck);
     BS_INIT(ck->data);
     ret = mpvhdec_AnalyUd(mpv, ck->data, mpv->ck.len);
     BS_GETCODE(code);
@@ -571,7 +571,7 @@ Sint32 MPV_GoNextDelimSj(SJ sj)
     Sint32 delim;
 
     for (;;) {
-        sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, &ck);
+        sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
         if (ck.len < 4) {
             sj->vtbl->UngetChunk(sj, SJ_LIN_DATA, &ck);
             delim = 0;

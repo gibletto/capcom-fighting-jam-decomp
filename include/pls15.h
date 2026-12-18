@@ -1,4 +1,4 @@
-/* pl15's effect objects. */
+/* Pyron's effect objects. */
 #ifndef PLS15_H
 #define PLS15_H
 

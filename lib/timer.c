@@ -339,7 +339,7 @@ static int cbTimerHandler(int cause, void *arg, void *pc)
     }
     g_Timer.current = -1;
     SetNextComp(SystemTime());
-    SystemTime();
+    SystemTime(); /* counts an overflow that came meanwhile */
     ExitHandler();
     return 0;
 }

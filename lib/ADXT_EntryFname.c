@@ -4,8 +4,6 @@
 #include "cri_lsc.h"
 #include "stddef.h"
 
-#define ADXT_ERRNUM_LEN 16 /* the partition and file numbers, as text */
-
 void ADXT_EntryFname(ADXT adxt, Char8 *fname)
 {
     LSC lsc = adxt->lsc;

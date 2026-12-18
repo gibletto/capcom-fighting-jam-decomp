@@ -1,4 +1,4 @@
-/* pl1f's effect objects: a burst that flies off it and lands (pls1f_set), and six marks drawn about the opponent
+/* Felicia's effect objects: a burst that flies off it and lands (pls1f_set), and six marks drawn about the opponent
    one after another (pls1f_noroi_set). */
 #include "player.h"
 #include "work.h"
@@ -102,7 +102,7 @@ static void pls1f_int(WORK *wp)
     wp->disp_pos.yy.w.h += 32;
 }
 
-/* It flies until pl1f's animation reaches its strength's mark, or lands; landed, it bounces once. */
+/* It flies until Felicia's animation reaches its strength's mark, or lands; landed, it bounces once. */
 static void pls1f_mov(WORK *wp)
 {
     PLW *pw = (PLW *)wp->master_add;

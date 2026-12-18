@@ -1,4 +1,4 @@
-/* pl19: the fighter's entrance, wins, normal and jump attacks, commands, special moves, throws and dashes. */
+/* Jedah: the fighter's entrance, wins, normal and jump attacks, commands, special moves, throws and dashes. */
 #include "player.h"
 #include "system.h"
 #include "key.h"
@@ -126,7 +126,7 @@ void pl19_init(PLW *pw)
 
 void pl19_win(PLW *pw)
 {
-    static void (*pl19_win_tbl[4])() = {
+    static void (*pl19_win_tbl[4])(PLW *) = {
         pl19_win0,
         pl19_win1,
         pl19_win2,
@@ -166,7 +166,7 @@ static void pl19_win3(PLW *pw)
 
 void pl19_appear(PLW *pw)
 {
-    static void (*pl19_appear_tbl[2])() = {
+    static void (*pl19_appear_tbl[2])(PLW *) = {
         pl19_appear0,
         pl19_appear1,
     };
@@ -237,11 +237,11 @@ static void pl19_appear1(PLW *pw)
 
 void pl19_atck(PLW *pw)
 {
-    static void (*pl19_np_tbl[2])() = { pl19_nml_p00, pl_atck_move };
-    static void (*pl19_nk_tbl[2])() = { pl19_nml_k00, pl_atck_move };
-    static void (*pl19_sp_tbl[2])() = { pl19_sit_p00, pl_atck_move };
-    static void (*pl19_sk_tbl[2])() = { pl19_sit_k00, pl_atck_move };
-    static void (*pl19_jatck_tbl[1])() = { pl19_jatck00 };
+    static void (*pl19_np_tbl[2])(PLW *) = { pl19_nml_p00, pl_atck_move };
+    static void (*pl19_nk_tbl[2])(PLW *) = { pl19_nml_k00, pl_atck_move };
+    static void (*pl19_sp_tbl[2])(PLW *) = { pl19_sit_p00, pl_atck_move };
+    static void (*pl19_sk_tbl[2])(PLW *) = { pl19_sit_k00, pl_atck_move };
+    static void (*pl19_jatck_tbl[1])(PLW *) = { pl19_jatck00 };
 
     if (pw->atck_status == 0) {
         pw->pl_stand_flag = 0;
@@ -759,7 +759,7 @@ void em19_special(PLW *pw)
 #pragma auto_inline on
 void pl19_special(PLW *pw)
 {
-    static void (*pl19_sp_tbl[12])() = {
+    static void (*pl19_sp_tbl[12])(PLW *) = {
         pl19_sp0, pl19_sp1, pl19_sp2, pl19_sp3, pl19_sp4, pl19_sp5,
         pl19_sp6, pl19_sp7, pl19_sp7, pl19_sp9, pl19_sp9, pl19_spb,
     };
@@ -771,7 +771,7 @@ void pl19_special(PLW *pw)
 /* special move 0, the shot on the ground */
 static void pl19_sp0(PLW *pw)
 {
-    static void (*pl19_sp0_tbl[3])() = {
+    static void (*pl19_sp0_tbl[3])(PLW *) = {
         pl19_sp00,
         pl19_sp01,
         pl19_sp02,
@@ -817,7 +817,7 @@ static void pl19_sp02(PLW *pw)
    back */
 static void pl19_sp1(PLW *pw)
 {
-    static void (*pl19_sp1_tbl[3])() = {
+    static void (*pl19_sp1_tbl[3])(PLW *) = {
         pl19_sp10,
         pl19_sp11,
         pl19_sp12,
@@ -882,7 +882,7 @@ static void pl19_sp12(PLW *pw)
 /* special move 2, the pursuit: a leap onto the downed opponent, its length by the distance */
 static void pl19_sp2(PLW *pw)
 {
-    static void (*pl19_sp2_tbl[7])() = {
+    static void (*pl19_sp2_tbl[7])(PLW *) = {
         pl19_sp20,
         pl19_sp21,
         pl19_sp22,
@@ -1030,7 +1030,7 @@ static void pl19_sp26(PLW *pw)
    shakes with each hit */
 static void pl19_sp3(PLW *pw)
 {
-    static void (*pl19_sp3_tbl[6])() = {
+    static void (*pl19_sp3_tbl[6])(PLW *) = {
         pl19_sp30,
         pl19_sp31,
         pl19_sp32,
@@ -1226,7 +1226,7 @@ static void pl19_sp35(PLW *pw)
    with spears from 32 places about the opponent and sparks about either fighter on the way. */
 static void pl19_sp4(PLW *pw)
 {
-    static void (*pl19_sp4_tbl[14])() = {
+    static void (*pl19_sp4_tbl[14])(PLW *) = {
         pl19_sp40, pl19_sp41, pl19_sp42, pl19_sp43, pl19_sp44, pl19_sp45, pl19_sp46,
         pl19_sp47, pl19_sp48, pl19_sp49, pl19_sp4a, pl19_sp4b, pl19_sp4c, pl19_sp4d,
     };
@@ -1582,7 +1582,7 @@ void pl19_sp4_enemy_move(PLW *pw)
    back and lands them in a set of hits. */
 static void pl19_sp5(PLW *pw)
 {
-    static void (*pl19_sp5_tbl[15])() = {
+    static void (*pl19_sp5_tbl[15])(PLW *) = {
         pl19_sp50, pl19_sp51, pl19_sp52, pl19_sp53, pl19_sp54, pl19_sp55, pl19_sp56, pl19_sp57,
         pl19_sp58, pl19_sp59, pl19_sp5a, pl19_sp5b, pl19_sp5c, pl19_sp5d, pl19_sp5e,
     };
@@ -1943,7 +1943,7 @@ static void pl19_sp5e(PLW *pw)
    attack that bounces off the floor. */
 static void pl19_sp6(PLW *pw)
 {
-    static void (*pl19_sp6_tbl[14])() = {
+    static void (*pl19_sp6_tbl[14])(PLW *) = {
         pl19_sp60, pl19_sp61, pl19_sp62, pl19_sp63, pl19_sp64, pl19_sp65, pl19_sp66,
         pl19_sp67, pl19_sp68, pl19_sp69, pl19_sp6a, pl19_sp6b, pl19_sp6c, pl19_sp6d,
     };
@@ -2276,7 +2276,7 @@ static void pl19_sp6d(PLW *pw)
    strength, 8's further ahead. */
 static void pl19_sp7(PLW *pw)
 {
-    static void (*pl19_sp7_tbl[4])() = {
+    static void (*pl19_sp7_tbl[4])(PLW *) = {
         pl19_sp70,
         pl19_sp71,
         pl19_sp72,
@@ -2350,7 +2350,7 @@ static void pl19_sp73(PLW *pw)
 /* special move 9, the guard cancel, and 10, the same rising attack from a command */
 static void pl19_sp9(PLW *pw)
 {
-    static void (*pl19_sp9_tbl[4])() = {
+    static void (*pl19_sp9_tbl[4])(PLW *) = {
         pl19_sp90,
         pl19_sp91,
         pl19_sp92,
@@ -2411,7 +2411,7 @@ static void pl19_sp93(PLW *pw)
 /* special move 11, the taunt */
 static void pl19_spb(PLW *pw)
 {
-    static void (*pl19_spb_tbl[2])() = {
+    static void (*pl19_spb_tbl[2])(PLW *) = {
         pl19_spb0,
         pl_suki_move,
     };
@@ -2430,12 +2430,12 @@ static void pl19_spb0(PLW *pw)
 /* the throws, on the ground and in the air */
 void pl19_nage(PLW *pw)
 {
-    static void (*pl19_nage_tbl[3])() = {
+    static void (*pl19_nage_tbl[3])(PLW *) = {
         pl19_nage0,
         pl19_nage1,
         pl19_nage2,
     };
-    static void (*pl19_jnage_tbl[2])() = {
+    static void (*pl19_jnage_tbl[2])(PLW *) = {
         pl19_jnage0,
         pl19_jnage1,
     };
@@ -2500,7 +2500,7 @@ static void pl19_jnage1(PLW *pw)
 #pragma auto_inline on
 void pl19_dash(PLW *pw)
 {
-    static void (*pl19_dash_tbl[4])() = {
+    static void (*pl19_dash_tbl[4])(PLW *) = {
         pl19_dash0,
         pl19_fdash,
         pl19_bdash,
@@ -2546,7 +2546,7 @@ void pl19_dash0(PLW *pw)
 #pragma auto_inline on
 void pl19_fdash(PLW *pw)
 {
-    static void (*pl19_fdash_tbl[5])() = {
+    static void (*pl19_fdash_tbl[5])(PLW *) = {
         pl19_fdash0,
         pl19_fdash1,
         pl19_fdash2,
@@ -2716,7 +2716,7 @@ void pl19_bdash(PLW *pw)
 
 void pl19_jdash(PLW *pw)
 {
-    static void (*pl19_jdash_tbl[5])() = {
+    static void (*pl19_jdash_tbl[5])(PLW *) = {
         pl19_jdash0,
         pl19_jdash1,
         pl19_jdash2,

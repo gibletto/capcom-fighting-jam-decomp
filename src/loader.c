@@ -177,13 +177,13 @@ short filedef_sys[3] = { 0, 0xAA, 0xAB };
 
 /* each character's data file */
 #ifdef TARGET_OVERSEAS
-const unsigned short pl_pak_tbl[48] = {
+const unsigned short pl_pak_tbl[PL_MAX] = {
     0x1B, 0x1B, 0x1C, 0x1D, 0x1E, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1F, 0x20, 0x1B, 0x1B, 0x1B, 0x1B,
     0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x1B, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2D, 0x1B, 0x2E,
     0x1B, 0x1B, 0x2F, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x30, 0x31, 0x1B, 0x1B,
 };
 #else
-const unsigned short pl_pak_tbl[48] = {
+const unsigned short pl_pak_tbl[PL_MAX] = {
     0x17, 0x17, 0x18, 0x19, 0x1A, 0x17, 0x17, 0x17, 0x17, 0x17, 0x1B, 0x1C, 0x17, 0x17, 0x17, 0x17,
     0x1D, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x17, 0x2A,
     0x17, 0x17, 0x2B, 0x17, 0x17, 0x17, 0x17, 0x17, 0x17, 0x17, 0x17, 0x17, 0x2C, 0x2D, 0x17, 0x17,
@@ -209,8 +209,8 @@ void load_player(PLW *pl)
         if (ram_ptr == pl_mt[pl->pl_id ^ 1].ram_adrs) {
             ram_ptr = RAM_FREE_WORK_START + (pl->pl_id ^ 1) * PL_RAM_SIZE;
         }
-        load_bin(pl_pak_tbl[pl_type] | 0x10000, ram_ptr);
-        load_bin(pl_snd_tbl[pl_type + 1] | 0x10000, ram_ptr + PL_SND_OFFSET);
+        load_bin(pl_pak_tbl[pl_type] | AFS_DATA, ram_ptr);
+        load_bin(pl_snd_tbl[pl_type + 1] | AFS_DATA, ram_ptr + PL_SND_OFFSET);
     }
     pl->ram_adrs = ram_ptr;
     pl_mt[pl->pl_id].ram_adrs = ram_ptr;
@@ -235,8 +235,8 @@ void load_req_player(PLW *pl, int pl_type)
         if (ram_ptr == pl_mt[pl->pl_id ^ 1].ram_adrs) {
             ram_ptr = RAM_FREE_WORK_START + (pl->pl_id ^ 1) * PL_RAM_SIZE;
         }
-        load_bin_req(pl_pak_tbl[pl_type] | 0x10000, ram_ptr);
-        load_bin_req(pl_snd_tbl[pl_type + 1] | 0x10000, ram_ptr + PL_SND_OFFSET);
+        load_bin_req(pl_pak_tbl[pl_type] | AFS_DATA, ram_ptr);
+        load_bin_req(pl_snd_tbl[pl_type + 1] | AFS_DATA, ram_ptr + PL_SND_OFFSET);
     }
     pl->ram_adrs = ram_ptr;
     pl_mt[pl->pl_id].ram_adrs = ram_ptr;
@@ -266,8 +266,8 @@ void load_req_player3(int p1_type, int p2_type)
             if (ram_ptr == pl_mt[player_work[i].pl_id ^ 1].ram_adrs) {
                 ram_ptr = RAM_FREE_WORK_START + (player_work[i].pl_id ^ 1) * PL_RAM_SIZE;
             }
-            load_bin_req(pl_pak_tbl[pl_type] | 0x10000, mdl_load_ptr);
-            load_bin_req(pl_snd_tbl[pl_type + 1] | 0x10000, (char *)mdl_load_ptr + PL_SND_OFFSET);
+            load_bin_req(pl_pak_tbl[pl_type] | AFS_DATA, mdl_load_ptr);
+            load_bin_req(pl_snd_tbl[pl_type + 1] | AFS_DATA, (char *)mdl_load_ptr + PL_SND_OFFSET);
             pl_mt[player_work[i].pl_id].req_load = -1;
         }
         old_mtid = pl_mt[player_work[i].pl_id].mtid;
@@ -341,7 +341,7 @@ int load_texlist(TEX_LIST *texlist, int tex_id, int type)
     }
     fid = texlist->tex_no;
     for (i = 0; i < num; i++) {
-        load_bin(filedef[*fid] | 0x10000, adrs);
+        load_bin(filedef[*fid] | AFS_DATA, adrs);
         mem_tex[tex_id++] = flCreateTextureFromTim2_mem(adrs, f_type[0]);
         fid++;
     }
@@ -358,7 +358,7 @@ int load_texlist2(int texlist, int tex_id, int type)
     if (type) {
         adrs = mdl_load_ptr;
     } else {
-        load_bin(texlist | 0x10000, adrs);
+        load_bin(texlist | AFS_DATA, adrs);
     }
     num = *(int *)adrs;
     if (num > 50) {
@@ -387,7 +387,7 @@ int load_texlist3(int m_adr, int tex_id, int type)
 
 int load_file_mdl(void *buf, int no)
 {
-    return load_bin(no | 0x10000, buf);
+    return load_bin(no | AFS_DATA, buf);
 }
 
 void win_load_file(int tex_id, unsigned char seq)
@@ -405,7 +405,7 @@ void win_load_file(int tex_id, unsigned char seq)
     } else {
         no = player_work[Sys->win_player].pl_new_buff[1];
     }
-    load_bin((no + FILE_WIN_PIC) | 0x10000, data_load_ptr);
+    load_bin((no + FILE_WIN_PIC) | AFS_DATA, data_load_ptr);
     mem_tex[tex_id] = flCreateTextureFromTim2_mem(data_load_ptr, f_type[0]);
 }
 
@@ -414,13 +414,13 @@ void mkTexture(int fid, int texid, int type)
     char *adrs;
 
     adrs = data_load_ptr;
-    load_bin(filedef_sys[fid] | 0x10000, adrs);
+    load_bin(filedef_sys[fid] | AFS_DATA, adrs);
     mem_tex[texid] = flCreateTextureFromTim2_mem(adrs, f_type[type]);
 }
 
 void logo_load_req(int fid)
 {
-    load_bin_req(filedef_sys[fid] | 0x10000, data_load_ptr);
+    load_bin_req(filedef_sys[fid] | AFS_DATA, data_load_ptr);
 }
 
 void logo_tex_set(int texid, int type)
@@ -725,7 +725,7 @@ void con_load_model(void)
     int i;
 
     bak_load_model();
-    load_bin(FILE_CON_MODEL | 0x10000, mdl_load_ptr);
+    load_bin(FILE_CON_MODEL | AFS_DATA, mdl_load_ptr);
     i = get_start_mdlw(1);
     if (i < 0) {
         return;
@@ -741,7 +741,7 @@ void rnk_load_model(void)
     int i;
 
     bak_load_model();
-    load_bin(FILE_RNK_MODEL | 0x10000, arc_load_ptr);
+    load_bin(FILE_RNK_MODEL | AFS_DATA, arc_load_ptr);
     i = get_start_mdlw(1);
     if (i < 0) {
         return;
@@ -804,8 +804,8 @@ void end_load_model(void)
     for (cnt = 0; cnt < 2; cnt++) {
         unsigned char chr = pw->pl_new_buff[cnt];
 
-        load_bin(end_model_data[chr] | 0x10000, model);
-        load_bin(end_hierarchy_data[chr] | 0x10000, hierarchy);
+        load_bin(end_model_data[chr] | AFS_DATA, model);
+        load_bin(end_hierarchy_data[chr] | AFS_DATA, hierarchy);
         i = get_start_mdlw(1);
         if (i < 0) {
             return;
@@ -823,7 +823,7 @@ void staff_load_model(void)
 {
     int i;
 
-    load_bin(FILE_STAFF_MODEL | 0x10000, mdl_load_ptr);
+    load_bin(FILE_STAFF_MODEL | AFS_DATA, mdl_load_ptr);
     i = get_start_mdlw(1);
     if (i < 0) {
         return;
@@ -849,7 +849,7 @@ void opt_load_model(unsigned char no)
 
     if (no != 6) {
         adrs = mdl_load_ptr;
-        load_bin(mdl_tbl[no] | 0x10000, adrs);
+        load_bin(mdl_tbl[no] | AFS_DATA, adrs);
     } else {
         adrs = FIX_FREE_WORK_START + FIX_OPT_MODEL0;
     }
@@ -867,7 +867,7 @@ void opt_load_model(unsigned char no)
     }
     if (no == 6 || no == 8) {
         if (no != 6) {
-            load_bin(mdl_tbl[no + 1] | 0x10000, adrs);
+            load_bin(mdl_tbl[no + 1] | AFS_DATA, adrs);
         } else {
             adrs = FIX_FREE_WORK_START + FIX_OPT_MODEL1;
         }

@@ -1,4 +1,4 @@
-/* pl16's flashes: type 0 one on the fighter; types 1 and 2 a burst of six around the opponent, each starting a
+/* Demitri's flashes: type 0 one on the fighter; types 1 and 2 a burst of six around the opponent, each starting a
    few frames after the one before. */
 #include "player.h"
 #include "plsub1.h"

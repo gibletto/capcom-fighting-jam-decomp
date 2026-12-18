@@ -1,4 +1,4 @@
-/* pl22's effects. */
+/* Ingrid's effects. */
 #ifndef EFCT22_H
 #define EFCT22_H
 

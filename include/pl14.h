@@ -1,10 +1,10 @@
-/* pl14: the routines the shared player code calls through its tables. */
+/* Karin: the routines the shared player code calls through its tables. */
 #ifndef PL14_H
 #define PL14_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* Her own work, in local_work. */
 typedef struct {
     char rekka_flag;  /* 0x0: the move running was chained on from another */
     char rekka_type;  /* 0x1: the move asked for next: 1 to 8, 0 for none */

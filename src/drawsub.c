@@ -1,6 +1,7 @@
 /* Drawing the fighters and the effect works through the library: their melted sprites with shadows, models, and
    the flat rectangles over the screen for fades and wipes. */
 #include "camera.h"
+#include "common.h"
 #include "drawsub.h"
 #include "flps2d3d.h"
 #include "flps2math.h"
@@ -16,13 +17,11 @@
 #include "system.h"
 #include "work.h"
 
-#define PI 3.1415927f
-#define DEG_RAD(n) (PI * (float)(n) / 180.0f)
 #define ANG_RAD(n) (6.2831855f * (n) / 65536.0f) /* a turnang, a whole turn in 65536 */
 #define PRIO_STEP -0.00390625f /* how much nearer each sprite drawn puts the next at its obj_prio */
 
 /* each fighter's sprite scale, by pl_type */
-float pl_scale[48][2] = {
+float pl_scale[PL_MAX][2] = {
     { 2.0f, 2.0f }, { 2.0f, 2.0f }, { 1.6666666f, 2.0f }, { 1.0f, 2.0f }, { 2.0f, 2.0f }, { 1.0f, 2.0f },
     { 2.0f, 2.0f }, { 2.0f, 2.0f }, { 2.0f, 2.0f }, { 2.0f, 2.0f }, { 2.0f, 2.0f }, { 1.0f, 2.0f },
     { 1.0f, 2.0f }, { 2.0f, 2.0f }, { 1.0f, 2.0f }, { 2.0f, 2.0f }, { 1.6666666f, 2.0f }, { 1.6666666f, 2.0f },

@@ -37,13 +37,19 @@ typedef struct {
     char backup[0x5A00];   /* 0x2600: the game's own, arcade.c's rankings */
 } SYS_DATA;
 
+/* sys_sw's bits: the board's DIP switches 1 to 4 */
+#define SYS_SW_DIP1 0x80 /* the test menu */
+#define SYS_SW_DIP2 0x40 /* the monitor defaults: monitor_default_set(1), and monitor_sw */
+#define SYS_SW_DIP3 0x20 /* the boot screen waits (boot_wait_ck) */
+#define SYS_SW_DIP4 0x10
+
 extern SYS_DATA sys_data;
 extern int io_board_num;            /* the I/O boards found */
 extern unsigned char coin_board[2]; /* each side's I/O board */
 extern unsigned char coin_slot[2];  /* each side's coin slot on its board */
 extern unsigned short pl_sw[2];     /* each side's switches */
 extern unsigned char test_sw;       /* the test switch */
-extern unsigned char sys_sw;        /* the system switches */
+extern unsigned char sys_sw;        /* the system switches: the board's DIP switches, SYS_SW_ */
 extern unsigned char sys_sw_old;    /* the system switches the frame before */
 extern unsigned char sys_sw_trg;    /* the system switches just pressed */
 extern COIN_WORK coin_work[2];

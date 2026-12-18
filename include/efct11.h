@@ -1,4 +1,4 @@
-/* pl11's effects. */
+/* Hydron's effects. */
 #ifndef EFCT11_H
 #define EFCT11_H
 

@@ -1,4 +1,4 @@
-/* pl16's shots. */
+/* Demitri's shots. */
 #ifndef PSHL16_H
 #define PSHL16_H
 

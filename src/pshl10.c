@@ -1,4 +1,4 @@
-/* pl10's shot: thrown forward, it falls and bursts on the ground, or on a hit. */
+/* Hauzer's shot: thrown forward, it falls and bursts on the ground, or on a hit. */
 #include "player.h"
 #include "work.h"
 #include "o_sub0.h"

@@ -1,4 +1,4 @@
-/* pl13's effect. */
+/* Rose's effect. */
 #ifndef EFCT13_H
 #define EFCT13_H
 

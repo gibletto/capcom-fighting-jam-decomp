@@ -1,4 +1,4 @@
-/* pl11's shots. */
+/* Hydron's shots. */
 #ifndef PSHL11_H
 #define PSHL11_H
 

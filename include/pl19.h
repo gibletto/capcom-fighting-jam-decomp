@@ -1,10 +1,10 @@
-/* pl19: the routines the shared player code calls through its tables, and its own work. */
+/* Jedah: the routines the shared player code calls through its tables, and his own work. */
 #ifndef PL19_H
 #define PL19_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* His own work, in local_work. */
 typedef struct {
     int catch_x;           /* 0x00: where special move 3's grab is drawn */
     int ball_x;            /* 0x04: special move 5's thrown piece: where it is, */

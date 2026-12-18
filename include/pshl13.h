@@ -1,4 +1,4 @@
-/* pl13's shots. */
+/* Rose's shots. */
 #ifndef PSHL13_H
 #define PSHL13_H
 

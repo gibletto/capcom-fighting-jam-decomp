@@ -120,7 +120,7 @@ void pl15_init(PLW *pw)
 
 void pl15_win(PLW *pw)
 {
-    static void (*pl15_win_tbl[5])() = { pl15_win0, pl15_win1, pl15_win2, pl15_win3, pl15_win4 };
+    static void (*pl15_win_tbl[5])(PLW *) = { pl15_win0, pl15_win1, pl15_win2, pl15_win3, pl15_win4 };
 
     pl15_win_tbl[pw->routine_3](pw);
 }
@@ -186,7 +186,7 @@ static void pl15_win4(PLW *pw)
 
 void pl15_appear(PLW *pw)
 {
-    static void (*pl15_appear_tbl[3])() = { pl15_appear0, pl15_appear1, pl15_appear2 };
+    static void (*pl15_appear_tbl[3])(PLW *) = { pl15_appear0, pl15_appear1, pl15_appear2 };
 
     pl15_appear_tbl[pw->routine_3](pw);
 }
@@ -247,11 +247,11 @@ static void pl15_appear2(PLW *pw)
 
 void pl15_atck(PLW *pw)
 {
-    static void (*pl15_np_tbl[3])() = { pl15_nml_p00, pl_atck_move, pl15_nml_p02 };
-    static void (*pl15_nk_tbl[2])() = { pl15_nml_k00, pl_atck_move };
-    static void (*pl15_sp_tbl[2])() = { pl15_sit_p00, pl_atck_move };
-    static void (*pl15_sk_tbl[3])() = { pl15_sit_k00, pl_atck_move, pl15_sit_k02 };
-    static void (*pl15_jatck_tbl[2])() = { pl15_jatck00, pl15_jatck01 };
+    static void (*pl15_np_tbl[3])(PLW *) = { pl15_nml_p00, pl_atck_move, pl15_nml_p02 };
+    static void (*pl15_nk_tbl[2])(PLW *) = { pl15_nml_k00, pl_atck_move };
+    static void (*pl15_sp_tbl[2])(PLW *) = { pl15_sit_p00, pl_atck_move };
+    static void (*pl15_sk_tbl[3])(PLW *) = { pl15_sit_k00, pl_atck_move, pl15_sit_k02 };
+    static void (*pl15_jatck_tbl[2])(PLW *) = { pl15_jatck00, pl15_jatck01 };
 
     if (pw->atck_status == 0) {
         pw->pl_stand_flag = 0;
@@ -912,7 +912,7 @@ void em15_special(PLW *pw)
 #pragma auto_inline on
 void pl15_special(PLW *pw)
 {
-    static void (*pl15_sp_tbl[13])() = {
+    static void (*pl15_sp_tbl[13])(PLW *) = {
         pl15_sp0, pl15_sp1, pl15_sp2, pl15_sp2, pl15_sp4, pl15_sp5, pl15_sp6,
         pl15_sp7, pl15_sp8, pl15_sp8, pl15_spa, pl15_sp1, pl15_spc,
     };
@@ -924,7 +924,7 @@ void pl15_special(PLW *pw)
 /* 214K in the air: a dash through the air by strength */
 static void pl15_sp0(PLW *pw)
 {
-    static void (*pl15_sp0_tbl[4])() = { pl15_sp00, pl15_sp01, pl15_sp02, pl_suki_move };
+    static void (*pl15_sp0_tbl[4])(PLW *) = { pl15_sp00, pl15_sp01, pl15_sp02, pl_suki_move };
 
     pl15_sp0_tbl[pw->routine_3](pw);
 }
@@ -993,7 +993,7 @@ static void pl15_sp02(PLW *pw)
 /* 623P (and its guard cancel): a dash along the ground by strength */
 static void pl15_sp1(PLW *pw)
 {
-    static void (*pl15_sp1_tbl[4])() = { pl15_sp10, pl15_sp11, pl15_sp12, pl15_sp13 };
+    static void (*pl15_sp1_tbl[4])(PLW *) = { pl15_sp10, pl15_sp11, pl15_sp12, pl15_sp13 };
 
     pl15_sp1_tbl[pw->routine_3](pw);
 }
@@ -1074,7 +1074,7 @@ static void pl15_sp13(PLW *pw)
    air for the punch; at the top strength, the player picks the place by the button pressed */
 static void pl15_sp2(PLW *pw)
 {
-    static void (*pl15_sp2_tbl[4])() = { pl15_sp20, pl15_sp21, pl15_sp22, pl15_sp23 };
+    static void (*pl15_sp2_tbl[4])(PLW *) = { pl15_sp20, pl15_sp21, pl15_sp22, pl15_sp23 };
 
     pl15_sp2_tbl[pw->routine_3](pw);
 }
@@ -1182,7 +1182,7 @@ static void pl15_sp23(PLW *pw)
    more first, bouncing back once off a wall. */
 static void pl15_sp4(PLW *pw)
 {
-    static void (*pl15_sp4_tbl[16])() = {
+    static void (*pl15_sp4_tbl[16])(PLW *) = {
         pl15_sp40, pl15_sp41, pl15_sp42, pl15_sp43, pl15_sp44, pl15_sp45, pl15_sp46, pl15_sp47,
         pl15_sp48, pl15_sp49, pl15_sp4a, pl15_sp4b, pl15_sp4c, pl15_sp4d, pl15_sp4e, pl15_sp4f,
     };
@@ -1499,7 +1499,7 @@ static void pl15_sp4f(PLW *pw)
 /* 236P: a shell along the ground */
 static void pl15_sp5(PLW *pw)
 {
-    static void (*pl15_sp5_tbl[4])() = { pl15_sp50, pl15_sp51, pl15_sp52, pl15_sp53 };
+    static void (*pl15_sp5_tbl[4])(PLW *) = { pl15_sp50, pl15_sp51, pl15_sp52, pl15_sp53 };
 
     pl15_sp5_tbl[pw->routine_3](pw);
 }
@@ -1585,7 +1585,7 @@ static void pl15_sp53(PLW *pw)
 /* 236P in the air: a shell fired down at a slant; it then hops back and falls */
 static void pl15_sp6(PLW *pw)
 {
-    static void (*pl15_sp6_tbl[4])() = { pl15_sp60, pl15_sp61, pl15_sp62, pl15_sp63 };
+    static void (*pl15_sp6_tbl[4])(PLW *) = { pl15_sp60, pl15_sp61, pl15_sp62, pl15_sp63 };
 
     pl15_sp6_tbl[pw->routine_3](pw);
 }
@@ -1649,7 +1649,7 @@ static void pl15_sp63(PLW *pw)
    where it started */
 static void pl15_sp7(PLW *pw)
 {
-    static void (*pl15_sp7_tbl[7])() = {
+    static void (*pl15_sp7_tbl[7])(PLW *) = {
         pl15_sp70, pl15_sp71, pl15_sp72, pl15_sp73, pl15_sp74, pl15_sp75, pl15_sp76,
     };
 
@@ -1769,7 +1769,7 @@ static void pl15_sp76(PLW *pw)
    adds stars and waits again, up to three times. */
 static void pl15_sp8(PLW *pw)
 {
-    static void (*pl15_sp8_tbl[4])() = { pl15_sp80, pl15_sp81, pl15_sp82, pl15_sp83 };
+    static void (*pl15_sp8_tbl[4])(PLW *) = { pl15_sp80, pl15_sp81, pl15_sp82, pl15_sp83 };
 
     pw->routine_2 = 8;
     pl15_sp8_tbl[pw->routine_3](pw);
@@ -2081,7 +2081,7 @@ static void pl15_sp83(PLW *pw)
 /* the taunt: a hop on the spot */
 static void pl15_spa(PLW *pw)
 {
-    static void (*pl15_spa_tbl[4])() = { pl15_spa0, pl15_spa1, pl15_spa2, pl_suki_move };
+    static void (*pl15_spa_tbl[4])(PLW *) = { pl15_spa0, pl15_spa1, pl15_spa2, pl_suki_move };
 
     pl15_spa_tbl[pw->routine_3](pw);
 }
@@ -2120,7 +2120,7 @@ static void pl15_spa2(PLW *pw)
 /* the super 623KK: it rises out of the view and falls back down */
 static void pl15_spc(PLW *pw)
 {
-    static void (*pl15_spc_tbl[4])() = { pl15_spc0, pl15_spc1, pl15_spc2, pl15_spc3 };
+    static void (*pl15_spc_tbl[4])(PLW *) = { pl15_spc0, pl15_spc1, pl15_spc2, pl15_spc3 };
 
     pw->routine_2 = 8;
     pl15_spc_tbl[pw->routine_3](pw);
@@ -2185,8 +2185,8 @@ static void pl15_spc3(PLW *pw)
 
 void pl15_nage(PLW *pw)
 {
-    static void (*pl15_nage_tbl[3])() = { pl15_nage0, pl15_nage1, pl15_nage2 };
-    static void (*pl15_jnage_tbl[2])() = { pl15_jnage0, pl15_jnage1 };
+    static void (*pl15_nage_tbl[3])(PLW *) = { pl15_nage0, pl15_nage1, pl15_nage2 };
+    static void (*pl15_jnage_tbl[2])(PLW *) = { pl15_jnage0, pl15_jnage1 };
 
     if (pw->atck_status == 0) {
         pl15_nage_tbl[pw->routine_3](pw);
@@ -2245,7 +2245,7 @@ static void pl15_jnage1(PLW *pw)
 
 void pl15_dash(PLW *pw)
 {
-    static void (*pl15_dash_tbl[3])() = { pl15_dash0, pl15_dash1, pl15_dash2 };
+    static void (*pl15_dash_tbl[3])(PLW *) = { pl15_dash0, pl15_dash1, pl15_dash2 };
 
     pl15_dash_tbl[pw->routine_3](pw);
 }
@@ -2408,7 +2408,7 @@ void pl15_dash2(PLW *pw)
 
 void pl15_lost(PLW *pw)
 {
-    static void (*pl15_lost_tbl[5])() = { pl15_lost0, pl15_lost1, pl15_lost2, pl15_lost3, pl15_lost4 };
+    static void (*pl15_lost_tbl[5])(PLW *) = { pl15_lost0, pl15_lost1, pl15_lost2, pl15_lost3, pl15_lost4 };
 
     pl15_lost_tbl[pw->routine_3](pw);
 }

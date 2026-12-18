@@ -1,4 +1,4 @@
-/* pl0b's shots. */
+/* Sakura's shots. */
 #ifndef PSHL0B_H
 #define PSHL0B_H
 

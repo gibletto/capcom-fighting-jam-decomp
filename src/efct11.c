@@ -1,4 +1,4 @@
-/* pl11's effects: two sprites that follow it, drawn by its animation's free_no and efct_no. */
+/* Hydron's effects: two sprites that follow it, drawn by its animation's free_no and efct_no. */
 #include "player.h"
 #include "plsub1.h"
 #include "o_sub2.h"

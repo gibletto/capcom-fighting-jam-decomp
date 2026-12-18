@@ -134,7 +134,7 @@ void pl2d_init(PLW *pw)
 
 void pl2d_win(PLW *pw)
 {
-    static void (*pl2d_win_tbl[6])() = {
+    static void (*pl2d_win_tbl[6])(PLW *) = {
         pl2d_win0,
         pl2d_win1,
         pl2d_win2,
@@ -202,7 +202,7 @@ void pl2d_win5(PLW *pw)
 /* As the computer's boss he drops from above and lands as at the end of his Ashura dive (steps 3 and 4). */
 void pl2d_appear(PLW *pw)
 {
-    static void (*pl2d_appear_tbl[6])() = {
+    static void (*pl2d_appear_tbl[6])(PLW *) = {
         pl2d_appear0,
         pl2d_appear1,
         pl2d_appear2,
@@ -302,25 +302,25 @@ void pl2d_appear5(PLW *pw)
 
 void pl2d_atck(PLW *pw)
 {
-    static void (*pl2d_np_tbl[4])() = {
+    static void (*pl2d_np_tbl[4])(PLW *) = {
         pl2d_nml_p00,
         pl_atck_move,
         pl2d_nml_p02,
         pl2d_nml_p03,
     };
-    static void (*pl2d_nk_tbl[2])() = {
+    static void (*pl2d_nk_tbl[2])(PLW *) = {
         pl2d_nml_k00,
         pl_atck_move,
     };
-    static void (*pl2d_sp_tbl[2])() = {
+    static void (*pl2d_sp_tbl[2])(PLW *) = {
         pl2d_sit_p00,
         pl_atck_move,
     };
-    static void (*pl2d_sk_tbl[2])() = {
+    static void (*pl2d_sk_tbl[2])(PLW *) = {
         pl2d_sit_k00,
         pl_atck_move,
     };
-    static void (*pl2d_jatck_tbl[2])() = {
+    static void (*pl2d_jatck_tbl[2])(PLW *) = {
         pl2d_jatck00,
         pl2d_jatck01,
     };
@@ -1029,7 +1029,7 @@ void em2d_special(PLW *pw)
 #pragma auto_inline on
 void pl2d_special(PLW *pw)
 {
-    static void (*pl2d_sp_tbl[19])() = {
+    static void (*pl2d_sp_tbl[19])(PLW *) = {
         pl2d_sp00,
         pl2d_sp01,
         pl2d_sp02,
@@ -1058,7 +1058,7 @@ void pl2d_special(PLW *pw)
 /* the Gou Shoryuken */
 void pl2d_sp00(PLW *pw)
 {
-    static void (*pl2d_sp00_tbl[5])() = {
+    static void (*pl2d_sp00_tbl[5])(PLW *) = {
         pl2d_sp000,
         pl2d_sp001,
         pl2d_sp002,
@@ -1132,7 +1132,7 @@ void pl2d_sp003(PLW *pw)
 /* the Gou Hadouken */
 void pl2d_sp01(PLW *pw)
 {
-    static void (*pl2d_sp01_tbl[3])() = {
+    static void (*pl2d_sp01_tbl[3])(PLW *) = {
         pl2d_sp010,
         pl2d_sp011,
         pl_suki_move,
@@ -1161,7 +1161,7 @@ void pl2d_sp011(PLW *pw)
 /* the Tatsumaki Zankuukyaku */
 void pl2d_sp02(PLW *pw)
 {
-    static void (*pl2d_sp02_tbl[5])() = {
+    static void (*pl2d_sp02_tbl[5])(PLW *) = {
         pl2d_sp020,
         pl2d_sp021,
         pl2d_sp022,
@@ -1250,7 +1250,7 @@ void pl2d_sp023(PLW *pw)
 /* the Tatsumaki Zankuukyaku in the air */
 void pl2d_sp03(PLW *pw)
 {
-    static void (*pl2d_sp03_tbl[5])() = {
+    static void (*pl2d_sp03_tbl[5])(PLW *) = {
         pl2d_sp030,
         pl2d_sp031,
         pl2d_sp032,
@@ -1361,7 +1361,7 @@ void pl2d_sp033(PLW *pw)
 /* the Zankuu Hadouken, in the air */
 void pl2d_sp04(PLW *pw)
 {
-    static void (*pl2d_sp04_tbl[4])() = {
+    static void (*pl2d_sp04_tbl[4])(PLW *) = {
         pl2d_sp040,
         pl2d_sp041,
         pl2d_sp042,
@@ -1440,7 +1440,7 @@ void pl2d_sp043(PLW *pw)
 /* the Messatsu Gou Hadou */
 void pl2d_sp05(PLW *pw)
 {
-    static void (*pl2d_sp05_tbl[4])() = {
+    static void (*pl2d_sp05_tbl[4])(PLW *) = {
         pl2d_sp050,
         pl2d_sp051,
         pl2d_sp052,
@@ -1498,7 +1498,7 @@ void pl2d_sp053(PLW *pw)
 /* the guard cancel: a hop forward */
 void pl2d_sp06(PLW *pw)
 {
-    static void (*pl2d_sp06_tbl[5])() = {
+    static void (*pl2d_sp06_tbl[5])(PLW *) = {
         pl2d_sp060,
         pl2d_sp061,
         pl2d_sp062,
@@ -1557,7 +1557,7 @@ void pl2d_sp063(PLW *pw)
 /* the Messatsu Gou Shoryu */
 void pl2d_sp07(PLW *pw)
 {
-    static void (*pl2d_sp07_tbl[7])() = {
+    static void (*pl2d_sp07_tbl[7])(PLW *) = {
         pl2d_sp070,
         pl2d_sp071,
         pl2d_sp072,
@@ -1681,7 +1681,7 @@ void pl2d_sp075(PLW *pw)
 /* the Ashura Senkuu */
 void pl2d_sp08(PLW *pw)
 {
-    static void (*pl2d_sp08_tbl[3])() = {
+    static void (*pl2d_sp08_tbl[3])(PLW *) = {
         pl2d_sp080,
         pl2d_sp081,
         pl2d_sp082,
@@ -1765,7 +1765,7 @@ void pl2d_sp082(PLW *pw)
 /* the Tenma Gou Zankuu */
 void pl2d_sp09(PLW *pw)
 {
-    static void (*pl2d_sp09_tbl[5])() = {
+    static void (*pl2d_sp09_tbl[5])(PLW *) = {
         pl2d_sp090,
         pl2d_sp091,
         pl2d_sp092,
@@ -1861,7 +1861,7 @@ void pl2d_sp094(PLW *pw)
 /* the Shakunetsu Hadouken */
 void pl2d_sp0a(PLW *pw)
 {
-    static void (*pl2d_sp0a_tbl[4])() = {
+    static void (*pl2d_sp0a_tbl[4])(PLW *) = {
         pl2d_sp0a0,
         pl2d_sp0a1,
         pl2d_sp0a2,
@@ -1900,7 +1900,7 @@ void pl2d_sp0a2(PLW *pw)
 /* the Shun Goku Satsu */
 void pl2d_sp0b(PLW *pw)
 {
-    static void (*pl2d_sp0b_tbl[8])() = {
+    static void (*pl2d_sp0b_tbl[8])(PLW *) = {
         pl2d_sp0b0,
         pl2d_sp0b1,
         pl2d_sp0b2,
@@ -2072,7 +2072,7 @@ void pl2d_sp0b7(PLW *pw)
 /* the taunt */
 void pl2d_sp0c(PLW *pw)
 {
-    static void (*pl2d_sp0c_tbl[2])() = {
+    static void (*pl2d_sp0c_tbl[2])(PLW *) = {
         pl2d_sp0c0,
         pl2d_sp0c1,
     };
@@ -2112,7 +2112,7 @@ void pl2d_sp0d(PLW *pw)
 /* the warp: he vanishes and drops onto the opponent from above */
 void pl2d_sp0e(PLW *pw)
 {
-    static void (*pl2d_sp0e_tbl[5])() = {
+    static void (*pl2d_sp0e_tbl[5])(PLW *) = {
         pl2d_sp0e0,
         pl_suki_move,
         pl2d_sp0e2,
@@ -2187,7 +2187,7 @@ void pl2d_sp0e3(PLW *pw)
 /* the Level 3 drop: up out of sight, over the opponent, and down into the ground */
 void pl2d_sp12(PLW *pw)
 {
-    static void (*pl2d_sp12_tbl[7])() = {
+    static void (*pl2d_sp12_tbl[7])(PLW *) = {
         pl2d_sp120,
         pl2d_sp121,
         pl2d_sp122,
@@ -2325,7 +2325,7 @@ void pl2d_sp126(PLW *pw)
 /* the throw */
 void pl2d_nage(PLW *pw)
 {
-    static void (*pl2d_nage_tbl[3])() = {
+    static void (*pl2d_nage_tbl[3])(PLW *) = {
         pl2d_nage0,
         pl2d_nage1,
         pl2d_nage2,

@@ -122,7 +122,7 @@ void pl0a_init(PLW *pw)
 
 void pl0a_win(PLW *pw)
 {
-    static void (*pl0a_win_tbl[4])() = {
+    static void (*pl0a_win_tbl[4])(PLW *) = {
         pl0a_win0,
         pl0a_win1,
         pl0a_win2,
@@ -165,7 +165,7 @@ static void pl0a_win3(PLW *pw)
 
 void pl0a_appear(PLW *pw)
 {
-    static void (*pl0a_appear_tbl[2])() = {
+    static void (*pl0a_appear_tbl[2])(PLW *) = {
         pl0a_app_int,
         pl0a_app_mov,
     };
@@ -190,7 +190,7 @@ static void pl0a_app_int(PLW *pw)
 #pragma auto_inline on
 static void pl0a_app_mov(PLW *pw)
 {
-    static void (*type00_app_tbl[4])() = {
+    static void (*type00_app_tbl[4])(PLW *) = {
         ty00_app00,
         ty00_app01,
         ty00_app02,
@@ -279,26 +279,26 @@ static void ty00_app03(PLW *pw)
 
 void pl0a_atck(PLW *pw)
 {
-    static void (*pl0a_np_tbl[2])() = {
+    static void (*pl0a_np_tbl[2])(PLW *) = {
         pl0a_nml_p00,
         pl_atck_move,
     };
-    static void (*pl0a_nk_tbl[2])() = {
+    static void (*pl0a_nk_tbl[2])(PLW *) = {
         pl0a_nml_k00,
         pl_atck_move,
     };
-    static void (*pl0a_sp_tbl[2])() = {
+    static void (*pl0a_sp_tbl[2])(PLW *) = {
         pl0a_sit_p00,
         pl_atck_move,
     };
-    static void (*pl0a_sk_tbl[5])() = {
+    static void (*pl0a_sk_tbl[5])(PLW *) = {
         pl0a_sit_k00,
         pl_atck_move,
         pl0a_sit_k02,
         pl0a_sit_k03,
         pl_atck_move,
     };
-    static void (*pl0a_jatck_tbl[2])() = {
+    static void (*pl0a_jatck_tbl[2])(PLW *) = {
         pl0a_jatck00,
         pl0a_jatck01,
     };
@@ -848,7 +848,7 @@ void em0a_special(PLW *pw)
 #pragma auto_inline on
 void pl0a_special(PLW *pw)
 {
-    static void (*pl0a_sp_tbl[15])() = {
+    static void (*pl0a_sp_tbl[15])(PLW *) = {
         pl0a_sp00,
         pl0a_sp03,
         pl0a_sp02,
@@ -873,7 +873,7 @@ void pl0a_special(PLW *pw)
 /* the Double Knee Press */
 static void pl0a_sp00(PLW *pw)
 {
-    static void (*pl0a_sp00_tbl[4])() = {
+    static void (*pl0a_sp00_tbl[4])(PLW *) = {
         pl0a_sp000,
         pl0a_sp001,
         pl0a_sp002,
@@ -929,7 +929,7 @@ static void pl0a_sp002(PLW *pw)
 /* the taunt */
 static void pl0a_sp02(PLW *pw)
 {
-    static void (*pl0a_sp02_tbl[2])() = {
+    static void (*pl0a_sp02_tbl[2])(PLW *) = {
         pl0a_sp020,
         pl_suki_move,
     };
@@ -947,7 +947,7 @@ static void pl0a_sp020(PLW *pw)
 /* the Bison Warps: he fades out, and back in at the new place */
 static void pl0a_sp03(PLW *pw)
 {
-    static void (*pl0a_sp03_tbl[6])() = {
+    static void (*pl0a_sp03_tbl[6])(PLW *) = {
         pl0a_sp030,
         pl0a_sp031,
         pl0a_sp032,
@@ -1069,7 +1069,7 @@ static void pl0a_sp035(PLW *pw)
 /* the Psycho Crusher */
 static void pl0a_sp05(PLW *pw)
 {
-    static void (*pl0a_sp05_tbl[4])() = {
+    static void (*pl0a_sp05_tbl[4])(PLW *) = {
         pl0a_sp050,
         pl0a_sp051,
         pl0a_sp052,
@@ -1152,7 +1152,7 @@ static void pl0a_sp053(PLW *pw)
 /* the Knee Press Nightmare */
 static void pl0a_sp06(PLW *pw)
 {
-    static void (*pl0a_sp06_tbl[11])() = {
+    static void (*pl0a_sp06_tbl[11])(PLW *) = {
         pl0a_sp060,
         pl0a_sp061,
         pl0a_sp062,
@@ -1355,7 +1355,7 @@ static void pl0a_sp069(PLW *pw)
 /* the Somersault Skull Diver */
 static void pl0a_sp07(PLW *pw)
 {
-    static void (*pl0a_sp07_tbl[5])() = {
+    static void (*pl0a_sp07_tbl[5])(PLW *) = {
         pl0a_sp070,
         pl0a_sp071,
         pl0a_sp072,
@@ -1503,7 +1503,7 @@ static void pl0a_sp073(PLW *pw)
 /* the Head Press: a leap onto the opponent's head */
 static void pl0a_sp08(PLW *pw)
 {
-    static void (*pl0a_sp08_tbl[8])() = {
+    static void (*pl0a_sp08_tbl[8])(PLW *) = {
         pl0a_sp080,
         pl0a_sp081,
         pl0a_sp082,
@@ -1703,7 +1703,7 @@ static void pl0a_sp086(PLW *pw)
 /* the Psycho Shot */
 static void pl0a_sp09(PLW *pw)
 {
-    static void (*pl0a_sp09_tbl[3])() = {
+    static void (*pl0a_sp09_tbl[3])(PLW *) = {
         pl0a_sp090,
         pl0a_sp091,
         pl_suki_move,
@@ -1731,7 +1731,7 @@ static void pl0a_sp091(PLW *pw)
 /* a dash and a blow, which no command starts */
 static void pl0a_sp0a(PLW *pw)
 {
-    static void (*pl0a_sp0a_tbl[4])() = {
+    static void (*pl0a_sp0a_tbl[4])(PLW *) = {
         pl0a_sp0a0,
         pl0a_sp0a1,
         pl0a_sp0a2,
@@ -1829,7 +1829,7 @@ static void pl0a_sp0a3(PLW *pw)
 /* a super: a dash that grabs, which no command starts */
 static void pl0a_sp0b(PLW *pw)
 {
-    static void (*pl0a_sp0b_tbl[10])() = {
+    static void (*pl0a_sp0b_tbl[10])(PLW *) = {
         pl0a_sp0b0,
         pl0a_sp0b1,
         pl0a_sp0b2,
@@ -2032,7 +2032,7 @@ static void pl0a_sp0b9(PLW *pw)
 /* the guard cancel: a dash and a blow */
 static void pl0a_sp0c(PLW *pw)
 {
-    static void (*pl0a_sp0c_tbl[4])() = {
+    static void (*pl0a_sp0c_tbl[4])(PLW *) = {
         pl0a_sp0c0,
         pl0a_sp0c1,
         pl0a_sp0c2,
@@ -2114,7 +2114,7 @@ static void pl0a_sp0c3(PLW *pw)
 /* the Final Psycho Crusher */
 static void pl0a_sp0e(PLW *pw)
 {
-    static void (*pl0a_sp0e_tbl[6])() = {
+    static void (*pl0a_sp0e_tbl[6])(PLW *) = {
         pl0a_sp0e0,
         pl0a_sp0e1,
         pl0a_sp0e2,
@@ -2211,7 +2211,7 @@ static void pl0a_sp0e5(PLW *pw)
 
 void pl0a_nage(PLW *pw)
 {
-    static void (*pl0a_nage_tbl[2])() = {
+    static void (*pl0a_nage_tbl[2])(PLW *) = {
         pl0a_nage_int,
         pl0a_nage_mov,
     };
@@ -2238,7 +2238,7 @@ static void pl0a_nage_int(PLW *pw)
 
 static void pl0a_nage_mov(PLW *pw)
 {
-    static void (*pl0a_nage_mov_tbl[2])() = {
+    static void (*pl0a_nage_mov_tbl[2])(PLW *) = {
         nage_dead,
         nage_death,
     };
@@ -2249,7 +2249,7 @@ static void pl0a_nage_mov(PLW *pw)
 /* the throw */
 static void nage_dead(PLW *pw)
 {
-    static void (*nage_dead_tbl[1])() = {
+    static void (*nage_dead_tbl[1])(PLW *) = {
         dead_mv00,
     };
 
@@ -2272,7 +2272,7 @@ static void dead_mv00(PLW *pw)
 /* the hold: two hits, then the opponent thrown off */
 static void nage_death(PLW *pw)
 {
-    static void (*nage_death_tbl[1])() = {
+    static void (*nage_death_tbl[1])(PLW *) = {
         death_mv00,
     };
 

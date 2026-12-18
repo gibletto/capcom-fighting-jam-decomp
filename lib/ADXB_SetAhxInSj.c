@@ -3,8 +3,6 @@
 #include "cri_adxt.h"
 #include "stddef.h"
 
-#define AHX_BLKSMPL 96 /* an AHX frame's samples */
-
 void (*ahxsetsjifunc)(void *ahx, SJ sj) = NULL;
 void (*ahxsetdecsmplfunc)(void *ahx, Sint32 nsmpl) = NULL;
 void (*ahxtermsupplyfunc)(void *ahx) = NULL;

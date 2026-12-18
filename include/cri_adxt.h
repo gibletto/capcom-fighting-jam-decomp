@@ -6,12 +6,13 @@
 #include "cri_sj.h"
 #include "cri_xpt.h"
 
+/* a talk's state, ADXT_GetStat */
 enum {
     ADXT_STAT_STOP = 0,
-    ADXT_STAT_DECINFO = 1,
-    ADXT_STAT_PREP = 2,
+    ADXT_STAT_DECINFO = 1, /* reading the header */
+    ADXT_STAT_PREP = 2,    /* filling the buffers */
     ADXT_STAT_PLAYING = 3,
-    ADXT_STAT_DECEND = 4,
+    ADXT_STAT_DECEND = 4,  /* all decoded, the rest still playing */
     ADXT_STAT_PLAYEND = 5,
     ADXT_STAT_ERROR = 6,
 };
@@ -863,6 +864,15 @@ Float32 ADXAMP_GetFrmPrd(ADXAMP amp);
 
 #define ADX_HEADER_ID 0x8000 /* the first two bytes of a header */
 #define ADX_FOOTER_ID 0x8001 /* the first two bytes of a footer */
+
+/* a block: a channel's 32 samples in 18 bytes, the scale and then the codes */
+#define ADX_BLKSMPL 32
+#define ADX_BLKLEN 18
+/* an AHX frame: a channel's 96 samples in 192 bytes */
+#define AHX_BLKSMPL 96
+#define AHX_BLKLEN 192
+
+#define ADXT_ERRNUM_LEN 16 /* the partition and file numbers in an error message, as text */
 
 Sint32 ADX_DecodeInfo(Uint8 *buf, Sint32 bsize, Sint16 *hdrlen, Sint8 *fmt, Sint8 *nbits, Sint8 *blklen, Sint8 *nch,
                       Sint32 *sfreq, Sint32 *nsmpl, Sint32 *blksmpl);

@@ -1,4 +1,4 @@
-/* pl1d's effects. */
+/* Kenji's effects. */
 #ifndef EFCT1D_H
 #define EFCT1D_H
 

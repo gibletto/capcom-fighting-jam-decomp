@@ -1,4 +1,4 @@
-/* pl22's flashes and bubbles. */
+/* Ingrid's flashes and bubbles. */
 #ifndef PLS22_H
 #define PLS22_H
 

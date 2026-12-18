@@ -59,7 +59,7 @@ static void rnk08_m(WORK *w);
 
 void Ranking_demo(void)
 {
-    static void (*rank_demo_jmp[4])() = { rank_demo00, rank_demo01, rank_demo02, rank_demo03 };
+    static void (*rank_demo_jmp[4])(void) = { rank_demo00, rank_demo01, rank_demo02, rank_demo03 };
 
     rank_demo_jmp[Sys->r_no_2]();
     Work_move(5);
@@ -75,7 +75,7 @@ static void rank_demo00(void)
         load_req_player(&player_work[0], player_work[0].pl_type_buff);
         load_req_player(&player_work[1], player_work[1].pl_type_buff);
         Sys->stg_load_flag = 1;
-        load_bin_req(stex_tbl[stage_type] | 0x10000, mdl_load_ptr);
+        load_bin_req(stex_tbl[stage_type] | AFS_DATA, mdl_load_ptr);
         logo_load_req(2);
     }
     Texture_Init();
@@ -265,7 +265,7 @@ void sort_survival(PLW *plw)
     RANK_WORK *rw1;
     int rank_num;
 
-    if (Sys->cs_mode_flag != 1) return;
+    if (Sys->cs_mode_flag != HOME_SURVIVAL) return;
     rank_num = plw->pl_disp_rank;
     rw0 = &RankingWork[2][rank_num];
     rw1 = rw0 - 1;

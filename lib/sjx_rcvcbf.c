@@ -102,7 +102,7 @@ void sjx_sndcbf(void *obj, SJX_PKT *pkt)
             if (n == SJX_MAX_MSG) {
                 goto end;
             }
-            sjx->sj->vtbl->GetChunk(sjx->sj, sjx->id, 0x7FFFFFFF, &ck);
+            sjx->sj->vtbl->GetChunk(sjx->sj, sjx->id, SJCK_LEN_MAX, &ck);
             if (ck.len == 0) {
                 break;
             }
@@ -162,7 +162,7 @@ void sjx_sndcbf_iop(void *obj, SJX_PKT *pkt)
             if (n == SJX_MAX_MSG) {
                 goto end;
             }
-            sjx->sj->vtbl->GetChunk(sjx->sj, sjx->id, 0x7FFFFFFF, &ck);
+            sjx->sj->vtbl->GetChunk(sjx->sj, sjx->id, SJCK_LEN_MAX, &ck);
             if (ck.len == 0) {
                 break;
             }

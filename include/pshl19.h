@@ -1,4 +1,4 @@
-/* pl19's shots. */
+/* Jedah's shots. */
 #ifndef PSHL19_H
 #define PSHL19_H
 

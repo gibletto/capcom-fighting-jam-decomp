@@ -1,4 +1,4 @@
-/* pl1d's effect objects. */
+/* Kenji's effect objects. */
 #ifndef PLS1D_H
 #define PLS1D_H
 

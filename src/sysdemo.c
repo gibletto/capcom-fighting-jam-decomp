@@ -93,7 +93,7 @@ static inline void demo_to_game(void)
 {
     if (Sys->r_no_1 == 2) movie_exit();
     title_cnt = 60;
-    Sys->game_status = 0x80;
+    Sys->game_status = PLAY_MENU;
     Sys->r_no_0 = 3;
     Sys->r_no_1 = Sys->r_no_2 = Sys->r_no_3 = Sys->r_no_4 = Sys->r_no_5 = Sys->r_no_6 = Sys->r_no_7 = Sys->cnt_0 =
         Sys->cnt_1 = Sys->cnt_2 = Sys->cnt_3 = 0;
@@ -103,7 +103,7 @@ static inline void demo_to_game(void)
 #ifdef TARGET_PS2
 void MainDemo(void)
 {
-    static void (*main_demo_jmp[9])() = {
+    static void (*main_demo_jmp[9])(void) = {
         demo_init, demo_rank, demo_demo, demo_rank, demo_play, demo_title, demo_auto, demo_adx, demo_cap,
     };
 
@@ -112,7 +112,7 @@ void MainDemo(void)
     if (CS_SoftResetCheck(0)) {
         return;
     }
-    if (Sys->game_status != 64) {
+    if (Sys->game_status != PLAY_DEMO) {
         return;
     }
     /* start skips to the title, from all but the title itself and the logos */
@@ -136,14 +136,14 @@ void MainDemo(void)
 #else
 void MainDemo(void)
 {
-    static void (*main_demo_jmp[10])() = {
+    static void (*main_demo_jmp[10])(void) = {
         demo_init, demo_rank, demo_demo, demo_rank, demo_play, demo_title, demo_auto, demo_adx, demo_cap, demo_wait,
     };
 
     main_demo_jmp[Sys->r_no_1]();
     Rnd();
     coin_ck();
-    if (Sys->game_status != 64) return;
+    if (Sys->game_status != PLAY_DEMO) return;
     start_pl_bit = 0;
     if (credit_ck() == 1) demo_to_game();
     if (free_start_ck(0) == 1) start_pl_bit += 1;
@@ -163,10 +163,10 @@ static void demo_init(void)
     Sys->r_no_5 = 0;
     Sys->r_no_6 = 0;
     Sys->r_no_7 = 0;
-    Sys->game_status = 64;
+    Sys->game_status = PLAY_DEMO;
     Sys->slow_busy_flag = 0;
     Sys->no_attend_flag = 0;
-    Sys->cs_mode_flag = 0;
+    Sys->cs_mode_flag = HOME_ARCADE;
     Sys->demo_loop_cnt = 0;
     title_cnt = 0;
     if (!Sys->demo_init_load) Sys->demo_init_load = 1;
@@ -211,7 +211,7 @@ static void demo_init(void)
 /* The opening movie. */
 static void demo_demo(void)
 {
-    static void (*demo_demo_jmp[4])() = {demo_demo00, demo_demo01, demo_demo02, demo_demo03};
+    static void (*demo_demo_jmp[4])(void) = {demo_demo00, demo_demo01, demo_demo02, demo_demo03};
 
     demo_demo_jmp[Sys->r_no_2]();
     demo_insert_disp();
@@ -267,7 +267,7 @@ static void demo_demo03(void)
 /* A computer-played fight. */
 static void demo_play(void)
 {
-    static void (*demo_play_jmp[3])() = {demo_play00, demo_play01, demo_play02};
+    static void (*demo_play_jmp[3])(void) = {demo_play00, demo_play01, demo_play02};
 
     demo_play_jmp[Sys->r_no_2]();
     demo_insert_disp();
@@ -451,9 +451,9 @@ static void demo_auto(void)
 static void demo_cap(void)
 {
 #ifdef TARGET_PS2
-    static void (*demo_cap_jmp[3])() = {demo_cap00, demo_cap01, demo_cap02};
+    static void (*demo_cap_jmp[3])(void) = {demo_cap00, demo_cap01, demo_cap02};
 #else
-    static void (*demo_cap_jmp[2])() = {demo_cap00, demo_cap01};
+    static void (*demo_cap_jmp[2])(void) = {demo_cap00, demo_cap01};
 #endif
 
     demo_cap_jmp[Sys->r_no_2]();
@@ -540,9 +540,9 @@ static void demo_cap01(void)
 static void demo_adx(void)
 {
 #ifdef TARGET_PS2
-    static void (*demo_adx_jmp[3])() = {demo_adx00, demo_adx01, demo_adx02};
+    static void (*demo_adx_jmp[3])(void) = {demo_adx00, demo_adx01, demo_adx02};
 #else
-    static void (*demo_adx_jmp[2])() = {demo_adx00, demo_adx01};
+    static void (*demo_adx_jmp[2])(void) = {demo_adx00, demo_adx01};
 #endif
 
     demo_adx_jmp[Sys->r_no_2]();
@@ -619,7 +619,7 @@ static void demo_adx01(void)
 /* The title. */
 static void demo_title(void)
 {
-    static void (*demo_title_jmp[3])() = {demo_title00, demo_title01, demo_title02};
+    static void (*demo_title_jmp[3])(void) = {demo_title00, demo_title01, demo_title02};
 
     demo_title_jmp[Sys->r_no_2]();
     demo_insert_disp();
@@ -629,7 +629,7 @@ static void demo_title00(void)
 {
     Sys->r_no_2++;
     Sys->cnt_0 = 1800;
-    Sys->cs_mode_flag = 0;
+    Sys->cs_mode_flag = HOME_ARCADE;
     CS_ResetStop = 0;
     load_req_kill();
     Texture_Init();
@@ -687,7 +687,7 @@ static void demo_title01(void)
 static void demo_title02(void)
 {
     if (--Sys->cnt_0 < 0) {
-        Sys->game_status = 0x80;
+        Sys->game_status = PLAY_MENU;
         Sys->r_no_0 = 3;
         Sys->r_no_1 = Sys->r_no_2 = Sys->r_no_3 = Sys->r_no_4 = Sys->r_no_5 = Sys->r_no_6 = Sys->r_no_7 = Sys->cnt_0 =
             Sys->cnt_1 = Sys->cnt_2 = Sys->cnt_3 = 0;
@@ -784,7 +784,7 @@ static void demo_insert_disp(void)
 /* A coin in: the game starts. */
 static void demo_wait(void)
 {
-    static void (*attract_coin_jmp[3])() = {demo_wait00, demo_wait01, demo_wait02};
+    static void (*attract_coin_jmp[3])(void) = {demo_wait00, demo_wait01, demo_wait02};
 
     attract_coin_jmp[Sys->r_no_2]();
 }
@@ -792,7 +792,7 @@ static void demo_wait(void)
 static void demo_wait00(void)
 {
     Sys->r_no_2++;
-    Sys->cs_mode_flag = 0;
+    Sys->cs_mode_flag = HOME_ARCADE;
     CS_ResetStop = 0;
     load_req_kill();
     sdStreamStopN();
@@ -811,7 +811,7 @@ static void demo_wait01(void)
 static void demo_wait02(void)
 {
     if (--Sys->cnt_0 < 0) {
-        Sys->game_status = 0x80;
+        Sys->game_status = PLAY_MENU;
         Sys->r_no_0 = 3;
         Sys->r_no_1 = Sys->r_no_2 = Sys->r_no_3 = Sys->r_no_4 = Sys->r_no_5 = Sys->r_no_6 = Sys->r_no_7 = Sys->cnt_0 =
             Sys->cnt_1 = Sys->cnt_2 = Sys->cnt_3 = 0;
@@ -826,7 +826,7 @@ void GameEntrance(int pl_bit)
     if (Sys->event_flag) pl_bit = 3;
     Sys->player_flag = pl_bit;
     Sys->sanka_flag = pl_bit;
-    Sys->game_status = 0x60;
+    Sys->game_status = PLAY_GAME;
     for (ix = 0; ix < 2; ix++) Player_work_init_sys(ix);
     if (Sys->player_flag & 1) player_work[0].pl_r_no_0 = 1;
     if (Sys->player_flag & 2) player_work[1].pl_r_no_0 = 1;

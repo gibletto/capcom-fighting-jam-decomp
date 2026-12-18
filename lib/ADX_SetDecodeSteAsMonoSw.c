@@ -5,9 +5,6 @@
 extern const Float32 AdxQtblFloat0[256];
 extern const Float32 AdxQtblFloat1[256];
 
-/* a block: its scale, big-endian, then 32 samples of 4 bits */
-#define ADX_BLKLEN 18
-
 /* a block's scale; its top bit set means the data has ended */
 #define ADX_SCALE(p) ((*(Uint16 *)(p) << 8 & 0xFF00) | (p)[1])
 

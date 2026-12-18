@@ -20,7 +20,7 @@ int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, sceCdRMode *mod
     CD_READ_PKT *pkt = (CD_READ_PKT *)_sceCd_ncmdsdata;
     int size;
 
-    if ((_sceCd_ee_read_mode & 1) == 0 && sceCdNcmdDiskReady() == 6) {
+    if ((_sceCd_ee_read_mode & 1) == 0 && sceCdNcmdDiskReady() == SCECdNotReady) {
         return 0;
     }
     if (_sceCd_ncmd_prechk(4) == 0) {
@@ -35,13 +35,13 @@ int sceCdRead(unsigned int lsn, unsigned int sectors, void *buf, sceCdRMode *mod
     pkt->intr_data = _sceCd_rd_intr_data;
     pkt->cur_pos = _sceCd_Read_cur_pos;
     switch (mode->datapattern) {
-    case 0:
+    case SCECdSecS2048:
         size = sectors * 2048;
         break;
-    case 1:
+    case SCECdSecS2328:
         size = sectors * 2328;
         break;
-    case 2:
+    case SCECdSecS2340:
         size = sectors * 2340;
         break;
     default:

@@ -1,4 +1,4 @@
-/* pl18's effect objects, each kind by its own steps. Most are drawn from its animation while a move runs and go
+/* Anakaris's effect objects, each kind by its own steps. Most are drawn from its animation while a move runs and go
    when the move ends; the trails of the sabaki and magic shots gather on the shot and then circle it, and the
    curse is six pieces about the opponent (noroi) or the fighter (noroi2). */
 #include "player.h"

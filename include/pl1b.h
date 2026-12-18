@@ -1,4 +1,4 @@
-/* pl1b: the routines the shared player code calls through its tables. */
+/* Urien: the routines the shared player code calls through its tables. */
 #ifndef PL1B_H
 #define PL1B_H
 

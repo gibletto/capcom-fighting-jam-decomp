@@ -4,12 +4,15 @@
 
 #define SCE_ERROR(e) (0x80000000 | (e))
 
+#define SCE_EIO 5
 #define SCE_E2BIG 7
 #define SCE_EBADF 9
 #define SCE_EAGAIN 11
+#define SCE_EFAULT 14
 #define SCE_EBUSY 16
 #define SCE_ENODEV 19
 #define SCE_EINVAL 22
+#define SCE_ENOBUFS 105
 
 /* the SIF services' errors */
 #define SCE_EBINDMISS 0x10000    /* the server can't be bound */

@@ -1,4 +1,4 @@
-/* pl0b's effects. */
+/* Sakura's effects. */
 #ifndef EFCT0B_H
 #define EFCT0B_H
 

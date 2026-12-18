@@ -1,4 +1,5 @@
 /* The scroll in a fight: the screen follows the two fighters, between its limits, a few dots a frame. */
+#include "common.h"
 #include "player.h"
 #include "scroll.h"
 #include "work.h"
@@ -8,8 +9,6 @@
 #define SCR_HALF_W 192   /* half the screen's width: the fighters' limits either side of the scroll */
 #define SCR_FLOOR_Y 88   /* the height a fighter climbs to before the screen rises with them */
 #define SCR_SPEED_MAX 8  /* the most dots the screen moves a frame */
-
-#define ABS(n) ((n) < 0 ? -(n) : (n))
 
 static void scr_init(SCROLL_W *scw);
 static void scr_main(SCROLL_W *scw);

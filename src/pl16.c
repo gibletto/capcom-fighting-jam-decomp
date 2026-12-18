@@ -1,4 +1,4 @@
-/* pl16: win pose, entrance, normal and jumping attacks, special moves and super combos, throws, dash and
+/* Demitri: win pose, entrance, normal and jumping attacks, special moves and super combos, throws, dash and
    getting up. Each move is a run of steps picked by routine_3 from a table. */
 #include "player.h"
 #include "system.h"

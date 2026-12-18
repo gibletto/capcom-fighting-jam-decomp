@@ -1,4 +1,4 @@
-/* pl1f's phantoms: the four figures its super sends at the opponent. Each type waits off-screen for the super's
+/* Felicia's phantoms: the four figures its super sends at the opponent. Each type waits off-screen for the super's
    opener to hit, then comes on, strikes from beside the opponent and goes, on the super's cues (PL1F_WORK). */
 #include "player.h"
 #include "plsub1.h"

@@ -1,4 +1,4 @@
-/* pl1f's shot: held in its hands until its animation throws it, then it falls, lands and bounces until it hits or
+/* Felicia's shot: held in its hands until its animation throws it, then it falls, lands and bounces until it hits or
    its time runs out. */
 #include "player.h"
 #include "plsub1.h"
@@ -23,7 +23,7 @@ static void pshl1f_00_ers(HITW *wp);
 
 HITW *pshl1f_set(PLW *pl_w, unsigned char type)
 {
-    static void (*pshl1f_set_tbl[1])() = { pshl1f_00_move };
+    static void (*pshl1f_set_tbl[1])(HITW *) = { pshl1f_00_move };
     HITW *wp;
 
     if ((wp = Pull_hitck(0, 0x80, 0))) {
@@ -114,7 +114,7 @@ static void pshl1f_00_mov(HITW *wp)
     }
 }
 
-/* held until pl1f's animation throws it */
+/* held until Felicia's animation throws it */
 static void pshl1f_00_mov0(HITW *wp)
 {
     PLW *pw = (PLW *)wp->master_add;

@@ -260,7 +260,7 @@ Sint32 SFMPVF_IsNextFrmReady(SFD sfd)
         }
     }
     ready = 0;
-    if (sfd->stat == 4 && n >= 2) {
+    if (sfd->stat == SFD_STAT_PLAYING && n >= 2) {
         if (SFSET_GetCond(sfd, SFD_COND_TMODE) == SFTIM_TMODE_NONE) {
             ready = 1;
         } else {

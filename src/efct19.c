@@ -1,4 +1,4 @@
-/* pl19's effects: two sprites that follow the fighter, drawn by its animation's efct_no and free_no. */
+/* Jedah's effects: two sprites that follow the fighter, drawn by its animation's efct_no and free_no. */
 #include "player.h"
 #include "plsub1.h"
 #include "o_sub2.h"

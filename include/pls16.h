@@ -1,4 +1,4 @@
-/* pl16's flashes. */
+/* Demitri's flashes. */
 #ifndef PLS16_H
 #define PLS16_H
 

@@ -1,4 +1,4 @@
-/* pl1d's effects: two sprites that follow it, drawn by its animation's efct_no and free_no. */
+/* Kenji's effects: two sprites that follow it, drawn by its animation's efct_no and free_no. */
 #include "player.h"
 #include "plsub1.h"
 #include "o_sub2.h"
@@ -142,7 +142,7 @@ static void efct_ers(WORK *wp)
     Push_work(wp);
 }
 
-/* Effect 17 is placed by the frame of pl1d's animation (chr00), from a table of x, y offsets; 17 and 18 are
+/* Effect 17 is placed by the frame of Kenji's animation (chr00), from a table of x, y offsets; 17 and 18 are
    drawn with blend mode 1. */
 static void free_char_set(WORK *wp)
 {

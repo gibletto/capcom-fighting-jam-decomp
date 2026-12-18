@@ -1,10 +1,10 @@
-/* pl11: the routines the shared player code calls through its tables, and its own work. */
+/* Hydron: the routines the shared player code calls through its tables, and his own work. */
 #ifndef PL11_H
 #define PL11_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* His own work, in local_work. */
 typedef struct {
     char shot_cnt;         /* 0x0: its type 1 shots out, three at most */
     char free_special_req; /* 0x1: the opponent's pl_special_req as the free_no effect last saw it */

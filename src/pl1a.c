@@ -103,7 +103,7 @@ void pl1a_init(void)
 
 void pl1a_win(PLW *pw)
 {
-    static void (*pl1a_win_tbl[])() = {
+    static void (*pl1a_win_tbl[])(PLW *) = {
         pl1a_win0,
         pl1a_win1,
         pl1a_win2,
@@ -143,7 +143,7 @@ static void pl1a_win3(PLW *pw)
 
 void pl1a_appear(PLW *pw)
 {
-    static void (*pl1a_appear_tbl[])() = {
+    static void (*pl1a_appear_tbl[])(PLW *) = {
         pl1a_appear0,
         pl1a_appear1,
     };
@@ -187,26 +187,26 @@ static void pl1a_appear1(PLW *pw)
 
 void pl1a_atck(PLW *pw)
 {
-    static void (*pl1a_np_tbl[])() = {
+    static void (*pl1a_np_tbl[])(PLW *) = {
         pl1a_nml_p00,
         pl_atck_move,
         pl1a_nml_p02,
     };
-    static void (*pl1a_nk_tbl[])() = {
+    static void (*pl1a_nk_tbl[])(PLW *) = {
         pl1a_nml_k00,
         pl_atck_move,
     };
-    static void (*pl1a_sp_tbl[])() = {
+    static void (*pl1a_sp_tbl[])(PLW *) = {
         pl1a_sit_p00,
         pl_atck_move,
         pl1a_sit_p02,
     };
-    static void (*pl1a_sk_tbl[])() = {
+    static void (*pl1a_sk_tbl[])(PLW *) = {
         pl1a_sit_k00,
         pl_atck_move,
         pl1a_sit_k02,
     };
-    static void (*pl1a_jatck_tbl[])() = {
+    static void (*pl1a_jatck_tbl[])(PLW *) = {
         pl1a_jatck00,
         pl1a_jatck01,
         pl1a_jatck02,
@@ -758,7 +758,7 @@ void em1a_special(PLW *pw)
 #pragma auto_inline on
 void pl1a_special(PLW *pw)
 {
-    static void (*pl1a_sp_tbl[])() = {
+    static void (*pl1a_sp_tbl[])(PLW *) = {
         pl1a_sp0,
         pl1a_sp1,
         pl1a_sp2,
@@ -776,7 +776,7 @@ void pl1a_special(PLW *pw)
 
 static void pl1a_sp0(PLW *pw)
 {
-    static void (*pl1a_sp0_tbl[])() = {
+    static void (*pl1a_sp0_tbl[])(PLW *) = {
         pl1a_sp00,
         pl1a_sp01,
         pl1a_sp02,
@@ -845,7 +845,7 @@ static void pl1a_sp03(PLW *pw)
 
 static void pl1a_sp1(PLW *pw)
 {
-    static void (*pl1a_sp1_tbl[])() = {
+    static void (*pl1a_sp1_tbl[])(PLW *) = {
         pl1a_sp10,
         pl1a_sp11,
         pl1a_sp12,
@@ -913,7 +913,7 @@ static void pl1a_sp13(PLW *pw)
 
 static void pl1a_sp2(PLW *pw)
 {
-    static void (*pl1a_sp2_tbl[])() = {
+    static void (*pl1a_sp2_tbl[])(PLW *) = {
         pl1a_sp20,
         pl_suki_move,
     };
@@ -931,7 +931,7 @@ static void pl1a_sp20(PLW *pw)
 
 static void pl1a_sp3(PLW *pw)
 {
-    static void (*pl1a_sp3_tbl[])() = {
+    static void (*pl1a_sp3_tbl[])(PLW *) = {
         pl1a_sp30,
         pl1a_sp31,
         pl1a_sp32,
@@ -1019,7 +1019,7 @@ static void pl1a_sp33(PLW *pw)
 
 static void pl1a_sp4(PLW *pw)
 {
-    static void (*pl1a_sp4_tbl[])() = {
+    static void (*pl1a_sp4_tbl[])(PLW *) = {
         pl1a_sp40,
         pl1a_sp41,
         pl1a_sp42,
@@ -1148,7 +1148,7 @@ static void pl1a_sp46(PLW *pw)
 
 static void pl1a_sp5(PLW *pw)
 {
-    static void (*pl1a_sp5_tbl[])() = {
+    static void (*pl1a_sp5_tbl[])(PLW *) = {
         pl1a_sp50,
         pl1a_sp51,
         pl1a_sp52,
@@ -1322,7 +1322,7 @@ static void pl1a_sp56(PLW *pw)
 
 static void pl1a_sp6(PLW *pw)
 {
-    static void (*pl1a_sp6_tbl[])() = {
+    static void (*pl1a_sp6_tbl[])(PLW *) = {
         pl1a_sp60,
         pl1a_sp61,
         pl1a_sp62,
@@ -1531,7 +1531,7 @@ static void pl1a_sp6a(PLW *pw)
 
 static void pl1a_sp7(PLW *pw)
 {
-    static void (*pl1a_sp7_tbl[])() = {
+    static void (*pl1a_sp7_tbl[])(PLW *) = {
         pl1a_sp70,
         pl1a_sp71,
         pl1a_sp72,
@@ -1707,7 +1707,7 @@ static void pl1a_sp76(PLW *pw)
 
 static void pl1a_sp8(PLW *pw)
 {
-    static void (*pl1a_sp8_tbl[])() = {
+    static void (*pl1a_sp8_tbl[])(PLW *) = {
         pl1a_sp80,
         pl1a_sp81,
         pl1a_sp82,
@@ -1838,21 +1838,21 @@ static void pl1a_sp86(PLW *pw)
 
 void pl1a_nage(PLW *pw)
 {
-    static void (*pl1a_nage_tbl[])() = {
+    static void (*pl1a_nage_tbl[])(PLW *) = {
         pl1a_nage0,
         pl1a_nage1,
         pl1a_nage2,
     };
-    static void (*pl1a_jnage_tbl[])() = {
+    static void (*pl1a_jnage_tbl[])(PLW *) = {
         pl1a_jnage0,
         pl1a_jnage1,
     };
-    static void (*pl1a_lev4_nage0_tbl[])() = {
+    static void (*pl1a_lev4_nage0_tbl[])(PLW *) = {
         pl1a_lev4_nage00,
         pl1a_lev4_nage01,
         pl1a_lev4_nage02,
     };
-    static void (*pl1a_lev4_nage1_tbl[])() = {
+    static void (*pl1a_lev4_nage1_tbl[])(PLW *) = {
         pl1a_lev4_nage10,
         pl1a_lev4_nage11,
     };

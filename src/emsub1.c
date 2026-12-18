@@ -331,7 +331,7 @@ static inline void em_read_init(void)
     a0_cnt = a0_cnt2 = a0_rem = 0;
 }
 
-void (*em_read60_tbl[44])() = {
+void (*em_read60_tbl[44])(PLW *) = {
     em_read600,
     em_read601,
     em_read602,
@@ -429,7 +429,7 @@ void (*es_read60_tbl[44])() = {
 #pragma auto_inline on
 void enemy_read(PLW *pl_w)
 {
-    static void (*enemy_read_tbl[4])() = {
+    static void (*enemy_read_tbl[4])(PLW *) = {
         em_taiki,
         em_atack,
         em_yoke,
@@ -788,7 +788,7 @@ static void next_read(PLW *pl_w)
 /* A command 0xFFnn: a jump to another script. */
 static inline void next_read_sub(PLW *pl_w)
 {
-    static void (*next_read_tbl[3])() = {
+    static void (*next_read_tbl[3])(PLW *) = {
         next_read0,
         next_read1,
         next_read2,
@@ -867,7 +867,7 @@ static inline void error_to_taiki(PLW *pl_w, int no)
 /* Runs a command, by its group (the high byte). */
 static void em_read_sub(PLW *pl_w)
 {
-    static void (*em_read_tbl[13])() = {
+    static void (*em_read_tbl[13])(PLW *) = {
         em_read0, em_read1, em_read2, em_read3, em_read4, em_read5, em_read6,
         em_read7, em_read8, em_read9, em_reada, em_readb, em_readc,
     };
@@ -885,7 +885,7 @@ static void em_read_sub(PLW *pl_w)
 /* Group 0: the waits. */
 static void em_read0(PLW *pl_w)
 {
-    static void (*em_read0_tbl[19])() = {
+    static void (*em_read0_tbl[19])(PLW *) = {
         read00, read01, read02, read03, read04, read05, read06, read07, read08, read09,
         read0a, read0b, read0c, read0d, read0e, read0f, read010, read011, read012,
     };
@@ -1206,7 +1206,7 @@ static void read012(PLW *pl_w)
 /* Group 1: the walks and dashes. */
 static void em_read1(PLW *pl_w)
 {
-    static void (*em_read1_tbl[13])() = {
+    static void (*em_read1_tbl[13])(PLW *) = {
         read10, read11, read12, read13, read14, read15, read16, read17, read18, read19, read1a, read1b, read1c,
     };
     unsigned short work;
@@ -1502,7 +1502,7 @@ static void read1c(PLW *pl_w)
 /* Group 2: the jumps. */
 static void em_read2(PLW *pl_w)
 {
-    static void (*em_read2_tbl[4])() = {
+    static void (*em_read2_tbl[4])(PLW *) = {
         read20,
         read20,
         read22,
@@ -1599,7 +1599,7 @@ static void read23(PLW *pl_w)
 /* Group 3: the attacks. */
 static void em_read3(PLW *pl_w)
 {
-    static void (*em_read3_tbl[4])() = {
+    static void (*em_read3_tbl[4])(PLW *) = {
         read30,
         read31,
         read32,
@@ -1716,7 +1716,7 @@ static void em_read4(PLW *pl_w)
 /* Group 5: the super combos. */
 static void em_read5(PLW *pl_w)
 {
-    static void (*em_read5_tbl[2])() = {
+    static void (*em_read5_tbl[2])(PLW *) = {
         em_read50,
         em_read51,
     };
@@ -1780,7 +1780,7 @@ static void em_read51(PLW *pl_w)
 /* Group 6: if, else and its end. */
 static void em_read6(PLW *pl_w)
 {
-    static void (*em_read6_tbl[3])() = {
+    static void (*em_read6_tbl[3])(PLW *) = {
         em_read60,
         em_read61,
         em_read62,
@@ -2322,7 +2322,7 @@ static void em_read62(PLW *pl_w)
 /* A command passed over, and those after it to the else or the end. */
 static void if_read_sub(PLW *pl_w)
 {
-    static void (*em_if_read_tbl[13])() = {
+    static void (*em_if_read_tbl[13])(PLW *) = {
         if_read0, if_read1, if_read2, if_read3, if_read3, if_read3, if_read6,
         if_read7, if_read7, if_read9, if_reada, if_read3, if_readc,
     };
@@ -2398,7 +2398,7 @@ static void if_read3(PLW *pl_w)
 /* group 6's: an if inside is passed over whole */
 static void if_read6(PLW *pl_w)
 {
-    static void (*em_if_read6_tbl[3])() = {
+    static void (*em_if_read6_tbl[3])(PLW *) = {
         if_read60,
         if_read61,
         if_read62,
@@ -2482,7 +2482,7 @@ static void if_read9(PLW *pl_w)
 /* group 10's */
 static void if_reada(PLW *pl_w)
 {
-    static void (*em_if_reada_tbl[5])() = {
+    static void (*em_if_reada_tbl[5])(PLW *) = {
         if_reada0, if_reada0, if_reada2, if_reada2, if_reada2,
     };
     unsigned short work;
@@ -2533,7 +2533,7 @@ static void if_readc(PLW *pl_w)
 /* Group 7: a new attacking script. */
 static void em_read7(PLW *pl_w)
 {
-    static void (*em_read7_tbl[2])() = {
+    static void (*em_read7_tbl[2])(PLW *) = {
         em_read70,
         em_read71,
     };
@@ -2586,7 +2586,7 @@ static void em_read8(PLW *pl_w)
 /* Group 9: the answers em_eye_ck may pick, and dodging allowed or not. */
 static void em_read9(PLW *pl_w)
 {
-    static void (*em_read9_tbl[4])() = {
+    static void (*em_read9_tbl[4])(PLW *) = {
         em_read90,
         em_read91,
         em_read92,
@@ -2651,7 +2651,7 @@ static void em_read93(PLW *pl_w)
 /* Group 10: a switch, whose first case that holds runs. */
 static void em_reada(PLW *pl_w)
 {
-    static void (*em_reada_tbl[5])() = {
+    static void (*em_reada_tbl[5])(PLW *) = {
         em_reada0,
         em_reada1,
         em_reada2,
@@ -2679,7 +2679,7 @@ static void em_reada0(PLW *pl_w)
 /* a1: a case: its condition read */
 static void em_reada1(PLW *pl_w)
 {
-    static void (*em_reada1_tbl[31])() = {
+    static void (*em_reada1_tbl[31])(PLW *) = {
         em_reada00, em_reada01, em_reada02, em_reada03, em_reada04, em_reada05, em_reada06, em_reada07,
         em_reada08, em_reada09, em_reada0a, em_reada0b, em_reada0c, em_reada0d, em_reada0e, em_reada0f,
         em_reada10, em_reada11, em_reada12, em_reada13, em_reada14, em_reada15, em_reada16, em_reada17,
@@ -3123,7 +3123,7 @@ static void em_readb(PLW *pl_w)
     }
 }
 
-static unsigned char emlib_limit_tbl[48] = {
+static unsigned char emlib_limit_tbl[PL_MAX] = {
     28, 15, 20, 12, 8, 4, 4, 12, 15, 17, 18, 5, 4, 26, 13, 22,
     12, 4, 4, 5, 4, 21, 21, 21, 20, 19, 3, 18, 19, 22, 19, 18,
     3, 20, 19, 21, 22, 21, 20, 21, 12, 21, 14, 14, 21, 28, 23, 17,
@@ -3172,7 +3172,7 @@ static void sw_end_seek(PLW *pl_w)
 /* A command passed over, and those after it to the next case. */
 static void sw_read_sub(PLW *pl_w)
 {
-    static void (*sw_read_tbl[11])() = {
+    static void (*sw_read_tbl[11])(PLW *) = {
         sw_read0, sw_read1, sw_read2, sw_read3, sw_read3, sw_read3,
         sw_read6, sw_read7, sw_read7, sw_read9, sw_reada,
     };
@@ -3367,7 +3367,7 @@ static void sw_reada(PLW *pl_w)
 /* A command passed over, and those after it to the switch's end. */
 static void es_read_sub(PLW *pl_w)
 {
-    static void (*es_read_tbl[11])() = {
+    static void (*es_read_tbl[11])(PLW *) = {
         es_read0, es_read1, es_read2, es_read3, es_read3, es_read3,
         es_read6, es_read7, es_read7, es_read9, es_reada,
     };
@@ -3540,7 +3540,7 @@ static void es_reada(PLW *pl_w)
 /* The script's current move, by em_routine_2. */
 static inline void em_move(PLW *pl_w)
 {
-    static void (*em_read_tbl[8])() = {
+    static void (*em_read_tbl[8])(PLW *) = {
         em_move0, em_move1, em_move2, em_move3, em_move4, em_move5, em_move6, em_move7,
     };
 
@@ -3550,7 +3550,7 @@ static inline void em_move(PLW *pl_w)
 /* Group 0's moves: a wait, by em_routine_3. */
 static void em_move0(PLW *pl_w)
 {
-    static void (*em_read_tbl[14])() = {
+    static void (*em_read_tbl[14])(PLW *) = {
         em_move00, em_move01, em_move02, em_move03, em_move04, em_move05, em_move06,
         em_move07, em_move08, em_move09, em_move0a, em_move0b, em_move0c, em_move0d,
     };
@@ -3739,7 +3739,7 @@ static void em_move0d(PLW *pl_w)
 /* Group 1's moves: a walk, by em_routine_3. */
 static void em_move1(PLW *pl_w)
 {
-    static void (*em_move1_tbl[11])() = {
+    static void (*em_move1_tbl[11])(PLW *) = {
         em_move10, em_move11, em_move12, em_move13, em_move13, em_move15,
         em_move16, em_move17, em_move18, em_move19, em_move1a,
     };
@@ -3996,7 +3996,7 @@ static void em_move2(PLW *pl_w)
 /* Group 3's moves: an attack, by em_routine_3. */
 static void em_move3(PLW *pl_w)
 {
-    static void (*em_move3_tbl[4])() = {
+    static void (*em_move3_tbl[4])(PLW *) = {
         em_move30,
         em_move31,
         em_move32,
@@ -4259,7 +4259,7 @@ static void no_read(void)
 /* Back on its feet: the script goes on, starts again, or either by chance, by em_tbl_status. */
 void enemy_reset(PLW *pl_w)
 {
-    static void (*em_read_tbl[3])() = {
+    static void (*em_read_tbl[3])(PLW *) = {
         em_reset0,
         em_reset1,
         em_reset2,

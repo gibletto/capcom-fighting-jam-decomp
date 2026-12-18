@@ -1,4 +1,4 @@
-/* pl13's shots. Types 0 and 2 grow out of the fighter frame by frame, pushing the opponent back as they do,
+/* Rose's shots. Types 0 and 2 grow out of the fighter frame by frame, pushing the opponent back as they do,
    and then fly on; type 1 is a strike that lasts only while the fighter's move holds. */
 #include "player.h"
 #include "work.h"

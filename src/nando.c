@@ -110,7 +110,7 @@ static inline void nando_point_add(short add)
 static inline void em_nando_set(PLW *pw)
 {
     if (pw->pl_enemy_flag && pw->be_flag) {
-        if (Sys->game_status == 64) {
+        if (Sys->game_status == PLAY_DEMO) {
             pw->pl_nando = 31;
         } else {
             pw->pl_nando = Sys->nando;
@@ -165,12 +165,12 @@ void nando_init(void)
 /* 0 when the nando is fixed (training, or a versus game unless the computer plays), all at 16 */
 static char training_nando_check(void)
 {
-    if (Sys->cs_mode_flag == 3) {
+    if (Sys->cs_mode_flag == HOME_TRAINING) {
         if (Sys->vs_flag) {
             nando_default_set();
             return (Sys->cs_player_flag == 1 ? &player_work[1] : &player_work[0])->pl_enemy_flag;
         }
-    } else if (Sys->cs_mode_flag == 2 || Sys->cs_mode_flag == 4) {
+    } else if (Sys->cs_mode_flag == HOME_VERSUS || Sys->cs_mode_flag == HOME_REPLAY) {
         nando_default_set();
         if (player_work[0].pl_enemy_flag || player_work[1].pl_enemy_flag) {
             return 1;
@@ -212,7 +212,7 @@ void round_nando(void)
 /* every 32 seconds the points go up 8 */
 void nando_move(void)
 {
-    if (Sys->game_status == 64) {
+    if (Sys->game_status == PLAY_DEMO) {
         player_work[0].pl_nando = 31;
         player_work[1].pl_nando = 31;
         return;
@@ -237,7 +237,7 @@ static void nando_limit(void)
 
     if (nando_cont_cnt) {
         nando_cont_cnt--;
-    } else if (Sys->cs_mode_flag == 1) {
+    } else if (Sys->cs_mode_flag == HOME_SURVIVAL) {
         stage_w = Sys->stage % 10;
         if (stage_w < 9) {
             nando_point = stage_nando_tbl[Sys->nando1][stage_w] * 8;
@@ -386,7 +386,7 @@ static void em_level_sub(PLW *pl_w)
     unsigned char work1;
     unsigned char work2;
 
-    if (Sys->game_status == 64) {
+    if (Sys->game_status == PLAY_DEMO) {
         pl_w->em_level = 3;
         return;
     }
@@ -445,7 +445,7 @@ void oni_tbl_set(void)
         em_oni_flag_set(64);
         return;
     }
-    if (Sys->game_status == 64) {
+    if (Sys->game_status == PLAY_DEMO) {
         em_oni_flag_set(64);
         return;
     }

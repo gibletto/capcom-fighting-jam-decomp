@@ -22,7 +22,6 @@ void backup_load(void);       /* the backup read and checked, and made again fro
 void ranking_load(void);      /* RankingWork from the backup's copy */
 void arcade_init(void);       /* the board's start-up: its boot screen until the checks pass, then the settings */
 void coin_ck_init(void);      /* coin_ck's starting coin and credit counts */
-void sys_set_update(void);    /* sys_set's monitor settings passed on (sysdata.h) */
 
 extern int booted_before; /* 0 on a board's first boot */
 

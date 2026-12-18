@@ -13,10 +13,6 @@
 #define ADXT_EOS_SCT 25    /* ADXSTM_SetEos's setting for a talk's stream */
 #define ADXT_PL2_WORK_LEN 0x400
 
-/* an ADX block: 32 samples of a channel in 18 bytes */
-#define ADX_BLK_SMPL 32
-#define ADX_BLK_LEN 18
-
 /* the units ADXT_GetTime counts in, a second's worth */
 #define ADXT_TIME_UNIT_NTSC 5994 /* hundredths of a field */
 #define ADXT_TIME_UNIT_PAL 5000
@@ -661,7 +657,7 @@ void ADXT_SetReloadTime(ADXT adxt, Float32 time, Sint32 nch, Sint32 sfreq)
         ADXERR_CallErrFunc1("E02080838 ADXT_SetReloadTime: parameter error");
         return;
     }
-    nsct = (Sint32)(time * sfreq) / ADX_BLK_SMPL * nch * ADX_BLK_LEN / ADXT_SCT_LEN;
+    nsct = (Sint32)(time * sfreq) / ADX_BLKSMPL * nch * ADX_BLKLEN / ADXT_SCT_LEN;
     adxt->minsct = (nsct < adxt->maxsct) ? nsct : adxt->maxsct;
 }
 
@@ -717,7 +713,7 @@ Float32 ADXT_GetIbufRemainTime(ADXT adxt)
         nbyte = adxt->sji->vtbl->GetNumData(adxt->sji, SJ_LIN_DATA);
         nch = ADXT_GetNumChan(adxt);
         sfreq = ADXT_GetSfreq(adxt);
-        time = (Float32)(nbyte / (nch * ADX_BLK_LEN) * ADX_BLK_SMPL) / sfreq;
+        time = (Float32)(nbyte / (nch * ADX_BLKLEN) * ADX_BLKSMPL) / sfreq;
     }
     return time;
 }
@@ -1005,9 +1001,6 @@ Sint32 ADXT_GetDecNumSmpl(ADXT adxt)
 /* the ADX data's first two bytes, big-endian */
 #define ADXT_GET_BE16(p) ((Uint16)((*(Uint16 *)(p) << 8) | (*(Uint16 *)(p) >> 8)))
 
-#define ADXT_HDR_MARK 0x8000
-#define ADXT_END_MARK 0x8001
-
 Sint32 ADXT_IsHeader(Uint8 *buf, Sint32 bsize, Sint32 *hdrlen)
 {
     Sint16 len;
@@ -1022,7 +1015,7 @@ Sint32 ADXT_IsHeader(Uint8 *buf, Sint32 bsize, Sint32 *hdrlen)
     if (bsize < 2) {
         return 0;
     }
-    if (ADXT_GET_BE16(buf) != ADXT_HDR_MARK) {
+    if (ADXT_GET_BE16(buf) != ADX_HEADER_ID) {
         return 0;
     }
     if (ADX_DecodeInfo(buf, bsize, &len, &fmt, &nbits, &blklen, &nch, &sfreq, &nsmpl, &blksmpl) < 0) {
@@ -1037,7 +1030,7 @@ Sint32 ADXT_IsEndcode(Uint8 *buf, Sint32 bsize, Sint32 *endlen)
     if (bsize < 2) {
         return 0;
     }
-    if (ADXT_GET_BE16(buf) != ADXT_END_MARK) {
+    if (ADXT_GET_BE16(buf) != ADX_FOOTER_ID) {
         return 0;
     }
     *endlen = bsize;
@@ -1060,8 +1053,8 @@ Sint32 ADXT_InsertSilence(ADXT adxt, Sint32 nch, Sint32 nsmpl)
     if (sj == NULL) {
         return 0;
     }
-    blklen = nch * ADX_BLK_LEN;
-    nbyte = nsmpl / ADX_BLK_SMPL * blklen;
+    blklen = nch * ADX_BLKLEN;
+    nbyte = nsmpl / ADX_BLKSMPL * blklen;
     sj->vtbl->GetChunk(sj, SJ_LIN_FREE, nbyte, &ck);
     len = ck.len / blklen * blklen;
     total = len; /* the first chunk's bytes */
@@ -1075,7 +1068,7 @@ Sint32 ADXT_InsertSilence(ADXT adxt, Sint32 nch, Sint32 nsmpl)
     SJ_SplitChunk(&ck, len, &ck, &rest);
     sj->vtbl->PutChunk(sj, SJ_LIN_DATA, &ck);
     sj->vtbl->UngetChunk(sj, SJ_LIN_FREE, &rest);
-    return (total + len) / blklen * ADX_BLK_SMPL;
+    return (total + len) / blklen * ADX_BLKSMPL;
 }
 
 void ADXT_SetOutputMono(Sint32 flag)

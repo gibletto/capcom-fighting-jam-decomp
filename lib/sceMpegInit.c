@@ -334,7 +334,7 @@ int *sceMpegDispCenterOffX(sceMpeg *mp)
     return sys->centerOffX;
 }
 
-/* returns the horizontal offsets, as the arcade's does */
+/* returns centerOffX, as sceMpegDispCenterOffX does */
 int *sceMpegDispCenterOffY(sceMpeg *mp)
 {
     MpegSys *sys = mp->sys;
@@ -481,7 +481,7 @@ static int _decodeOrSkipFrame(sceMpeg *mp, int count, int n)
         return 0;
     }
     _outputFrame(sys, sys->frame, sys->refFrames);
-    if (sys->picture_structure != 3 && !skip) {
+    if (sys->picture_structure != FRAME_PICTURE && !skip) {
         sys->secondField = !sys->secondField;
     }
     mp->frameCount = sys->frame - sys->frameBase;
@@ -498,7 +498,7 @@ static int _decodeOrSkip(sceMpeg *mp, int count, int n)
 {
     MpegSys *sys = mp->sys;
 
-    if (sys->picture_structure != 3) {
+    if (sys->picture_structure != FRAME_PICTURE) {
         return _decodeOrSkipField(mp, count, n);
     }
     return _decodeOrSkipFrame(mp, count, n);
@@ -534,7 +534,7 @@ static int _decodeOrSkipField(sceMpeg *mp, int count, int n)
         sys->isEnd = 1;
         return 0;
     }
-    other = sys->first_picture_structure == 1 ? 2 : 1;
+    other = sys->first_picture_structure == TOP_FIELD ? BOTTOM_FIELD : TOP_FIELD;
     if (sys->picture_structure != other) {
         return -1;
     }

@@ -72,7 +72,6 @@ static void sfmpv_InitComplementPts(SFMPV_CPTS *cpts);
 static Sint32 sfmpv_ComplementPts(SFTIM_OBJ *tim, SFMPV_CPTS *cpts, MPV_PICATR *picatr, SFPTS_ENT *ent, Sint32 newgop);
 static Sint32 sfmpv_Nfrm2Pts(Sint32 n, Sint32 prate);
 static void sfmpv_CalcRepeatField(SFD sfd, MPV_PICATR *picatr, Sint32 n);
-/* static in CFE; global here for the same reason */
 void sfmpv_ReformTc(SFD sfd, MPV_PICATR *picatr, Sint32 pts, Sint32 newgop);
 static Sint32 sfmpv_DetectTcErr(SFD sfd, MPV_PICATR *picatr);
 static void sfmpv_DoReformTc(SFD sfd, MPV_PICATR *picatr, Sint32 pts, Sint32 newgop);
@@ -2002,7 +2001,7 @@ static void sfmpv_PeekNextPicUd(SJ sj, Sint32 *ptype, Sint8 **adr, Sint32 *len)
     *ptype = 0;
     *adr = NULL;
     *len = 0;
-    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, &ck);
+    sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
     pic = MPV_SearchDelim(ck.data, ck.len, MPV_DLM_SEC | MPV_DLM_SHC | MPV_DLM_GSC | MPV_DLM_PSC);
     if (pic == NULL) {
         sfmpv_peeknextpicud_err++;
@@ -2104,8 +2103,8 @@ static Sint32 SFMPV_Create(SFD sfd)
     }
     MPV_SetCond(mpv, MPV_COND_RECOVER, SFSET_GetCond(sfd, SFD_COND_MPV_RECOVER));
     MPV_SetCond(mpv, 2, SFSET_GetCond(sfd, 1));
-    MPV_SetCond(mpv, 3, 0);
-    MPV_SetCond(mpv, 4, 0);
+    MPV_SetCond(mpv, MPV_COND_FASTHALFPEL, 0);
+    MPV_SetCond(mpv, MPV_COND_IPIC_ONLY, 0);
     MPV_SetCond(mpv, MPV_COND_Y16, 0);
     MPV_SetCond(mpv, 6, sfd->cprm.buffmt);
     MPV_SetCond(mpv, 7, 0x7FFFFFFF);

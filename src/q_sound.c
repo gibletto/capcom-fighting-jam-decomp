@@ -13,7 +13,7 @@
 #pragma inline_depth(4)
 
 /* a character that lands and falls heavily */
-static const unsigned char Cos_Player_tbl[48] = {
+static const unsigned char Cos_Player_tbl[PL_MAX] = {
     1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1,
     0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0,
     0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -554,7 +554,7 @@ void pl_suka_vc(PLW *pw)
 /* A full gauge's sound, from the middle, by side and groove; none in the demo. */
 void pl_gauge_max_sd(PLW *pw)
 {
-    if (Sys->game_status == 64) {
+    if (Sys->game_status == PLAY_DEMO) {
         return;
     }
     switch (GAUGE(pw->gauge_type)) {

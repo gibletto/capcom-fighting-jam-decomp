@@ -1,4 +1,4 @@
-/* pl1d: win pose, entrance, normal and jumping attacks, special moves and super combos, and the throw. Each move
+/* Kenji: win pose, entrance, normal and jumping attacks, special moves and super combos, and the throw. Each move
    is a run of steps picked by routine_3 from a table. */
 #include "player.h"
 #include "system.h"

@@ -749,9 +749,9 @@ void PS2RNA_ExecHndl(ADXRNA rna)
         return;
     }
     for (i = 0; i < rna->outnch; i++) {
-        rna->psj[i]->sjtmp->vtbl->GetChunk(rna->psj[i]->sjtmp, SJ_LIN_FREE, 0x7FFFFFFF, &ck);
+        rna->psj[i]->sjtmp->vtbl->GetChunk(rna->psj[i]->sjtmp, SJ_LIN_FREE, SJCK_LEN_MAX, &ck);
         rna->psj[i]->sjtmp->vtbl->PutChunk(rna->psj[i]->sjtmp, SJ_LIN_FREE, &ck);
-        rna->psj[i]->sjtmp->vtbl->GetChunk(rna->psj[i]->sjtmp, SJ_LIN_FREE, 0x7FFFFFFF, &ck);
+        rna->psj[i]->sjtmp->vtbl->GetChunk(rna->psj[i]->sjtmp, SJ_LIN_FREE, SJCK_LEN_MAX, &ck);
         if (ck.len != rna->iopbsize) {
             for (;;) {
             }

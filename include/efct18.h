@@ -1,4 +1,4 @@
-/* The effects module efct18, pl18's. */
+/* The effects module efct18, Anakaris's. */
 #ifndef EFCT18_H
 #define EFCT18_H
 

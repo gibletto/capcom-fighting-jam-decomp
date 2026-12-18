@@ -1,4 +1,4 @@
-/* pl11's ground pieces, set by its special moves. */
+/* Hydron's ground pieces, set by its special moves. */
 #ifndef PL11_SK_H
 #define PL11_SK_H
 

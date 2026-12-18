@@ -466,9 +466,9 @@ static Sint32 sfbuf_PeekChunk(SJ sj, Sint32 lin, SJCK *ck1, SJCK *ck2)
     Sint32 n;
 
     n = sj->vtbl->GetNumData(sj, lin);
-    sj->vtbl->GetChunk(sj, lin, 0x7FFFFFFF, ck1);
+    sj->vtbl->GetChunk(sj, lin, SJCK_LEN_MAX, ck1);
     if (ck1->len < n) {
-        sj->vtbl->GetChunk(sj, lin, 0x7FFFFFFF, ck2);
+        sj->vtbl->GetChunk(sj, lin, SJCK_LEN_MAX, ck2);
         sj->vtbl->UngetChunk(sj, lin, ck2);
     } else {
         ck2->data = NULL;

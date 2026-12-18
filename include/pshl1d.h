@@ -1,4 +1,4 @@
-/* pl1d's shots. */
+/* Kenji's shots. */
 #ifndef PSHL1D_H
 #define PSHL1D_H
 

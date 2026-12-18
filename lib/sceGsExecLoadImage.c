@@ -5,10 +5,9 @@
 
 #define SYNC_TIMEOUT 0x1000000 /* polls before the channel is taken to be stuck */
 
-/* the scratchpad's addresses, and the DMA address flag for it */
+/* the scratchpad's addresses */
 #define IS_SPR(p) (((unsigned int)(p) & 0x70000000) == 0x70000000)
 #define DMA_PHYS(p) ((unsigned int)(p) & 0x0FFFFFFF)
-#define D_MADR_SPR 0x80000000
 
 /* sends lp's packet, then the image at srcaddr: 0, or -1 if channel 2 does not finish */
 int sceGsExecLoadImage(sceGsLoadImage *lp, long128 *srcaddr)
@@ -23,7 +22,7 @@ int sceGsExecLoadImage(sceGsLoadImage *lp, long128 *srcaddr)
     }
     *D2_QWC = sizeof(sceGsLoadImage) / sizeof(long128);
     if (IS_SPR(lp)) {
-        *D2_MADR = DMA_PHYS(lp) | D_MADR_SPR;
+        *D2_MADR = DMA_PHYS(lp) | D_MADR_SPR_M;
     } else {
         *D2_MADR = DMA_PHYS(lp);
     }
@@ -36,7 +35,7 @@ int sceGsExecLoadImage(sceGsLoadImage *lp, long128 *srcaddr)
     }
     *D2_QWC = lp->giftag1.NLOOP;
     if (IS_SPR(srcaddr)) {
-        *D2_MADR = DMA_PHYS(srcaddr) | D_MADR_SPR;
+        *D2_MADR = DMA_PHYS(srcaddr) | D_MADR_SPR_M;
     } else {
         *D2_MADR = DMA_PHYS(srcaddr);
     }

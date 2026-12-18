@@ -3,6 +3,7 @@
  * calls the callback and wakes the threads waiting in sceCdSync. */
 #include "eekernel.h"
 #include "libcdvd.h"
+#include "sceerrno.h"
 #include "sifrpc.h"
 
 #define CDVD_SERVER 0x76500002
@@ -205,8 +206,7 @@ static void callback_thread(void *arg)
                     s->readpos = s->end.readpos;
                     r = s->end.result;
                 } else {
-                    scePrintf("accdvd:callback_thread: RPC failed
-");
+                    scePrintf("accdvd:callback_thread: RPC failed\n");
                     i = 0x10000;
                     do {
                     } while (--i >= 0);
@@ -226,7 +226,7 @@ static void callback_thread(void *arg)
 /* take the drive for a command: below 0 if another holds it */
 static int cmd_lock(CdState *s, int cmd)
 {
-    int r = -16;
+    int r = -SCE_EBUSY;
     int intr = DIntr();
 
     if (s->cmd == 0) {

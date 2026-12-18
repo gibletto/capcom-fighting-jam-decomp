@@ -117,7 +117,7 @@ void pl2c_init(PLW *pw)
 
 void pl2c_win(PLW *pw)
 {
-    static void (*pl2c_win_tbl[4])() = {
+    static void (*pl2c_win_tbl[4])(PLW *) = {
         pl2c_win0,
         pl2c_win1,
         pl2c_win2,
@@ -157,7 +157,7 @@ static void pl2c_win3(PLW *pw)
 
 void pl2c_appear(PLW *pw)
 {
-    static void (*pl2c_appear_tbl[3])() = {
+    static void (*pl2c_appear_tbl[3])(PLW *) = {
         pl2c_appear0,
         pl2c_appear1,
         pl2c_appear2,
@@ -256,15 +256,15 @@ static void pl2c_appear2(PLW *pw)
 
 void pl2c_atck(PLW *pw)
 {
-    static void (*pl2c_np_tbl[8])() = {
+    static void (*pl2c_np_tbl[8])(PLW *) = {
         pl2c_nml_p00, pl_atck_move, pl2c_nml_p02, pl2c_nml_p03, pl2c_nml_p04, pl2c_nml_p05, pl2c_nml_p06, pl2c_nml_p07,
     };
-    static void (*pl2c_nk_tbl[7])() = {
+    static void (*pl2c_nk_tbl[7])(PLW *) = {
         pl2c_nml_k00, pl_atck_move, pl2c_nml_k02, pl2c_nml_k03, pl2c_nml_k04, pl2c_nml_k05, pl2c_nml_k06,
     };
-    static void (*pl2c_sp_tbl[3])() = { pl2c_sit_p00, pl_atck_move, pl2c_sit_p02 };
-    static void (*pl2c_sk_tbl[3])() = { pl2c_sit_k00, pl_atck_move, pl2c_sit_k02 };
-    static void (*pl2c_jatck_tbl[2])() = { pl2c_jatck00, pl_atck_move };
+    static void (*pl2c_sp_tbl[3])(PLW *) = { pl2c_sit_p00, pl_atck_move, pl2c_sit_p02 };
+    static void (*pl2c_sk_tbl[3])(PLW *) = { pl2c_sit_k00, pl_atck_move, pl2c_sit_k02 };
+    static void (*pl2c_jatck_tbl[2])(PLW *) = { pl2c_jatck00, pl_atck_move };
 
     if (!pw->atck_status) {
         pw->pl_stand_flag = 0;
@@ -1072,7 +1072,7 @@ void em2c_special(PLW *pw)
 #pragma auto_inline on
 void pl2c_special(PLW *pw)
 {
-    static void (*pl2c_sp_tbl[13])() = {
+    static void (*pl2c_sp_tbl[13])(PLW *) = {
         pl2c_sp0,
         pl2c_sp1,
         pl2c_sp2,
@@ -1095,7 +1095,7 @@ void pl2c_special(PLW *pw)
 /* the Tetsuzankou */
 static void pl2c_sp0(PLW *pw)
 {
-    static void (*pl2c_sp0_tbl[3])() = {
+    static void (*pl2c_sp0_tbl[3])(PLW *) = {
         pl2c_sp00,
         pl2c_sp01,
         pl_suki_move,
@@ -1159,7 +1159,7 @@ static void pl2c_sp01(PLW *pw)
 /* the Zesshou Hohou */
 static void pl2c_sp1(PLW *pw)
 {
-    static void (*pl2c_sp1_tbl[4])() = {
+    static void (*pl2c_sp1_tbl[4])(PLW *) = {
         pl2c_sp10,
         pl2c_sp11,
         pl2c_sp12,
@@ -1255,7 +1255,7 @@ static void pl2c_sp12(PLW *pw)
    from its fifth step; the EX one slides in first and hits up to timer0 times. */
 static void pl2c_sp2(PLW *pw)
 {
-    static void (*pl2c_sp2_tbl[9])() = {
+    static void (*pl2c_sp2_tbl[9])(PLW *) = {
         pl2c_sp20,
         pl2c_sp21,
         pl2c_sp22,
@@ -1448,7 +1448,7 @@ static void pl2c_sp28(PLW *pw)
 /* the Kobokushi; timer0 marks the one by two punches */
 static void pl2c_sp3(PLW *pw)
 {
-    static void (*pl2c_sp3_tbl[2])() = {
+    static void (*pl2c_sp3_tbl[2])(PLW *) = {
         pl2c_sp30,
         pl2c_sp31,
     };
@@ -1487,7 +1487,7 @@ static void pl2c_sp31(PLW *pw)
 /* the Zenpou Tenshin */
 static void pl2c_sp4(PLW *pw)
 {
-    static void (*pl2c_sp4_tbl[5])() = {
+    static void (*pl2c_sp4_tbl[5])(PLW *) = {
         pl2c_sp40,
         pl2c_sp41,
         pl2c_sp42,
@@ -1557,7 +1557,7 @@ static void pl2c_sp43(PLW *pw)
 /* the Sourai Rengeki */
 static void pl2c_sp5(PLW *pw)
 {
-    static void (*pl2c_sp5_tbl[6])() = {
+    static void (*pl2c_sp5_tbl[6])(PLW *) = {
         pl2c_sp50,
         pl2c_sp51,
         pl2c_sp52,
@@ -1655,7 +1655,7 @@ static void pl2c_sp54(PLW *pw)
 /* the Youhou */
 static void pl2c_sp6(PLW *pw)
 {
-    static void (*pl2c_sp6_tbl[4])() = {
+    static void (*pl2c_sp6_tbl[4])(PLW *) = {
         pl2c_sp60,
         pl2c_sp61,
         pl2c_sp62,
@@ -1715,7 +1715,7 @@ static void pl2c_sp63(PLW *pw)
 /* the taunt */
 static void pl2c_sp7(PLW *pw)
 {
-    static void (*pl2c_sp7_tbl[2])() = {
+    static void (*pl2c_sp7_tbl[2])(PLW *) = {
         pl2c_sp70,
         pl2c_sp71,
     };
@@ -1778,7 +1778,7 @@ static void pl2c_sp71(PLW *pw)
 /* kind 8, a super with his shot: no command sets it, and the computer's is played as kind 6 */
 static void pl2c_sp8(PLW *pw)
 {
-    static void (*pl2c_sp8_tbl[5])() = {
+    static void (*pl2c_sp8_tbl[5])(PLW *) = {
         pl2c_sp80,
         pl2c_sp81,
         pl2c_sp82,
@@ -1830,7 +1830,7 @@ static void pl2c_sp83(PLW *pw)
 /* kind 9, a dive that throws on a hit: no command sets it, and the computer's is played as kind 5 */
 static void pl2c_sp9(PLW *pw)
 {
-    static void (*pl2c_sp9_tbl[12])() = {
+    static void (*pl2c_sp9_tbl[12])(PLW *) = {
         pl2c_sp90,
         pl2c_sp91,
         pl2c_sp92,
@@ -2024,7 +2024,7 @@ static void pl2c_sp9a(PLW *pw)
 /* kind 10, the guard cancel: a kick up */
 static void pl2c_spa(PLW *pw)
 {
-    static void (*pl2c_spa_tbl[5])() = {
+    static void (*pl2c_spa_tbl[5])(PLW *) = {
         pl2c_spa0,
         pl2c_spa1,
         pl2c_spa2,
@@ -2092,7 +2092,7 @@ static void pl2c_spa3(PLW *pw)
 /* the Nishoukyaku: a jump up and forward by the level */
 static void pl2c_spc(PLW *pw)
 {
-    static void (*pl2c_spc_tbl[4])() = {
+    static void (*pl2c_spc_tbl[4])(PLW *) = {
         pl2c_spc0,
         pl2c_spc1,
         pl2c_spc2,
@@ -2171,7 +2171,7 @@ static void pl2c_spc2(PLW *pw)
    the opponent is out of strength or breaks out. */
 void pl2c_nage(PLW *pw)
 {
-    static void (*pl2c_nage_tbl[3])() = {
+    static void (*pl2c_nage_tbl[3])(PLW *) = {
         pl2c_nage0,
         pl2c_nage1,
         pl2c_nage2,

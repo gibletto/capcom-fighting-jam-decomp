@@ -152,7 +152,7 @@ static void continue_load(void)
 #if !defined(TARGET_JP) && !defined(TARGET_EU)
     if (Sys->easy_continue) {
         Sys->stg_load_flag = 1;
-        load_bin_req(stex_tbl[stage_type] | 0x10000, mdl_load_ptr);
+        load_bin_req(stex_tbl[stage_type] | AFS_DATA, mdl_load_ptr);
     }
 #endif
 }
@@ -260,7 +260,7 @@ static void continue_cont(void)
         screen_fade_set(0xFF000000, 30, 6);
 #if defined(TARGET_JP) || defined(TARGET_EU)
         Sys->stg_load_flag = 1; /* the stage's textures load once the continue is taken */
-        load_bin_req(stex_tbl[stage_type] | 0x10000, mdl_load_ptr);
+        load_bin_req(stex_tbl[stage_type] | AFS_DATA, mdl_load_ptr);
 #endif
     }
 }

@@ -1,4 +1,4 @@
-/* The effects module efct19, pl19's. */
+/* The effects module efct19, Jedah's. */
 #ifndef EFCT19_H
 #define EFCT19_H
 

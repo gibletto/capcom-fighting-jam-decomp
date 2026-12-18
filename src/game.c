@@ -88,7 +88,7 @@ char result_flag; /* what the file menu follows: ToFileSelect's flag */
 
 void GameMainMove(void)
 {
-    static void (*game_main_jmp[8])() = {
+    static void (*game_main_jmp[8])(void) = {
         stage_init, start_demo, game_body, clear_demo, boss_demo, replay_save, rival_demo, replay_resave,
     };
 
@@ -137,7 +137,7 @@ static void stage_init(void)
     player_work[1].recover_damage = 0;
     if (Sys->entry_flag == 3 || Sys->event_flag) {
         Sys->vs_flag = 1;
-    } else if (Sys->cs_mode_flag == 0) {
+    } else if (Sys->cs_mode_flag == HOME_ARCADE) {
         i = Sys->entry_flag == 1 ? 0 : 1;
         Sys->stage = player_work[i].my_stage_num;
         if (player_work[i].pl_boss_mode) Sys->boss_mode_flag = 1;
@@ -145,11 +145,11 @@ static void stage_init(void)
         i = Sys->entry_flag == 1 ? 0 : 1;
         Sys->stage = player_work[i].my_stage_num;
     }
-    if (Sys->cs_mode_flag == 2) {
+    if (Sys->cs_mode_flag == HOME_VERSUS) {
         Sys->vs_flag = 1;
         Sys->entry_flag = Sys->player_flag;
     }
-    if (Sys->cs_mode_flag == 3) {
+    if (Sys->cs_mode_flag == HOME_TRAINING) {
         Sys->vs_flag = 1;
         if (CS_Train_Work.dummy[1] != 3) {
             player_work[0].pl_enemy_flag = 0;
@@ -160,11 +160,11 @@ static void stage_init(void)
     }
     if (Sys->entry_flag & 1) player_work[0].pl_enemy_flag = 0;
     if (Sys->entry_flag & 2) player_work[1].pl_enemy_flag = 0;
-    if (Sys->cs_mode_flag == 2) {
+    if (Sys->cs_mode_flag == HOME_VERSUS) {
         if (CS_Option_Work.vs_1p) player_work[0].pl_enemy_flag = 1;
         if (CS_Option_Work.vs_2p) player_work[1].pl_enemy_flag = 1;
     }
-    if ((Sys->cs_mode_flag == 0 || Sys->cs_mode_flag == 2) && Sys->battle_type == 1) {
+    if ((Sys->cs_mode_flag == HOME_ARCADE || Sys->cs_mode_flag == HOME_VERSUS) && Sys->battle_type == 1) {
         if (Sys->vs_flag == 0) {
             Sys->round_mode = CS_Option_Work.round_1p + 1;
         } else {
@@ -252,7 +252,7 @@ static void start_demo(void)
     Sys->no_attend_flag = 1;
     CpSnd_na_vo_Req(0x7B, 8);
     Sys->boss_demo_flag = 0;
-    if (Sys->cs_mode_flag != 3) {
+    if (Sys->cs_mode_flag != HOME_TRAINING) {
         plw = &player_work[0];
         if (!(Sys->entry_flag & 1)) plw->keep_pl_col[ow[0].oder] = Pl_color_set(plw->pl_id, ow[0].oder);
         plw->pl_type_buff = plw->keep_pl_type[ow[0].oder];
@@ -274,7 +274,7 @@ static void start_demo(void)
 
 static void game_body(void)
 {
-    static void (*game_body_jmp[9])() = {
+    static void (*game_body_jmp[9])(void) = {
         body_load, body_init, body_sync, body_round, body_main, body_wait, body_score, body_select, body_exit,
     };
 
@@ -311,9 +311,9 @@ static void body_load(void)
         player_work[i].damage_new = player_work[i].damage_max;
         player_work[i].damage_old = player_work[i].damage_max;
     }
-    if (Sys->cs_mode_flag == 2) {
+    if (Sys->cs_mode_flag == HOME_VERSUS) {
         Replay_record();
-    } else if (Sys->cs_mode_flag == 4) {
+    } else if (Sys->cs_mode_flag == HOME_REPLAY) {
         Replay_play_start();
     }
     if (ScreenWork.type == SCREEN_FADE_OUT) {
@@ -334,7 +334,7 @@ static void body_load(void)
     }
     if (!Sys->reload_flag) {
         stg_scr_load();
-        if (Sys->cs_mode_flag == 0) {
+        if (Sys->cs_mode_flag == HOME_ARCADE) {
             eft_load_model2();
             pit_load_model3();
         } else {
@@ -406,12 +406,12 @@ static void body_sync(void)
     Sys->finish_status = 0;
     Sys->back_load_flag = 0;
 #ifdef TARGET_PS2
-    if (Sys->cs_mode_flag == 3) {
+    if (Sys->cs_mode_flag == HOME_TRAINING) {
         Sys->appear_skip = 1;
         TrainingWorkSet();
     }
 #else
-    if (Sys->cs_mode_flag == 3) Sys->appear_skip = 1;
+    if (Sys->cs_mode_flag == HOME_TRAINING) Sys->appear_skip = 1;
 #endif
 }
 
@@ -447,7 +447,7 @@ static void body_round(void)
             player_work[1].in_screen = 1;
             player_work[0].appear_wait = 0;
             player_work[1].appear_wait = 0;
-            if (Sys->cs_mode_flag == 0 && Sys->entry_flag && Sys->stage == 7 && !Sys->vs_flag && !Sys->round) {
+            if (Sys->cs_mode_flag == HOME_ARCADE && Sys->entry_flag && Sys->stage == 7 && !Sys->vs_flag && !Sys->round) {
                 if (Sys->entry_flag & 1) {
                     player_work[1].appear_wait = 1;
                 } else {
@@ -455,7 +455,7 @@ static void body_round(void)
                 }
             }
             sdRequestEnableN();
-            if (Sys->cs_mode_flag == 0) {
+            if (Sys->cs_mode_flag == HOME_ARCADE) {
                 if (Sys->entry_flag && !Sys->vs_flag) {
                     if (Sys->stage == 3) {
                         CpSnd_stream_play(0x19);
@@ -481,7 +481,7 @@ static void body_round(void)
             Sys->cnt_3 = 0;
             break;
         case 1:
-            if (Sys->cs_mode_flag == 0) {
+            if (Sys->cs_mode_flag == HOME_ARCADE) {
                 if (Sys->entry_flag && Sys->stage == 7 && !Sys->vs_flag) {
                     if (!screen_fade_ck()) {
                         player_work[0].appear_wait = 0;
@@ -553,7 +553,7 @@ static void body_main(void)
             if (SystemSleep) {
                 return;
             }
-            if (Sys->cs_mode_flag == 1) {
+            if (Sys->cs_mode_flag == HOME_SURVIVAL) {
                 suv_disp_timer();
             }
             if (CS_Pause_Work.auto_save_flag) {
@@ -634,7 +634,7 @@ static void body_wait(void)
             Sys->cnt_6 = 16;
             Sys->cnt_4 += Sys->cnt_6;
             if (Sys->stage_clr_flag) {
-                if (Sys->cs_mode_flag == 1) {
+                if (Sys->cs_mode_flag == HOME_SURVIVAL) {
                     if (Sys->stage > 46 && !Sys->battle_type && Sys->entry_flag) {
                         Sys->next_ending = 1;
                         Sys->win_player = Sys->stage_clr_flag & 1 ? 0 : 1;
@@ -675,7 +675,7 @@ static void body_score(void)
                 Sys->complete_cnt = pw->complete_cnt;
             }
         }
-        if (Sys->cs_mode_flag == 1) {
+        if (Sys->cs_mode_flag == HOME_SURVIVAL) {
             for (ctr = 0; ctr < 2; ctr++) {
                 player_work[ctr].keep_sp_gauge = player_work[ctr].sp_gauge;
                 if (Sys->win_player == ctr) {
@@ -728,7 +728,7 @@ static void body_score(void)
         easy_boss_sel();
         break;
     case 5:
-        if (Sys->cs_mode_flag == 1) pl_hp_recover();
+        if (Sys->cs_mode_flag == HOME_SURVIVAL) pl_hp_recover();
         Sys->cnt_5--;
         if (Sys->score_wait == 3 || Sys->cnt_5 < 0) {
             Sys->r_no_5++;
@@ -740,7 +740,7 @@ static void body_score(void)
         easy_boss_sel();
         break;
     case 6:
-        if (Sys->cs_mode_flag == 1) pl_hp_recover();
+        if (Sys->cs_mode_flag == HOME_SURVIVAL) pl_hp_recover();
         if (Sys->cnt_4 == 180 && !Sys->vs_flag && Sys->stage_clr_flag && Sys->win_player != -1) {
             pw = &player_work[Sys->win_player];
             if (!pw->pl_enemy_flag) {
@@ -750,7 +750,7 @@ static void body_score(void)
         }
         if (--Sys->cnt_4 < 0) {
             Sys->r_no_5++;
-            if (!(!Sys->entry_flag && Sys->stage_clr_flag && Sys->win_player == -1) || Sys->cs_mode_flag == 1) {
+            if (!(!Sys->entry_flag && Sys->stage_clr_flag && Sys->win_player == -1) || Sys->cs_mode_flag == HOME_SURVIVAL) {
                 if (Sys->next_ending || Sys->boss_demo_flag) {
                     if (Sys->next_ending) {
                         screen_fade_set(0xFF000000, 30, SCREEN_FADE_OUT);
@@ -765,11 +765,11 @@ static void body_score(void)
         }
         break;
     case 7:
-        if (Sys->cs_mode_flag == 1) pl_hp_recover();
+        if (Sys->cs_mode_flag == HOME_SURVIVAL) pl_hp_recover();
         if (--Sys->cnt_4 < 0) {
-            if (Sys->cs_mode_flag == 2) {
+            if (Sys->cs_mode_flag == HOME_VERSUS) {
                 Replay_record_pause();
-            } else if (Sys->cs_mode_flag == 4) {
+            } else if (Sys->cs_mode_flag == HOME_REPLAY) {
                 Replay_play_pause();
             }
             Sys->r_no_4++;
@@ -793,8 +793,8 @@ static void body_select(void)
         Sys->r_no_4++;
     } else {
         switch (Sys->cs_mode_flag) {
-        case 0:
-        case 2:
+        case HOME_ARCADE:
+        case HOME_VERSUS:
             for (i = 0; i < 2; i++) {
                 pw = &player_work[i];
                 switch (ow[i].r_no) {
@@ -928,9 +928,9 @@ static void body_exit(void)
         return;
     }
     if (load_busy_ck()) return;
-    if (Sys->cs_mode_flag == 2) {
+    if (Sys->cs_mode_flag == HOME_VERSUS) {
         Replay_record_continue();
-    } else if (Sys->cs_mode_flag == 4) {
+    } else if (Sys->cs_mode_flag == HOME_REPLAY) {
         Replay_play_continue();
     }
     p1 = &player_work[0];
@@ -940,7 +940,7 @@ static void body_exit(void)
     Sys->score_wait = 0;
     if (Sys->stage_clr_flag) {
         switch (Sys->cs_mode_flag) {
-        case 0:
+        case HOME_ARCADE:
             player_work[0].total_score = player_work[0].score;
             player_work[1].total_score = player_work[1].score;
             if (Sys->entry_flag && !Sys->vs_flag) {
@@ -954,10 +954,10 @@ static void body_exit(void)
 #endif
             }
             break;
-        case 3:
+        case HOME_TRAINING:
             ToSelect();
             break;
-        case 1:
+        case HOME_SURVIVAL:
             if (Sys->next_ending || Sys->stage_clr_flag == 3) {
                 Sys->r_no_3++;
                 Sys->r_no_4 = 0;
@@ -965,7 +965,7 @@ static void body_exit(void)
                 return;
             }
             break;
-        case 2:
+        case HOME_VERSUS:
             Sys->r_no_3 = 5;
             Sys->r_no_4 = 0;
             Sys->battle_cnt++;
@@ -973,13 +973,13 @@ static void body_exit(void)
             if (Sys->stage_clr_flag != 3) Sys->win_player = Sys->stage_clr_flag & 1 ? 0 : 1;
             Replay_record_stop();
             return;
-        case 4:
+        case HOME_REPLAY:
             Sys->r_no_3 = 7;
             Sys->r_no_4 = 0;
             if (Sys->stage_clr_flag != 3) Sys->win_player = Sys->stage_clr_flag & 1 ? 0 : 1;
             Replay_stop();
             return;
-        case 5:
+        case HOME_OPTION:
             break;
         }
         if (Sys->next_ending) {
@@ -1043,7 +1043,7 @@ static void body_exit(void)
             cam_shake_set(7);
             load_req_kill();
             Sys->stg_load_flag = 1;
-            load_bin_req(stex_tbl[stage_type] | 0x10000, mdl_load_ptr);
+            load_bin_req(stex_tbl[stage_type] | AFS_DATA, mdl_load_ptr);
         } else {
             if (Sys->cpu_here_flag) {
                 Sys->r_no_4 = 5;
@@ -1067,7 +1067,7 @@ static void body_exit(void)
         Sys->final_round_flag = 1;
     }
     for (ctr = 0; ctr < 2; ctr++) {
-        if (Sys->cs_mode_flag != 1) {
+        if (Sys->cs_mode_flag != HOME_SURVIVAL) {
             player_work[ctr].keep_damage_new = player_work[ctr].damage_max;
             player_work[ctr].recover_damage = 0;
             if (player_work[ctr].pl_new_type == player_work[ctr].pl_new_buff[ow[ctr].oder]) {
@@ -1108,7 +1108,7 @@ static void body_exit(void)
 
 static void clear_demo(void)
 {
-    if (Sys->cs_mode_flag != 1) win_demo();
+    if (Sys->cs_mode_flag != HOME_SURVIVAL) win_demo();
 }
 
 static void boss_demo(void)
@@ -1300,7 +1300,7 @@ static void game_round_next(void)
         stage_clr_check(p2, p1);
     }
     switch (Sys->cs_mode_flag) {
-    case 0:
+    case HOME_ARCADE:
         if (Sys->vs_flag) {
             if (Sys->entry_flag == 1) {
                 player_work[0].pl_win_cnt++;
@@ -1314,7 +1314,7 @@ static void game_round_next(void)
             if (player_work[Sys->win_player ^ 1].pl_lose_cnt > 99) player_work[Sys->win_player ^ 1].pl_lose_cnt = 99;
         }
         break;
-    case 2:
+    case HOME_VERSUS:
         if (Sys->battle_cnt < 99) {
             if (Sys->entry_flag == 1) {
                 player_work[0].pl_win_cnt++;
@@ -1325,7 +1325,7 @@ static void game_round_next(void)
             }
         }
         break;
-    case 1:
+    case HOME_SURVIVAL:
         if (Sys->entry_flag == 1) {
             player_work[0].sv_win_cnt++;
             if (player_work[0].sv_win_cnt > 999) player_work[0].sv_win_cnt = 999;
@@ -1346,8 +1346,8 @@ static void pl_hp_recover(void)
 
     for (i = 0; i < 2; i++) {
         w = &player_work[i];
-        if (Sys->cs_mode_flag == 1 && w->pl_enemy_flag) continue;
-        if (Sys->cs_mode_flag == 2 || Sys->cs_mode_flag == 4) {
+        if (Sys->cs_mode_flag == HOME_SURVIVAL && w->pl_enemy_flag) continue;
+        if (Sys->cs_mode_flag == HOME_VERSUS || Sys->cs_mode_flag == HOME_REPLAY) {
             max_damage = w->vs_damage_max;
         } else {
             max_damage = w->damage_max;
@@ -1400,7 +1400,7 @@ static void stage_clr_check(PLW *p1, PLW *p2)
 {
     char max;
 
-    if (Sys->cs_mode_flag == 1) {
+    if (Sys->cs_mode_flag == HOME_SURVIVAL) {
         Sys->stage_clr_flag |= p2->pl_flag;
         Sys->entry_flag &= ~p1->pl_flag;
         return;
@@ -1435,7 +1435,7 @@ static void stage_clr_check(PLW *p1, PLW *p2)
         }
     }
 #ifndef TARGET_PS2
-    if (Sys->stage_clr_flag) load_bin_req(0x10009, mdl_load_ptr);
+    if (Sys->stage_clr_flag) load_bin_req(9 | AFS_DATA, mdl_load_ptr);
 #endif
 }
 
@@ -1460,7 +1460,7 @@ void ToSelect(void)
 void ToFileSelect(char flag)
 {
     result_flag = flag;
-    Sys->game_status = 0x80;
+    Sys->game_status = PLAY_MENU;
     Sys->r_no_0 = 3;
     Sys->r_no_1 = 7;
     Sys->r_no_2 = 0;
@@ -1498,8 +1498,8 @@ void next_stage_set(PLW *pl)
     int max;
     int pl_stage;
 
-    if (Sys->cs_mode_flag == 1) return;
-    if (Sys->cs_mode_flag == 3) {
+    if (Sys->cs_mode_flag == HOME_SURVIVAL) return;
+    if (Sys->cs_mode_flag == HOME_TRAINING) {
         stage_type = 8;
         return;
     }
@@ -1552,7 +1552,7 @@ static inline void ending_set(void)
     PLW *pw;
 #endif
 
-    if (Sys->cs_mode_flag == 1) {
+    if (Sys->cs_mode_flag == HOME_SURVIVAL) {
         Sys->r_no_2 = 2;
         Sys->r_no_3 = 3;
         Sys->r_no_4 = 0;
@@ -1584,7 +1584,7 @@ static void suv_disp_timer(void)
     char buff[16];
 
     if (Sys->akebono_type == 3 && Sys->akebono_timer) return;
-    if (Sys->cs_mode_flag != 1) return;
+    if (Sys->cs_mode_flag != HOME_SURVIVAL) return;
     if (screen_fade_ck()) return;
     if (Sys->r_no_4 == 7 || (Sys->r_no_4 == 6 && Sys->r_no_5 == 7)) return;
     tm = Sys->game_play_time;

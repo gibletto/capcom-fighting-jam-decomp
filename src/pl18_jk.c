@@ -1,4 +1,4 @@
-/* pl18's ground hit: a hit work on the floor under the fighter, shown by its animation's pl_free. */
+/* Anakaris's ground hit: a hit work on the floor under the fighter, shown by its animation's pl_free. */
 #include "player.h"
 #include "work.h"
 #include "o_sub2.h"

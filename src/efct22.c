@@ -1,4 +1,4 @@
-/* pl22's effects: two sprites that follow it, drawn by its animation's efct_no and free_no. */
+/* Ingrid's effects: two sprites that follow it, drawn by its animation's efct_no and free_no. */
 #include "player.h"
 #include "plsub1.h"
 #include "o_sub2.h"

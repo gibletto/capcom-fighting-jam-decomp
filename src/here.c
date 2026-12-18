@@ -260,7 +260,7 @@ static void here2_demo05(void)
                 next_stage_set(&player_work[1 - ((Sys->entry_flag & 1) != 0)]);
             }
             Sys->stg_load_flag = 1;
-            load_bin_req(stex_tbl[stage_type] | 0x10000, mdl_load_ptr);
+            load_bin_req(stex_tbl[stage_type] | AFS_DATA, mdl_load_ptr);
         }
         memset(&SelectWork, 0, sizeof(SelectWork));
     }

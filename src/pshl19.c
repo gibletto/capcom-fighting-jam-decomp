@@ -1,4 +1,4 @@
-/* pl19's shots, two kinds by type. Each plays its opening animation, then flies ahead on its strength's speeds;
+/* Jedah's shots, two kinds by type. Each plays its opening animation, then flies ahead on its strength's speeds;
    a hit holds it for a moment before it flies on, until it leaves the screen, its time runs out or the fighter
    is hit. The level 3 one is bigger and harder. */
 #include "player.h"
@@ -39,7 +39,7 @@ static const int pshl19_01_spd_tbl[4][4] = {
 
 HITW *pshl19_set(PLW *pl_w, unsigned char type)
 {
-    static void (*pshl19_set_tbl[2])() = { pshl19_00_move, pshl19_01_move };
+    static void (*pshl19_set_tbl[2])(HITW *) = { pshl19_00_move, pshl19_01_move };
     HITW *wp;
 
     if ((wp = Pull_hitck(0, 0x80, 0)) != 0) {

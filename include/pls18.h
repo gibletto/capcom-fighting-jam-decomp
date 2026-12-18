@@ -1,4 +1,4 @@
-/* pl18's effect objects. */
+/* Anakaris's effect objects. */
 #ifndef PLS18_H
 #define PLS18_H
 

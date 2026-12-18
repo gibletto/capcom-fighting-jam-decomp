@@ -2,6 +2,7 @@
    module over a SIF RPC. One request runs at a time; its channel's done function is called when it ends. */
 #include "acmem.h"
 #include "eekernel.h"
+#include "sceerrno.h"
 #include "sifrpc.h"
 
 #define ACMEM_RPC 0x76500001 /* ACMEM's RPC server */
@@ -182,10 +183,10 @@ static int acMemTransfer(AC_MEM_RPC *rpc, AC_MEM *mem, AC_MEM_REQ *req, int num)
 int acMemRequest(AC_MEM *mem, AC_MEM_REQ *req, int num)
 {
     if (mem == 0 || num < 0) {
-        return -22;
+        return -SCE_EINVAL;
     }
     if (req == 0 || ((unsigned int)req & 0xF) != 0) {
-        return -14;
+        return -SCE_EFAULT;
     }
     return acMemTransfer(&acmem, mem, req, num);
 }
@@ -201,7 +202,7 @@ int acMemExit(void)
         rpc->buff[2] = 0;
         rpc->buff[3] = 0;
         if (sceSifCallRpc(&rpc->cd, ACMEM_INIT, 0, rpc, 16, rpc, 16, 0, 0) < 0) {
-            ret = -5;
+            ret = -SCE_EIO;
         } else {
             rpc->state = 0;
             rpc->mem = 0;

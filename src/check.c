@@ -1,3 +1,5 @@
+/* The hit checks: attacks against fighters and shots, the damage, guards and parries they lead to, and the super
+   gauge. */
 #include "check.h"
 #include "camera.h"
 #include "chrdef.h"
@@ -662,7 +664,7 @@ void no_guard_set(PLW *at_pw, PLW *ck_pw)
 /* pw is knocked out: the attack's knockout reaction, and the slowdown */
 static inline void dm_calc_die(PLW *pw)
 {
-    static void (*dm_set_die_jmp[])() = {
+    static void (*dm_set_die_jmp[])(PLW *) = {
         dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,
         dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,
         dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,     dm_set_die,
@@ -2036,7 +2038,7 @@ void atck_calc(PLW *at_pw)
 void total_calc(PLW *ck_pw, ATCK_TBL *atck_ad)
 {
     vital_buff0[ck_pw->pl_id] = dm_buff;
-    if (Sys->game_status != 64 && Sys->life_type[ck_pw->pl_id] != 3) {
+    if (Sys->game_status != PLAY_DEMO && Sys->life_type[ck_pw->pl_id] != 3) {
         ck_pw->damage_new = ck_pw->damage_new - vital_buff0[ck_pw->pl_id];
     }
     vital_total[ck_pw->pl_id] = vital_total[ck_pw->pl_id] + vital_buff0[ck_pw->pl_id];

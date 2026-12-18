@@ -39,6 +39,14 @@ typedef struct {
 
 #define SCECdSpinNom 1 /* sceCdRMode's spindlctrl: the normal speed */
 
+/* sceCdRMode's datapattern: the bytes read of each sector */
+#define SCECdSecS2048 0
+#define SCECdSecS2328 1
+#define SCECdSecS2340 2
+
+/* sceCdDiskReady's result while the drive is busy */
+#define SCECdNotReady 0x06
+
 /* sceCdTrayReq's mode */
 #define SCECdTrayCheck 2 /* reports whether the tray has moved */
 
@@ -59,6 +67,7 @@ typedef struct {
 #define SCECdFuncStandby 5
 #define SCECdFuncStop 6
 #define SCECdFuncPause 7
+#define SCECdFuncBreak 8
 
 int sceCdInit(int init_mode);
 int sceCdInitEeCB(int priority, void *stack, int stack_size);

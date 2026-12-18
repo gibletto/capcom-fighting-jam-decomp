@@ -1,13 +1,12 @@
 /* SCE's libkernl: the handlers told of the IOP's reboot, before it and after it. */
 #include "eekernel.h"
+#include "sceerrno.h"
 #include "sifdev.h"
 #include "stddef.h"
 #include "string.h"
 
 #define SYS_NOTIFY_MAX 32          /* the system's table */
 #define NOTIFY_SYSTEM 0x80000000   /* a position's flag: in the system's table */
-#define NOTIFY_ERROR 0x80000000    /* sceSifAddRebootNotifyHandler's error flag */
-#define SIF_ENOBUFS 105            /* errno's ENOBUFS: the position is past its table */
 
 static REBOOT_NOTIFY *g_pUserRebootBuf = NULL;
 static int g_iUserRebootSize = 0;
@@ -51,7 +50,7 @@ int sceSifAddRebootNotifyHandler(unsigned int pos, REBOOT_HANDLER func, void *da
         max = g_iUserRebootSize;
     }
     if (pos >= max) {
-        return NOTIFY_ERROR | SIF_ENOBUFS;
+        return SCE_ERROR(SCE_ENOBUFS);
     }
     intr = DIntr();
     table[pos].func = func;
@@ -77,7 +76,7 @@ int sceSifRemoveRebootNotifyHandler(unsigned int pos)
         max = g_iUserRebootSize;
     }
     if (pos >= max) {
-        return -SIF_ENOBUFS;
+        return -SCE_ENOBUFS;
     }
     table[pos].func = NULL;
     return 0;

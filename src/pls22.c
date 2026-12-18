@@ -1,5 +1,6 @@
-/* pl22's flashes: pls22_set's flicker at a random place about the fighter (type 0) or the opponent (type 1);
+/* Ingrid's flashes: pls22_set's flicker at a random place about the fighter (type 0) or the opponent (type 1);
    pls22_bubble_set's eight bubbles burst outward from a shot. */
+#include "common.h"
 #include "player.h"
 #include "work.h"
 #include "o_sub0.h"
@@ -7,10 +8,6 @@
 #include "plsub1.h"
 #include "flps2math.h"
 #include "pls22.h"
-
-/* an angle of 0x10000 a turn in degrees, and degrees in radians */
-#define ANG_DEG(n) ((n) * 360.0f / 65536.0f)
-#define DEG_RAD(n) (3.1415927f * (n) / 180.0f)
 
 static void bubble_move(WORK *wp);
 static void bubble_int(WORK *wp);

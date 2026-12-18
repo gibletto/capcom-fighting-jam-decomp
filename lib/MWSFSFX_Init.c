@@ -632,7 +632,7 @@ static void mwsftag_GetAinfFromSj(MWPLY mwply)
         ainf->buf = usr->buf;
         ainf->len = tags.len;
         ainf->set = 1;
-        sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, &all);
+        sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &all);
         sj->vtbl->PutChunk(sj, SJ_LIN_FREE, &all);
         sj->vtbl->Reset(sj);
     } else {

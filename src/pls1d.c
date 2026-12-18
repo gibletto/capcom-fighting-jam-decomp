@@ -1,4 +1,4 @@
-/* pl1d's effect objects: the three shadows of its 41236K's slide and jumps (types 0 to 2), and the mark of its win
+/* Kenji's effect objects: the three shadows of its 41236K's slide and jumps (types 0 to 2), and the mark of its win
    pose on the opponent's ground (3). */
 #include "player.h"
 #include "work.h"
@@ -154,7 +154,7 @@ static void pls1d_03_int(WORK *wp)
     wp->dst_mode = 5;
 }
 
-/* a shadow lasts while pl1d is still in the 41236K's run and its time lasts, keeping to pl1d's x */
+/* a shadow lasts while Kenji is still in the 41236K's run and its time lasts, keeping to Kenji's x */
 static void pls1d_00_mov(WORK *wp)
 {
     PLW *pw = (PLW *)wp->master_add;

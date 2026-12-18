@@ -1,4 +1,4 @@
-/* pl13's effect: a sprite drawn by its animation's free_no, at the fighter's place moved by the frame's
+/* Rose's effect: a sprite drawn by its animation's free_no, at the fighter's place moved by the frame's
    offset. */
 #include "player.h"
 #include "o_sub2.h"

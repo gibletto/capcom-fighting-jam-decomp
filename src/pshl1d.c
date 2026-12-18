@@ -1,5 +1,6 @@
-/* pl1d's shots: the shot (type 0), the eight of its first super combo (1), the large one of its second (2),
+/* Kenji's shots: the shot (type 0), the eight of its first super combo (1), the large one of its second (2),
    and the three of its attack on a downed opponent (3 to 5). */
+#include "common.h"
 #include "player.h"
 #include "work.h"
 #include "o_sub0.h"
@@ -7,10 +8,6 @@
 #include "plsub1.h"
 #include "flps2math.h"
 #include "pshl1d.h"
-
-/* an angle of 0x10000 a turn in degrees, and degrees in radians */
-#define ANG_DEG(n) ((n) * 360.0f / 65536.0f)
-#define DEG_RAD(n) (3.1415927f * (n) / 180.0f)
 
 /* puts the super combo's shot on its ring round the owner, at the place its dir gives */
 inline static void ring_pos_set(HITW *wp)

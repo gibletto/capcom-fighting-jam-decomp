@@ -106,7 +106,7 @@ void pl12_init(PLW *pw)
 
 void pl12_win(PLW *pw)
 {
-    static void (*pl12_win_tbl[4])() = {
+    static void (*pl12_win_tbl[4])(PLW *) = {
         pl12_win0,
         pl12_win1,
         pl12_win2,
@@ -146,7 +146,7 @@ static void pl12_win3(PLW *pw)
 
 void pl12_appear(PLW *pw)
 {
-    static void (*pl12_appear_tbl[2])() = {
+    static void (*pl12_appear_tbl[2])(PLW *) = {
         pl12_appear0,
         pl12_appear1,
     };
@@ -190,7 +190,7 @@ static void pl12_appear1(PLW *pw)
 
 void pl12_atck(PLW *pw)
 {
-    static void (*pl12_np_tbl[6])() = {
+    static void (*pl12_np_tbl[6])(PLW *) = {
         pl12_nml_p00,
         pl12_nml_p01,
         pl12_nml_p02,
@@ -198,17 +198,17 @@ void pl12_atck(PLW *pw)
         pl12_nml_p04,
         pl12_nml_p05,
     };
-    static void (*pl12_nk_tbl[4])() = {
+    static void (*pl12_nk_tbl[4])(PLW *) = {
         pl12_nml_k00,
         pl_atck_move,
         pl12_nml_k02,
         pl12_nml_k03,
     };
-    static void (*pl12_sp_tbl[2])() = {
+    static void (*pl12_sp_tbl[2])(PLW *) = {
         pl12_sit_p00,
         pl_atck_move,
     };
-    static void (*pl12_sk_tbl[7])() = {
+    static void (*pl12_sk_tbl[7])(PLW *) = {
         pl12_sit_k00,
         pl_atck_move,
         pl12_sit_k02,
@@ -217,7 +217,7 @@ void pl12_atck(PLW *pw)
         pl12_sit_k05,
         pl12_sit_k06,
     };
-    static void (*pl12_jatck_tbl[1])() = {
+    static void (*pl12_jatck_tbl[1])(PLW *) = {
         pl12_jatck00,
     };
 
@@ -893,7 +893,7 @@ void em12_special(PLW *pw)
 #pragma auto_inline on
 void pl12_special(PLW *pw)
 {
-    static void (*pl12_sp_tbl[9])() = {
+    static void (*pl12_sp_tbl[9])(PLW *) = {
         pl12_sp0,
         pl12_sp1,
         pl12_sp2,
@@ -911,7 +911,7 @@ void pl12_special(PLW *pw)
 #pragma auto_inline reset
 static void pl12_sp0(PLW *pw)
 {
-    static void (*pl12_sp0_tbl[7])() = {
+    static void (*pl12_sp0_tbl[7])(PLW *) = {
         pl12_sp00,
         pl12_sp01,
         pl12_sp02,
@@ -1079,7 +1079,7 @@ static void pl12_sp06(PLW *pw)
 
 static void pl12_sp1(PLW *pw)
 {
-    static void (*pl12_sp1_tbl[7])() = {
+    static void (*pl12_sp1_tbl[7])(PLW *) = {
         pl12_sp10,
         pl12_sp11,
         pl12_sp12,
@@ -1241,7 +1241,7 @@ void pl12_sp1_move(PLW *pw)
 
 static void pl12_sp2(PLW *pw)
 {
-    static void (*pl12_sp2_tbl[5])() = {
+    static void (*pl12_sp2_tbl[5])(PLW *) = {
         pl12_sp20,
         pl12_sp21,
         pl12_sp22,
@@ -1331,7 +1331,7 @@ static void pl12_sp24(PLW *pw)
 
 static void pl12_sp3(PLW *pw)
 {
-    static void (*pl12_sp3_tbl[7])() = {
+    static void (*pl12_sp3_tbl[7])(PLW *) = {
         pl12_sp30,
         pl12_sp31,
         pl12_sp32,
@@ -1448,7 +1448,7 @@ static void pl12_sp36(PLW *pw)
 
 static void pl12_sp4(PLW *pw)
 {
-    static void (*pl12_sp4_tbl[7])() = {
+    static void (*pl12_sp4_tbl[7])(PLW *) = {
         pl12_sp40,
         pl12_sp41,
         pl12_sp42,
@@ -1580,7 +1580,7 @@ static void pl12_sp46(PLW *pw)
 
 static void pl12_sp5(PLW *pw)
 {
-    static void (*pl12_sp5_tbl[3])() = {
+    static void (*pl12_sp5_tbl[3])(PLW *) = {
         pl12_sp50,
         pl12_sp51,
         pl12_sp52,
@@ -1656,7 +1656,7 @@ static void pl12_sp52(PLW *pw)
 
 static void pl12_sp6(PLW *pw)
 {
-    static void (*pl12_sp6_tbl[2])() = {
+    static void (*pl12_sp6_tbl[2])(PLW *) = {
         pl12_sp60,
         pl12_sp61,
     };
@@ -1685,7 +1685,7 @@ static void pl12_sp61(PLW *pw)
 
 static void pl12_sp8(PLW *pw)
 {
-    static void (*pl12_sp8_tbl[2])() = {
+    static void (*pl12_sp8_tbl[2])(PLW *) = {
         pl12_sp80,
         pl_suki_move,
     };
@@ -1703,12 +1703,12 @@ static void pl12_sp80(PLW *pw)
 
 void pl12_nage(PLW *pw)
 {
-    static void (*pl12_nage_p_tbl[3])() = {
+    static void (*pl12_nage_p_tbl[3])(PLW *) = {
         pl12_nage0,
         pl12_nage1,
         pl12_nage2,
     };
-    static void (*pl12_nage_k_tbl[6])() = {
+    static void (*pl12_nage_k_tbl[6])(PLW *) = {
         pl12_hiza0,
         pl12_hiza1,
         pl12_hiza2,
@@ -1716,7 +1716,7 @@ void pl12_nage(PLW *pw)
         pl12_hiza4,
         pl12_hiza5,
     };
-    static void (*pl12_jnage_tbl[5])() = {
+    static void (*pl12_jnage_tbl[5])(PLW *) = {
         pl12_jnage0,
         pl12_jnage1,
         pl12_jnage2,

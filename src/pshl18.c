@@ -1,4 +1,4 @@
-/* pl18's shots: the coffin dropped on the opponent (hitsugi, and the one magic's type 3 drops on them), and the
+/* Anakaris's shots: the coffin dropped on the opponent (hitsugi, and the one magic's type 3 drops on them), and the
    two thrown ones, sabaki and magic, which fly at a speed by type with their trails until they leave the
    screen, land or the fighter is hit. */
 #include "player.h"
@@ -53,7 +53,7 @@ static const int pshl18_magic_spd_tbl[8] = {
 
 HITW *pshl18_hitsugi_set(PLW *pl_w, unsigned char type)
 {
-    static void (*pshl18_set_tbl[1])() = { pshl18_hitsugi_move };
+    static void (*pshl18_set_tbl[1])(HITW *) = { pshl18_hitsugi_move };
     HITW *wp;
 
     if ((wp = Pull_hitck(0, 0x80, 0)) != 0) {
@@ -213,7 +213,7 @@ static void pshl18_hitsugi_ers(HITW *wp)
 
 HITW *pshl18_sabaki_set(PLW *pl_w, unsigned char type)
 {
-    static void (*pshl18_set_tbl[1])() = { pshl18_sabaki_move };
+    static void (*pshl18_set_tbl[1])(HITW *) = { pshl18_sabaki_move };
     HITW *wp;
 
     if ((wp = Pull_hitck(0, 0x80, 0)) != 0) {
@@ -376,7 +376,7 @@ static void pshl18_sabaki_ers(HITW *wp)
 /* Types 0 to 2 are thrown; type 3 is a coffin dropped on the opponent. All are EX. */
 HITW *pshl18_magic_set(PLW *pl_w, unsigned char type)
 {
-    static void (*pshl18_set_tbl[4])() = {
+    static void (*pshl18_set_tbl[4])(HITW *) = {
         pshl18_magic_move,
         pshl18_magic_move,
         pshl18_magic_move,

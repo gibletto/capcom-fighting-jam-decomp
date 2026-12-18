@@ -161,7 +161,7 @@ _exit:
 _root:
 	li	v1, 35
 	syscall
-	# the object ends on 16 bytes, as SCE's did: MW's assembler aligns its .text only to 4
+	# the object padded to 16 bytes
 	.align	4
 
 	.bss

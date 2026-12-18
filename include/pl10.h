@@ -1,4 +1,4 @@
-/* pl10: the routines the shared player code calls through its tables. */
+/* Hauzer: the routines the shared player code calls through its tables. */
 #ifndef PL10_H
 #define PL10_H
 

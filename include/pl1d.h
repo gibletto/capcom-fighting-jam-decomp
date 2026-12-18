@@ -1,10 +1,10 @@
-/* pl1d: the routines the shared player code calls through its tables. */
+/* Kenji: the routines the shared player code calls through its tables. */
 #ifndef PL1D_H
 #define PL1D_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* His own work, in local_work. */
 typedef struct {
     char air_jump; /* 0x0: the jumps left in the air; the shared jump code spends them */
 } PL1D_WORK;

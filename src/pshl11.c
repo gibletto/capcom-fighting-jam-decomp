@@ -1,4 +1,4 @@
-/* pl11's shots: type 0 flies straight on; type 1 floats slowly forward, then waits, and an attack of the
+/* Hydron's shots: type 0 flies straight on; type 1 floats slowly forward, then waits, and an attack of the
    opponent's knocks it away. */
 #include "player.h"
 #include "work.h"

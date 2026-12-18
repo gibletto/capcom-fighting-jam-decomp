@@ -1,4 +1,4 @@
-/* pl15's effect objects: six drawn across the screen at once, two rows of three about the view's centre (types 0 to
+/* Pyron's effect objects: six drawn across the screen at once, two rows of three about the view's centre (types 0 to
    5), and one at its feet (6). */
 #include "player.h"
 #include "work.h"
@@ -148,7 +148,7 @@ static void pls15_01_move(WORK *wp)
     }
 }
 
-/* on the ground under pl15 */
+/* on the ground under Pyron */
 static void pls15_01_int(WORK *wp)
 {
     PLW *pw = (PLW *)wp->master_add;

@@ -38,7 +38,7 @@ static void game_option_move(void);
 
 void OptionModeMain(void)
 {
-    static void (*cs_option_main_jmp[6])() = {
+    static void (*cs_option_main_jmp[6])(void) = {
         cs_option_00, cs_option_01, cs_option_02, cs_option_03, cs_option_04, cs_option_05,
     };
 
@@ -158,7 +158,7 @@ static void cs_option_01(void)
 /* the page the cursor chose */
 static void cs_option_02(void)
 {
-    static void (*cs_option_02_jp[6])() = {
+    static void (*cs_option_02_jp[6])(void) = {
         game_option_move, button_config_move, sound_option_move, display_adjust_move, memorycard_option_move,
         history_option_move,
     };

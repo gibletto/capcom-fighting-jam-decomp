@@ -40,7 +40,7 @@ static void make_enemy_tbl_sub(PLW *pw);
 
 void MainGame(void)
 {
-    static void (*main_game_jmp[2])() = { game_root_init, game_root_main };
+    static void (*main_game_jmp[2])(void) = { game_root_init, game_root_main };
 
     PlOverMove();
 #ifdef TARGET_PS2
@@ -80,7 +80,7 @@ static void game_root_init(void)
     sdAllSoundOffN();
     Player_work_init(0);
     Player_work_init(1);
-    if (Sys->cs_mode_flag == 3) Sys->training = 1;
+    if (Sys->cs_mode_flag == HOME_TRAINING) Sys->training = 1;
     for (i = 0; i < 2; i++) {
         player_work[i].stage_tbl_type = Rnd() & 7;
         player_work[i].mode_tbl_type = Rnd() & 7;
@@ -94,7 +94,7 @@ static void game_root_init(void)
 
 static void game_root_main(void)
 {
-    static void (*gm_root_m_jmp[7])() = {
+    static void (*gm_root_m_jmp[7])(void) = {
         initialize, select_main, game_main, continue_main, ending_main, game_over_main, game_exit,
     };
 
@@ -127,8 +127,8 @@ static void initialize(void)
     Texture_Init();
     Sys->pause_disable = 0;
     CS_PauseInit();
-    if (Sys->cs_mode_flag == 3) stage_type = 8;
-    if (Sys->cs_mode_flag == 4) {
+    if (Sys->cs_mode_flag == HOME_TRAINING) stage_type = 8;
+    if (Sys->cs_mode_flag == HOME_REPLAY) {
         Sys->r_no_2 = 2;
         Replay_play_set();
         Sys->no_attend_flag = 1;
@@ -138,7 +138,7 @@ static void initialize(void)
         player_work[1].pl_flag = 2;
         Sys->sanka_flag = 0;
     }
-    if (Sys->cs_mode_flag == 0) Sys->nando1 = Sys->nando0;
+    if (Sys->cs_mode_flag == HOME_ARCADE) Sys->nando1 = Sys->nando0;
     nando_init();
     bg_set(0);
 }
@@ -171,7 +171,7 @@ static void ending_main(void)
 
 static void game_exit(void)
 {
-    Sys->game_status = 64;
+    Sys->game_status = PLAY_DEMO;
     Sys->r_no_0 = 1;
     Sys->r_no_1 = 0;
     Sys->r_no_2 = 0;

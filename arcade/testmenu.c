@@ -66,6 +66,9 @@ enum {
     TM_ITEM_MAX
 };
 
+/* the menu's pages, page_tbl's order */
+enum { TM_PAGE_MENU, TM_PAGE_ITEM, TM_PAGE_EXIT };
+
 /* the data clear's choices */
 #define TM_CLEAR_BOOKKEEPING 1
 #define TM_CLEAR_RANKING 2
@@ -101,7 +104,7 @@ static void (*item_tbl[])(void) = {
 static int bar_col[12] = { 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255 };
 /* the input test's buttons from the switches' x */
 static int button_dx[6] = { -88, 0, 88, -88, 0, 88 };
-static int dip_bit[4] = { 0x80, 0x40, 0x20, 0x10 };
+static int dip_bit[4] = { SYS_SW_DIP1, SYS_SW_DIP2, SYS_SW_DIP3, SYS_SW_DIP4 };
 static char *sound_type_str[2] = { "stereo", "monaural" };
 static char *speaker_str[4] = { "Off", "Left", "     Right", "Left Right" };
 static int speaker_req[4] = { 0, 1, 2, 3 };
@@ -432,13 +435,13 @@ loop:
     }
     if (tm.sw_trg[0] & TM_SW(SW_B1)) {
         if (tm.item == TM_EXIT_SAVE) {
-            tm_page_set(2);
+            tm_page_set(TM_PAGE_EXIT);
         } else {
             tm_item_enter();
         }
     } else if (tm.sw_trg[0] & TM_SW(SW_START)) {
         if (tm.item == TM_EXIT_SAVE) {
-            tm_page_set(2);
+            tm_page_set(TM_PAGE_EXIT);
         } else {
             tm.item = TM_EXIT_SAVE;
         }
@@ -465,7 +468,7 @@ static int tm_item(void)
 
 static void tm_item_enter(void)
 {
-    tm_page_set(1);
+    tm_page_set(TM_PAGE_ITEM);
     switch (tm.item) {
     case TM_DISPLAY_TEST:
     case TM_SOUND_TEST:
@@ -646,7 +649,7 @@ static void tm_display_test(void)
         tm.r_no[3] = 0;
     }
     if (tm.sw_trg[0] & TM_SW(SW_START)) {
-        tm_page_set(0);
+        tm_page_set(TM_PAGE_MENU);
     }
 }
 
@@ -700,7 +703,7 @@ static void tm_input_test(void)
     tm_text(dip_head_text, 1);
     tm_text(dip_text, 4);
     if ((tm.sw[0] & TM_SW(SW_B1)) && (tm.sw[0] & TM_SW(SW_B2))) {
-        tm_page_set(0);
+        tm_page_set(TM_PAGE_MENU);
     }
     tm_text(input_head_text, 2);
 }
@@ -722,7 +725,7 @@ static void tm_sound_test(void)
     }
     if (tm.sw_trg[0] & TM_SW(SW_START)) {
         tm.sound(0);
-        tm_page_set(0);
+        tm_page_set(TM_PAGE_MENU);
     }
     sound_text[0].str = speaker_str[tm.r_no[2]];
     sound_text[1].str = sound_type_str[sys_set.sound_type];
@@ -746,7 +749,7 @@ static void tm_sound_test(void)
 static void tm_jvs_status(void)
 {
     if (tm.sw_trg[0] & TM_SW(SW_START)) {
-        tm_page_set(0);
+        tm_page_set(TM_PAGE_MENU);
     }
     testmenu_jvs_disp();
     tm_text(jvs_head_text, 4);
@@ -825,7 +828,7 @@ static void tm_game_options(void)
         break;
     }
     if (tm.sw_trg[0] & TM_SW(SW_START)) {
-        tm_page_set(0);
+        tm_page_set(TM_PAGE_MENU);
     }
     val[0] = game_set.demo_sound;
     val[1] = game_set.continue_off;
@@ -916,7 +919,7 @@ static void tm_coin_options(void)
         break;
     }
     if (tm.sw_trg[0] & TM_SW(SW_START)) {
-        tm_page_set(0);
+        tm_page_set(TM_PAGE_MENU);
     }
     val[0] = sys_set.coin_price;
     val[1] = sys_set.cont_price;
@@ -978,7 +981,7 @@ static void tm_bookkeeping(void)
     char total_coin[128];
 
     if (tm.sw_trg[0] & TM_SW(SW_START)) {
-        tm_page_set(0);
+        tm_page_set(TM_PAGE_MENU);
     }
     sprintf(total_coin, "COIN COUNTER      %d", bookkeep_total.coin);
     sprintf(total_service, "SERVICE COUNTER   %d", bookkeep_total.credit);
@@ -1007,7 +1010,7 @@ static void tm_data_clear(void)
         if (tm.sw_trg[0] & TM_SW(SW_B1)) {
             switch (tm.r_no[2]) {
             case 0:
-                tm_page_set(0);
+                tm_page_set(TM_PAGE_MENU);
                 break;
             case 1:
             case 2:
@@ -1065,7 +1068,7 @@ static void tm_data_clear(void)
     }
     tm_text(clear_text, 5);
     if (tm.sw_trg[0] & TM_SW(SW_START)) {
-        tm_page_set(0);
+        tm_page_set(TM_PAGE_MENU);
     }
     tm_text(clear_head_text, 3);
     if (tm.r_no[1] == 1) {

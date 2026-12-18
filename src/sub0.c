@@ -205,7 +205,7 @@ static void CS_IORead(void)
             p0 = flpad_adr[0][i].sw;
             nm = 0;
             if (player_work[i].in_screen) {
-                if (Sys->cs_mode_flag == 3 && CS_Train_Work.rep_flag) {
+                if (Sys->cs_mode_flag == HOME_TRAINING && CS_Train_Work.rep_flag) {
                     if (!player_work[(Sys->cs_player_flag & 1) != 0].gc_grv_flag || CS_Pause_Work.pause_flag) {
                         if (p0 & KEY_UP) nm |= KEY_UP;
                         if (p0 & KEY_DOWN) nm |= KEY_DOWN;
@@ -310,7 +310,7 @@ void CS_SoftReset(int flag)
         movie_exit();
     }
     SystemSleep = 30;
-    Sys->game_status = 64;
+    Sys->game_status = PLAY_DEMO;
     Sys->r_no_0 = 1;
     Sys->r_no_1 = 0;
     Sys->r_no_2 = 0;
@@ -376,7 +376,7 @@ void CS_InitLoad(void)
 {
     char *adrs = data_load_ptr;
 
-    load_bin(FILE_SYS_FONT | 0x10000, adrs);
+    load_bin(FILE_SYS_FONT | AFS_DATA, adrs);
     SysFont = flCreateTextureFromTim2_mem(adrs, 4);
     font_set();
 #ifdef TARGET_JP
@@ -403,35 +403,35 @@ void CS_InitLoad2(void)
 {
     char *adrs = data_load_ptr;
 
-    load_bin(FILE_SYS_ADX | 0x10000, adrs);
+    load_bin(FILE_SYS_ADX | AFS_DATA, adrs);
     SysADX = flCreateTextureFromTim2_mem(adrs, 4);
-    load_bin(FILE_SYS_CAP | 0x10000, adrs);
+    load_bin(FILE_SYS_CAP | AFS_DATA, adrs);
     SysCAP = flCreateTextureFromTim2_mem(adrs, 4);
 #ifdef TARGET_JP
     /* the arcade's file numbers */
-    load_bin_req(3 | 0x10000, FIX_FREE_WORK_START + FIX_PIT_MODEL0);
-    load_bin_req(4 | 0x10000, FIX_FREE_WORK_START + FIX_PIT_MODEL1);
-    load_bin_req(0x15 | 0x10000, FIX_FREE_WORK_START + FIX_SEL_MODEL2);
-    load_bin_req(1 | 0x10000, FIX_FREE_WORK_START + FIX_EFT_MODEL);
-    load_bin_req(0x30 | 0x10000, FIX_FREE_WORK_START + FIX_PIT_FACE);
-    load_bin_req(7 | 0x10000, FIX_FREE_WORK_START + FIX_SEL_MODEL);
-    load_bin_req(0x8B | 0x10000, FIX_FREE_WORK_START + FIX_SEL_FACE);
-    load_bin_req(8 | 0x10000, FIX_FREE_WORK_START + FIX_WIP_MODEL);
-    load_bin_req(9 | 0x10000, FIX_FREE_WORK_START + FIX_WIN_MODEL);
+    load_bin_req(3 | AFS_DATA, FIX_FREE_WORK_START + FIX_PIT_MODEL0);
+    load_bin_req(4 | AFS_DATA, FIX_FREE_WORK_START + FIX_PIT_MODEL1);
+    load_bin_req(0x15 | AFS_DATA, FIX_FREE_WORK_START + FIX_SEL_MODEL2);
+    load_bin_req(1 | AFS_DATA, FIX_FREE_WORK_START + FIX_EFT_MODEL);
+    load_bin_req(0x30 | AFS_DATA, FIX_FREE_WORK_START + FIX_PIT_FACE);
+    load_bin_req(7 | AFS_DATA, FIX_FREE_WORK_START + FIX_SEL_MODEL);
+    load_bin_req(0x8B | AFS_DATA, FIX_FREE_WORK_START + FIX_SEL_FACE);
+    load_bin_req(8 | AFS_DATA, FIX_FREE_WORK_START + FIX_WIP_MODEL);
+    load_bin_req(9 | AFS_DATA, FIX_FREE_WORK_START + FIX_WIN_MODEL);
 #elif defined(TARGET_PS2)
-    load_bin_req(5 | 0x10000, FIX_FREE_WORK_START + FIX_PIT_MODEL0);
-    load_bin_req(6 | 0x10000, FIX_FREE_WORK_START + FIX_PIT_MODEL1);
-    load_bin_req(0x19 | 0x10000, FIX_FREE_WORK_START + FIX_SEL_MODEL2);
-    load_bin_req(1 | 0x10000, FIX_FREE_WORK_START + FIX_EFT_MODEL);
-    load_bin_req(0x32 | 0x10000, FIX_FREE_WORK_START + FIX_PIT_FACE);
-    load_bin_req(0xA | 0x10000, FIX_FREE_WORK_START + FIX_SEL_MODEL);
-    load_bin_req(0x8A | 0x10000, FIX_FREE_WORK_START + FIX_SEL_FACE);
+    load_bin_req(5 | AFS_DATA, FIX_FREE_WORK_START + FIX_PIT_MODEL0);
+    load_bin_req(6 | AFS_DATA, FIX_FREE_WORK_START + FIX_PIT_MODEL1);
+    load_bin_req(0x19 | AFS_DATA, FIX_FREE_WORK_START + FIX_SEL_MODEL2);
+    load_bin_req(1 | AFS_DATA, FIX_FREE_WORK_START + FIX_EFT_MODEL);
+    load_bin_req(0x32 | AFS_DATA, FIX_FREE_WORK_START + FIX_PIT_FACE);
+    load_bin_req(0xA | AFS_DATA, FIX_FREE_WORK_START + FIX_SEL_MODEL);
+    load_bin_req(0x8A | AFS_DATA, FIX_FREE_WORK_START + FIX_SEL_FACE);
 #ifdef TARGET_EU
-    load_bin_req(0xB | 0x10000, FIX_FREE_WORK_START + FIX_WIP_MODEL);
+    load_bin_req(0xB | AFS_DATA, FIX_FREE_WORK_START + FIX_WIP_MODEL);
 #else
-    load_bin_req(0xC | 0x10000, FIX_FREE_WORK_START + FIX_WIP_MODEL);
+    load_bin_req(0xC | AFS_DATA, FIX_FREE_WORK_START + FIX_WIP_MODEL);
 #endif
-    load_bin_req(0xD | 0x10000, FIX_FREE_WORK_START + FIX_WIN_MODEL);
+    load_bin_req(0xD | AFS_DATA, FIX_FREE_WORK_START + FIX_WIN_MODEL);
 #else
     load_file_mdl(FIX_FREE_WORK_START + FIX_WIP_MODEL, 8);
     load_file_mdl(FIX_FREE_WORK_START + FIX_EFT_MODEL, 1);
@@ -515,10 +515,10 @@ void Vib_init(void)
 /* side plid's pad vibrates as kind, unless a lower kind is running */
 void Vib_req(int plid, int kind)
 {
-    if (Sys->cs_mode_flag == 4) {
+    if (Sys->cs_mode_flag == HOME_REPLAY) {
         return;
     }
-    if (!CS_Pause_Work.pause_flag && Sys->cs_mode_flag == 3 && !(CS_Pause_Work.player & (1 << plid))
+    if (!CS_Pause_Work.pause_flag && Sys->cs_mode_flag == HOME_TRAINING && !(CS_Pause_Work.player & (1 << plid))
         && CS_Train_Work.dummy[1] != 4) {
         return;
     }

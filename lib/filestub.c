@@ -275,7 +275,6 @@ static int _fs_semid = -1;
 static int _fs_iob_semid = -1;
 static int _fs_fsq_semid = -1;
 
-extern char __ps2_klibinfo__[];
 static char *_fswildcard;
 
 void _sceFsIobSemaMK(void)
@@ -437,7 +436,7 @@ void *scePowerOffHandler(void (*func)(void *), void *addr)
     old = p->func;
     p->arg = addr;
     p->func = func;
-    /* the caller's gp, for the handler; the assembler leaves the store where it is */
+    /* the caller's gp, for the handler */
     __asm__ __volatile__(".set noreorder\n\tsw $gp, %0\n\t.set reorder" : "=m"(sceCbPoff_Gp));
     if (oldei) {
         EIntr();
@@ -472,8 +471,8 @@ int sceFsInit(void)
     poff->func = NULL;
     poff->arg = NULL;
     oldei = DIntr();
-    sceSifAddCmdHandler(FS_CMD_RCV, (sceSifCmdHandler)_sceFs_Rcv_Intr, &_sif_FsRcv_Data);
-    sceSifAddCmdHandler(FS_CMD_POWEROFF, (sceSifCmdHandler)_sceFs_Poff_Intr, poff);
+    sceSifAddCmdHandler(FS_CMD_RCV, _sceFs_Rcv_Intr, &_sif_FsRcv_Data);
+    sceSifAddCmdHandler(FS_CMD_POWEROFF, _sceFs_Poff_Intr, poff);
     if (oldei) {
         EIntr();
     }

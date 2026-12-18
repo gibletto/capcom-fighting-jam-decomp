@@ -37,6 +37,7 @@
 #define T2_COUNT ((volatile unsigned int *)0x10001000)
 #define T2_MODE ((volatile unsigned int *)0x10001010)
 #define T2_COMP ((volatile unsigned int *)0x10001020)
+#define T3_COUNT ((volatile unsigned int *)0x10001800)
 #define T3_MODE ((volatile unsigned int *)0x10001810)
 #define T_MODE_CLKS_M 3      /* the clock: the bus clock, divided by 1, 16 or 256, or the horizontal blank */
 #define T_MODE_CLKS_BUSCLK 0 /* counts the bus clock */
@@ -90,6 +91,8 @@
 #define D_CTRL_RCYC_M (3 << 8) /* as libdma masks it: two of the field's three bits */
 /* its interrupt statuses and masks, the channels' priorities, the stall and the ring buffer */
 #define D_STAT ((volatile unsigned int *)0x1000E010)
+#define D_STAT_CIS3_M (1 << 3) /* channel 3's (from the IPU) interrupt status */
+#define D_STAT_CIS4_M (1 << 4) /* channel 4's (to the IPU) interrupt status */
 #define D_STAT_CIS5_M (1 << 5) /* channel 5's (SIF0's) interrupt status */
 #define D_PCR ((volatile unsigned int *)0x1000E020)
 #define D_SQWC ((volatile unsigned int *)0x1000E030)
@@ -110,9 +113,9 @@
 #define D5_CHCR ((volatile unsigned int *)0x1000C000)
 #define D6_CHCR ((volatile unsigned int *)0x1000C400)
 #define D7_CHCR ((volatile unsigned int *)0x1000C800)
-#define D_MADR_SPR_M (1 << 31) /* the address is in the scratchpad */
 #define D8_CHCR ((volatile unsigned int *)0x1000D000)
 #define D9_CHCR ((volatile unsigned int *)0x1000D400)
+#define D_MADR_SPR_M (1 << 31) /* in a channel's address: the address is in the scratchpad */
 
 /* channels 1 (VIF1), 2 (GIF), 3 (from the IPU), 4 (to the IPU), 8 (from the scratchpad) and 9 (to the
    scratchpad): the memory address, the quadwords left, the tag address and the scratchpad address */

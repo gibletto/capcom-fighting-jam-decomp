@@ -47,9 +47,6 @@
 #define JVN_LED_FINISH 0x08
 #define JVN_IN 0x73 /* words in: 0x80, then how many */
 
-/* a player's switch word: the first byte high */
-#define JVS_SW_SERVICE 0x4000
-
 /* the feature check's answer: four bytes a feature, ended by JVS_FEAT_END */
 #define JVS_FEAT_END 0x00
 #define JVS_FEAT_SWITCH 0x01
@@ -76,16 +73,16 @@
 typedef struct {
     unsigned short cmd;     /* 0x000: the last handshake step taken */
     unsigned short version; /* 0x002 */
-    unsigned char pad004[4];
+    unsigned char unused0[4];
     unsigned short ee; /* 0x008: n246JvioIopText's EE */
-    unsigned char pad00A[0xA];
+    unsigned char unused1[0xA];
     unsigned char jamma; /* 0x014 */
-    unsigned char pad015[3];
+    unsigned char unused2[3];
     unsigned short flags; /* 0x018 */
     unsigned short tc; /* 0x01A: n246JvioIopText's TC */
-    unsigned char pad01C[4];
+    unsigned char unused3[4];
     unsigned char monitor[7]; /* 0x020 */
-    unsigned char pad027;
+    unsigned char unused4;
     unsigned short monitor_done;  /* 0x028: the last monitor packet taken */
     unsigned short monitor_level[3]; /* 0x02A: the levels read back, red, green and blue */
     unsigned char sys_sw; /* 0x030 */
@@ -96,18 +93,18 @@ typedef struct {
     unsigned short done;  /* 0x040: the last packet answered */
     unsigned short done2; /* 0x042: the last tx2 packet answered */
     unsigned short error; /* 0x044: the last packet that failed */
-    unsigned char pad046;
+    unsigned char unused5;
     unsigned char sense; /* 0x047: the sense line, under 0x46 once the last board has its address */
     unsigned short link0; /* 0x048 */
-    unsigned char pad04A[2];
+    unsigned char unused6[2];
     unsigned char rx_count; /* 0x04C: n246JvioIopText's RX */
-    unsigned char pad04D[0xA];
+    unsigned char unused7[0xA];
     unsigned char frame; /* 0x057: the IOP's frame count */
-    unsigned char pad058[2];
+    unsigned char unused8[2];
     unsigned char rx[0x100]; /* 0x05A */
     unsigned char rx2[0x100];
     unsigned char link[JV_NODES]; /* 0x25A */
-    unsigned char pad27A[0x86];
+    unsigned char unused9[0x86];
 } JV_RECV;
 
 /* the library's requests */
@@ -115,12 +112,12 @@ typedef struct {
     unsigned short cmd;   /* 0x000 */
     unsigned short frame; /* 0x002 */
     unsigned char counter; /* 0x004: CounterSet's */
-    unsigned char pad005[2];
+    unsigned char unused0[2];
     unsigned char mode;       /* 0x007 */
     unsigned char monitor[7]; /* 0x008 */
     unsigned char monitor_read; /* 1: read the levels back into recv.monitor_level */
     unsigned short monitor_seq; /* MonitorSet's packet number, JV_SEQ in the high byte */
-    unsigned char pad012[6];
+    unsigned char unused1[6];
     unsigned short seq; /* 0x018 */
     unsigned short seq2;  /* 0x01A: the tx2 packet's */
     unsigned char reply;  /* 0x01C: tx wants an answer */
@@ -128,11 +125,11 @@ typedef struct {
     unsigned char tx2_ready; /* 0x01E: ReqSend's packet is in tx2 */
     unsigned char frame8; /* 0x01F */
     unsigned char out_mode; /* 0x020: 0x40 once the frame packet carries outputs, 0xFF at start */
-    unsigned char pad021;
+    unsigned char unused2;
     unsigned char tx[0x100]; /* 0x022 */
     unsigned char tx2[0x100];
     unsigned char spare[2]; /* zeroed by Init, read by nothing here */
-    unsigned char pad224[0xDC];
+    unsigned char unused3[0xDC];
 } JV_SEND;
 
 typedef struct {
@@ -558,7 +555,6 @@ int n246JvioBoot(int step)
     volatile JV_RECV *recv = &jv_work.recv;
     JVIO_NODE *node;
     int i;
-    int r;
 
     switch (step) {
     case 0:
@@ -1742,21 +1738,21 @@ static void jv_jamma_read(void)
     node->sw[0][0] = recv->jamma_sw[0] & 0xFFFC;
     node->sw[1][0] = recv->jamma_sw[1] & 0xBFFC;
     if (recv->jamma_sw[0] & 2) {
-        node->sw[2][0] = 0x8000;
+        node->sw[2][0] = JVS_SW_START;
     } else {
         node->sw[2][0] = 0;
     }
     if (recv->jamma_sw[1] & 2) {
-        node->sw[3][0] = 0x8000;
+        node->sw[3][0] = JVS_SW_START;
     } else {
         node->sw[3][0] = 0;
     }
     jv_jamma_system = 0;
     if (recv->jamma_sw[0] & 1) {
-        jv_jamma_system = 0x80;
+        jv_jamma_system = JVS_SYS_TEST;
     }
     if (recv->jamma_sw[1] & 1) {
-        jv_jamma_system |= 0x40;
+        jv_jamma_system |= JVS_SYS_TILT;
     }
     count = recv->jamma_coin[0][0];
     if (count == recv->jamma_coin[0][1]) {
@@ -2560,7 +2556,7 @@ static void jv_service_read(void)
     }
 }
 
-/* the LED boards' download, zeroed by hand so that they sit in .data */
+/* the LED boards' download */
 static unsigned char *jv_led_list = 0; /* address and data byte pairs, ended by 0xFF 0xFF */
 static unsigned char *jv_led_data = 0; /* the download, 64 bytes a block */
 static unsigned char jv_led_node = 0;

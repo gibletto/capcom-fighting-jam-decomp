@@ -357,7 +357,7 @@ static void sign_control(WORK *w)
                 }
             }
         }
-        if (Sys->cs_mode_flag == 1) {
+        if (Sys->cs_mode_flag == HOME_SURVIVAL) {
             Sys->finish_status = 3;
         }
     } else if (emw->finish_kind >= 2) {
@@ -374,7 +374,7 @@ static void sign_control(WORK *w)
                 }
             }
         }
-        if (Sys->cs_mode_flag == 1) {
+        if (Sys->cs_mode_flag == HOME_SURVIVAL) {
             Sys->finish_status = 2;
         }
     } else if (emw->finish_kind == 1) {

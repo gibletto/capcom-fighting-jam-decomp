@@ -1,4 +1,4 @@
-/* pl18's shots. */
+/* Anakaris's shots. */
 #ifndef PSHL18_H
 #define PSHL18_H
 

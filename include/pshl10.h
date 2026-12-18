@@ -1,4 +1,4 @@
-/* pl10's shot. */
+/* Hauzer's shot. */
 #ifndef PSHL10_H
 #define PSHL10_H
 

@@ -71,8 +71,9 @@ static IOP_MODULE iop_module[16] = {
 };
 
 /* the JVS switch bits, in sw_bit's order */
-static unsigned short jvs_sw_bit[14] = { 0x8000, 0x4000, 0x2000, 0x1000, 0x0800, 0x0400, 0x0200,
-                                         0x0100, 0x0080, 0x0040, 0x0020, 0x0010, 0x0008, 0x0004 };
+static unsigned short jvs_sw_bit[14] = { JVS_SW_START, JVS_SW_SERVICE, JVS_SW_UP, JVS_SW_DOWN, JVS_SW_LEFT,
+                                         JVS_SW_RIGHT, JVS_SW_B1, JVS_SW_B2, JVS_SW_B3, JVS_SW_B4, JVS_SW_B5,
+                                         JVS_SW_B6, JVS_SW_B7, JVS_SW_B8 };
 
 SYS_SET sys_set;
 SYS_SET sys_set_def;
@@ -316,10 +317,10 @@ int boot_main(void)
         coin_slot[i] = n246JvioPlSlot(i);
     }
     jvs_update();
-    if ((pl_sw[0] & 0x8000) && (pl_sw[0] & 0x200) && (pl_sw[1] & 0x8000) && (pl_sw[1] & 0x200)) {
+    if ((pl_sw[0] & JVS_SW_START) && (pl_sw[0] & JVS_SW_B1) && (pl_sw[1] & JVS_SW_START) && (pl_sw[1] & JVS_SW_B1)) {
         bookkeep_total_clear();
         bookkeep_clear();
-    } else if ((pl_sw[0] & 0x100) && (pl_sw[0] & 0x80)) {
+    } else if ((pl_sw[0] & JVS_SW_B2) && (pl_sw[0] & JVS_SW_B3)) {
         bookkeep_clear();
     }
     return 1;

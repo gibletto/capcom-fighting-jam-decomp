@@ -234,13 +234,13 @@ void test_mode_ck(void)
 {
     unsigned int i;
 
-    if (Debug_type & 2) {
+    if (Debug_type & DEBUG_TEST) {
         return;
     }
     if (test_sw_ck() != 1) {
         return;
     }
-    Debug_type ^= 2;
+    Debug_type ^= DEBUG_TEST;
     movie_exit();
     testmenu_init(640, 448, test_print, test_line, test_box, test_sound);
     load_req_kill();
@@ -265,7 +265,7 @@ void test_mode_main(void)
     if (testmenu_main() != 0) {
         return;
     }
-    Debug_type ^= 2;
+    Debug_type ^= DEBUG_TEST;
     System_Init();
     Sys->r_no_0 = 1;
     Sys->r_no_1 = 0;

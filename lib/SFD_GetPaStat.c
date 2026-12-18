@@ -47,7 +47,7 @@ Sint32 SFPL2_Pause(SFD sfd, Uint32 sw)
     ecode = 0;
     switch (sw) {
     case 2:
-        if (sfd->stat == 4) {
+        if (sfd->stat == SFD_STAT_PLAYING) {
             ecode = sfpl2_PauseExec(sfd, sw);
         }
         break;
@@ -67,7 +67,7 @@ Sint32 SFPL2_Pause(SFD sfd, Uint32 sw)
 
 static Sint32 sfpl2_PauseExec(SFD sfd, Sint32 sw)
 {
-    if (sfd->rqst_stat != 3 && sfd->rqst_stat != 4) {
+    if (sfd->rqst_stat != SFD_STAT_STANDBY && sfd->rqst_stat != SFD_STAT_PLAYING) {
         return 0;
     }
     SFTIM_Pause(sfd, sw);
@@ -95,7 +95,7 @@ Sint32 SFD_Standby(SFD sfd)
 
 Sint32 SFPL2_Standby(SFD sfd)
 {
-    sfd->rqst_stat = 3;
+    sfd->rqst_stat = SFD_STAT_STANDBY;
     return 0;
 }
 

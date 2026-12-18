@@ -1,4 +1,4 @@
-/* pl1f's phantoms. */
+/* Felicia's phantoms. */
 #ifndef PSHL1F_PHM_H
 #define PSHL1F_PHM_H
 

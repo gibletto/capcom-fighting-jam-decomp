@@ -1,10 +1,10 @@
-/* pl1f: the routines the shared player code calls through its tables. */
+/* Felicia: the routines the shared player code calls through its tables. */
 #ifndef PL1F_H
 #define PL1F_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* Her own work, in local_work. */
 typedef struct {
     int rate_x_max;         /* 0x0: the rushes' top speed */
     int rate_y_max;         /* 0x4: special move 2 sets it with rate_x_max; nothing reads it */

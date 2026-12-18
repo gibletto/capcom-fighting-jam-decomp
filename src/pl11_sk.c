@@ -1,4 +1,4 @@
-/* pl11's ground pieces: a pair of hit works on the ground ahead of it, farther for a stronger move; type 0 is
+/* Hydron's ground pieces: a pair of hit works on the ground ahead of it, farther for a stronger move; type 0 is
    drawn behind the fighter, type 1 in front. Its animation's pl_free shows them. */
 #include "player.h"
 #include "work.h"

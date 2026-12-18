@@ -5,7 +5,6 @@
 
 #define TSB_MAX 16
 #define ECHOWORK_MAX 16
-#define RTPC_MAX 10
 
 #define TSB_LINK_END 0xFFFF
 

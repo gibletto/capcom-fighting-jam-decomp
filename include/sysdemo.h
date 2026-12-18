@@ -1,3 +1,4 @@
+/* The attract: the title, the logos, the opening movie, the ranking and the computer-played fights. */
 #ifndef SYSDEMO_H
 #define SYSDEMO_H
 

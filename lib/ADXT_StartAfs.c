@@ -5,7 +5,6 @@
 #include "stddef.h"
 #include "string.h"
 
-#define ADXT_ERRNUM_LEN 16          /* the partition and file numbers, as text */
 #define ADXT_NSCT_ALL 0xFFFFF       /* the whole file */
 #define ADXT_MEM_LEN_ALL 0x40000000 /* data in memory up to its end code */
 

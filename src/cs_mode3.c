@@ -93,7 +93,7 @@ void TrainingControll(void)
         player_work[0].sys_sw_buff = &Psw[1];
         player_work[1].sys_sw_buff = &Psw[0];
     }
-    if (Sys->cs_mode_flag != 3) {
+    if (Sys->cs_mode_flag != HOME_TRAINING) {
         return;
     }
     if (Sys->r_no_0 != 2 || Sys->r_no_1 != 1 || Sys->r_no_2 != 2 || Sys->r_no_3 != 2) {
@@ -493,7 +493,7 @@ static inline void TrainingTurboSet(void)
 {
     static char turbo_tbl[5] = { 0, 3, 5, 6, 7 };
 
-    if (Sys->cs_mode_flag == 3) {
+    if (Sys->cs_mode_flag == HOME_TRAINING) {
         Sys->turbo_mode = CS_Train_Work.option[4];
         Sys->turbo_speed = turbo_tbl[CS_Train_Work.option[4]];
         turbo_init();
@@ -511,7 +511,7 @@ void TrainingWorkSet(void)
 {
     char id;
 
-    if (Sys->cs_mode_flag != 3) {
+    if (Sys->cs_mode_flag != HOME_TRAINING) {
         return;
     }
     id = (Sys->cs_player_flag & 1) != 0;

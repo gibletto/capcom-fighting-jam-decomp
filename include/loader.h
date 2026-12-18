@@ -1,3 +1,4 @@
+/* Loading the fighters', models' and textures' files, and setting them up. */
 #ifndef LOADER_H
 #define LOADER_H
 

@@ -1,10 +1,10 @@
-/* pl18: the routines the shared player code calls through its tables, and its own work. */
+/* Anakaris: the routines the shared player code calls through its tables, and his own work. */
 #ifndef PL18_H
 #define PL18_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* His own work, in local_work. */
 typedef struct {
     char air_jump;          /* 0x00: set while it may jump once more in the air */
     unsigned char float_no; /* 0x01: the step of its float, in a jump straight up */

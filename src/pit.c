@@ -332,7 +332,7 @@ void PitInit(void)
         w->pos = pos_tbl;
         w->scale = scale_tbl;
     }
-    if (Sys->cs_mode_flag == 2 || Sys->cs_mode_flag == 0) {
+    if (Sys->cs_mode_flag == HOME_VERSUS || Sys->cs_mode_flag == HOME_ARCADE) {
         for (i = 0; i < 3; i++) {
             for (p = 0; p < 2; p++) {
                 w = Pull_work(0, 5, 1);
@@ -459,7 +459,7 @@ static void pit09_move(WORK *w)
     switch (w->routine_0) {
     case 0:
         plw = &player_work[w->type0 & 1];
-        if (Sys->cs_mode_flag == 3) {
+        if (Sys->cs_mode_flag == HOME_TRAINING) {
             Push_work(w);
         } else if (plw->keep_pl_type[1] < 0) {
             Push_work(w);
@@ -533,7 +533,7 @@ static void pit01_move(WORK *w)
 {
     switch (w->routine_0) {
     case 0:
-        if (Sys->cs_mode_flag == 2 || Sys->cs_mode_flag == 0) {
+        if (Sys->cs_mode_flag == HOME_VERSUS || Sys->cs_mode_flag == HOME_ARCADE) {
             w->routine_0++;
             w->in_screen = 1;
             if (Sys->fix_mode == 1) {
@@ -667,7 +667,7 @@ static void pit04_i(WORK *w)
     }
     if (w->type == 0) {
         w->model_id = plw->pl_new_type + 66;
-    } else if (Sys->cs_mode_flag == 3) {
+    } else if (Sys->cs_mode_flag == HOME_TRAINING) {
         Push_work(w);
     } else if (plw->keep_pl_type[1] < 0) {
         Push_work(w);
@@ -1279,7 +1279,7 @@ static void pitsel00_move(WORK *w)
     case 0:
         switch (w->routine_1) {
         case 0:
-            if (Sys->cs_mode_flag == 2 || Sys->cs_mode_flag == 0) {
+            if (Sys->cs_mode_flag == HOME_VERSUS || Sys->cs_mode_flag == HOME_ARCADE) {
                 if (Sys->stage_clr_flag) {
                     Push_work(w);
                 } else if (Sys->r_no_4 == 7) {

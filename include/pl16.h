@@ -1,10 +1,10 @@
-/* pl16: the routines the shared player code calls through its tables, and its own work. */
+/* Demitri: the routines the shared player code calls through its tables, and his own work. */
 #ifndef PL16_H
 #define PL16_H
 
 #include "player.h"
 
-/* Its own work, in local_work. */
+/* His own work, in local_work. */
 typedef struct {
     int back_rate_x;       /* 0x0: the speed special move 5 springs back off the opponent at */
     unsigned char redash;  /* 0x4: set when a dash runs into another, which leaves no afterimage */

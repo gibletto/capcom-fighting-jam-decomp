@@ -11,6 +11,8 @@
 
 #define SJ_ERR_PRM -3 /* the error code for a line that doesn't exist */
 
+#define SJCK_LEN_MAX 0x7FFFFFFF /* a GetChunk length: all there is */
+
 /* an interface's identity */
 typedef struct {
     Uint32 data1;

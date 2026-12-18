@@ -9,9 +9,6 @@
 #define ADXB_MIN(a, b) ((a) < (b) ? (a) : (b))
 
 #define ADX_ENCTYPE_AHX 5 /* the encoding types from here on are AHX's */
-#define AHX_BLKSMPL 96    /* an AHX frame's samples */
-#define AHX_BLKLEN 192    /* and its bytes, a channel */
-#define ADX_BLKSMPL 32    /* an ADX block's samples */
 
 /* SKG's version string. SKG's routines come with cri_skg.h, after its table of primes. */
 Char8 *skg_build = "\nSKG/PS2EE Ver.0.64 Build:Sep 18 2003 09:59:56\n";

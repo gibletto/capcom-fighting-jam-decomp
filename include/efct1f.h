@@ -1,4 +1,4 @@
-/* pl1f's effect. */
+/* Felicia's effect. */
 #ifndef EFCT1F_H
 #define EFCT1F_H
 

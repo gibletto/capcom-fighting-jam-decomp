@@ -131,7 +131,7 @@ static Sint32 SFVOM_GetRead(SFD sfd, void **frm)
 {
     Sint32 ecode;
 
-    if (sfd->stat != 3 && sfd->stat != 4) {
+    if (sfd->stat != SFD_STAT_STANDBY && sfd->stat != SFD_STAT_PLAYING) {
         *frm = NULL;
         return 0;
     }

@@ -231,7 +231,7 @@ void MWSFLIB_SfdErrFunc(void *obj, Sint32 ecode)
         sfd = mwPlyGetSfdHn(obj);
         mwsfd_err_mwsfdhn = obj;
         mwsfd_err_sfdhn = sfd;
-        __asm__("" : : "r"(obj)); /* keeps obj live here, as the arcade's argument copy did */
+        __asm__("" : : "r"(obj)); /* obj kept live here: see NOTES.md */
     } else {
         mwsfd_err_mwsfdhn = NULL;
         sfd = NULL;

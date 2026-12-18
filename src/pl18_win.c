@@ -1,4 +1,4 @@
-/* pl18's win effects: two sprites that follow the fighter, drawn by its animation's fm_no and free1f. */
+/* Anakaris's win effects: two sprites that follow the fighter, drawn by its animation's fm_no and free1f. */
 #include "player.h"
 #include "plsub1.h"
 #include "o_sub2.h"

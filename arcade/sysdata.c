@@ -35,7 +35,7 @@ static int sys_data_init(void);
 
 int test_sw_ck(void)
 {
-    if (sys_sw_trg & 0x80) {
+    if (sys_sw_trg & SYS_SW_DIP1) {
         return 1;
     } else if (test_sw) {
         return 1;
@@ -45,7 +45,7 @@ int test_sw_ck(void)
 
 int boot_wait_ck(void)
 {
-    return (sys_sw & 0x20) != 0;
+    return (sys_sw & SYS_SW_DIP3) != 0;
 }
 
 void coin_clear(void)
@@ -412,13 +412,13 @@ int sys_data_load(void)
     game_set_def.event_off = 1;
     game_set_def.here_disable = 0;
     if (n246JvioJammaMode() != 0) {
-        if (sys_sw & 0x40) {
+        if (sys_sw & SYS_SW_DIP2) {
             monitor_default_set(1);
         } else {
             monitor_default_set(0);
         }
     }
-    if (sys_sw & 0x40) {
+    if (sys_sw & SYS_SW_DIP2) {
         sys_set_def.monitor_sw = 1;
     } else {
         sys_set_def.monitor_sw = 0;

@@ -1,5 +1,6 @@
 /* CRI UTY's timer: a 64-bit count from one of the EE's 16-bit timers, and sums of times */
 #include "cri_uty.h"
+#include "eeregs.h"
 
 #define UTYTMR_MODE 0x82 /* bus clock / 256, counting */
 #define UTYTMR_MODE_MASK 0xC7
@@ -10,18 +11,8 @@ volatile Sint32 utytmr_init_cnt = 0;
 Uint32 utytmr_t_mode_save = 0;
 
 /* the timers' mode and count registers */
-volatile Uint32 *const utytmr_t_mode[4] = {
-    (volatile Uint32 *)0x10000010,
-    (volatile Uint32 *)0x10000810,
-    (volatile Uint32 *)0x10001010,
-    (volatile Uint32 *)0x10001810,
-};
-volatile Uint32 *const utytmr_t_count[4] = {
-    (volatile Uint32 *)0x10000000,
-    (volatile Uint32 *)0x10000800,
-    (volatile Uint32 *)0x10001000,
-    (volatile Uint32 *)0x10001800,
-};
+volatile Uint32 *const utytmr_t_mode[4] = { T0_MODE, T1_MODE, T2_MODE, T3_MODE };
+volatile Uint32 *const utytmr_t_count[4] = { T0_COUNT, T1_COUNT, T2_COUNT, T3_COUNT };
 
 /* the timer used, -1 for none; its count so far and the count it last read; a copy kept while a read is under way */
 static Sint32 utytmr_ch;

@@ -89,7 +89,7 @@ static void cs27_move(WORK *w);
 static char mode_enable_sub(char type, char mode_no);
 
 /* the modes the main menu skips over unless they are open */
-static const char enable_mode_tbl[3] = { 1, 4, -1 };
+static const char enable_mode_tbl[3] = { HOME_SURVIVAL, HOME_REPLAY, -1 };
 static const char mode_nml_tbl[6] = { 0, 1, 2, 3, 4, 5 };
 static const char mode_sec_tbl[6] = { 0, 1, 2, 3, 4, 5 };
 unsigned char se_vol_tbl[8] = { 0, 32, 48, 64, 80, 96, 112, 127 };
@@ -102,7 +102,7 @@ const char *modetbl;  /* the main menu's modes */
 /* The main menu, until a mode starts. */
 void MainMenu(void)
 {
-    static void (*cs_main_menu_jmp[7])() = { cs_main_menu00, cs_main_menu01, cs_main_menu02, cs_main_menu03,
+    static void (*cs_main_menu_jmp[7])(void) = { cs_main_menu00, cs_main_menu01, cs_main_menu02, cs_main_menu03,
                                              cs_main_menu04, cs_main_menu05, cs_main_menu06 };
 
     if (CS_SoftResetCheck(1)) {
@@ -117,7 +117,7 @@ void MainMenu(void)
 static void cs_main_menu00(void)
 {
     Sys->r_no_1 = 1;
-    Sys->cs_mode_flag = 0;
+    Sys->cs_mode_flag = HOME_ARCADE;
     Sys->cnt_7 = 1;
 }
 
@@ -202,8 +202,8 @@ static void cs_main_menu03(void)
 
     Rnd();
     gcgrv_init();
-    if (Sys->cs_mode_flag == 2 && (!CS_PadInfo[0].connect || !CS_PadInfo[1].connect)) {
-        cursor = Sys->cs_mode_flag = 3;
+    if (Sys->cs_mode_flag == HOME_VERSUS && (!CS_PadInfo[0].connect || !CS_PadInfo[1].connect)) {
+        cursor = Sys->cs_mode_flag = HOME_TRAINING;
         Sys->cnt_1 = 0;
     }
     Sys->r_no_4 = 0;
@@ -244,19 +244,19 @@ static void cs_main_menu03(void)
                 return;
             }
             switch (Sys->cs_mode_flag) {
-            case 0:
-            case 1:
-            case 2:
+            case HOME_ARCADE:
+            case HOME_SURVIVAL:
+            case HOME_VERSUS:
                 CpSnd_cm_sd_Req(0xA9, 8);
                 Sys->r_no_1 = 5;
                 Sys->battle_type = 0;
                 Sys->cnt_0 = 90;
                 Sys->cs_player_flag = pl_bit;
                 break;
-            case 4:
+            case HOME_REPLAY:
                 break;
-            case 3:
-            case 5:
+            case HOME_TRAINING:
+            case HOME_OPTION:
             default:
                 CpSnd_cm_sd_Req(0xA9, 8);
                 Sys->r_no_1 = 5;
@@ -277,7 +277,7 @@ static void cs_main_menu04(void)
         screen_fade_set(0xFF000000, 30, SCREEN_FADE_OUT);
     }
     if (--Sys->cnt_0 == 0) {
-        Sys->game_status = 0x40;
+        Sys->game_status = PLAY_DEMO;
         Sys->r_no_0 = 1;
         Sys->r_no_1 = Sys->r_no_2 = Sys->r_no_3 = Sys->r_no_4 = Sys->r_no_5 = Sys->r_no_6 = Sys->r_no_7 = 0;
         Sys->cnt_0 = Sys->cnt_1 = Sys->cnt_2 = Sys->cnt_3 = Sys->cnt_4 = Sys->cnt_5 = Sys->cnt_6 = Sys->cnt_7 = 0;
@@ -289,7 +289,7 @@ static void cs_main_menu04(void)
 static void cs_main_menu05(void)
 {
     if (Sys->cnt_0 == 60) {
-        if (Sys->cs_mode_flag <= 2U || Sys->cs_mode_flag == 3) {
+        if (Sys->cs_mode_flag <= 2U || Sys->cs_mode_flag == HOME_TRAINING) {
             sdStreamFadeOutN(60);
         }
     } else if (Sys->cnt_0 == 32) {
@@ -302,22 +302,22 @@ static void cs_main_menu05(void)
         Sys->player_flag = Sys->cs_player_flag;
         memset(&SystemWork.stage, 0, 0x100);
         switch (Sys->cs_mode_flag) {
-        case 0:
+        case HOME_ARCADE:
             GameEntrance(Sys->cs_player_flag);
             break;
-        case 1:
+        case HOME_SURVIVAL:
             Sys->here_disable = 1;
             Sys->continue_on = 0;
             GameEntrance(Sys->cs_player_flag);
             break;
-        case 2:
+        case HOME_VERSUS:
             Sys->here_disable = 1;
             Sys->event_flag = 1;
             Sys->continue_on = 0;
             sdStreamStopN();
             GameEntrance(3);
             break;
-        case 3:
+        case HOME_TRAINING:
             TrainingInit();
             Sys->here_disable = 1;
             Sys->continue_on = 0;
@@ -325,8 +325,8 @@ static void cs_main_menu05(void)
             Sys->battle_type = 0;
             GameEntrance(Sys->cs_player_flag);
             break;
-        case 4:
-        case 5:
+        case HOME_REPLAY:
+        case HOME_OPTION:
             break;
         }
     }
@@ -335,13 +335,13 @@ static void cs_main_menu05(void)
 static void cs_main_menu06(void)
 {
     switch (Sys->cs_mode_flag) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 4:
+    case HOME_ARCADE:
+    case HOME_SURVIVAL:
+    case HOME_VERSUS:
+    case HOME_TRAINING:
+    case HOME_REPLAY:
         break;
-    case 5:
+    case HOME_OPTION:
         OptionModeMain();
         break;
     }
@@ -355,11 +355,11 @@ static char mode_enable_sub(char type, char mode_no)
     char k;
     char save_mode;
 
-    if (mode_no == 2 && (!CS_PadInfo[0].connect || !CS_PadInfo[1].connect)) {
+    if (mode_no == HOME_VERSUS && (!CS_PadInfo[0].connect || !CS_PadInfo[1].connect)) {
         if (type) {
-            mode_no = 3;
+            mode_no = HOME_TRAINING;
         } else {
-            mode_no = 0;
+            mode_no = HOME_ARCADE;
         }
     }
     save_mode = mode_no;
@@ -399,7 +399,7 @@ set:
 /* Leaves the attract for the title. */
 void demo_exit_sub(void)
 {
-    Sys->game_status = 0x80;
+    Sys->game_status = PLAY_MENU;
     Sys->r_no_0 = 3;
     Sys->r_no_1 = 1;
     Sys->r_no_2 = Sys->r_no_3 = Sys->r_no_4 = Sys->r_no_5 = Sys->r_no_6 = Sys->r_no_7 = 0;
@@ -1343,7 +1343,7 @@ int joy_cancel_ck_each(char id)
 /* The title until a player starts, then the game. */
 void MainMenu(void)
 {
-    static void (*cs_main_menu_jmp[4])() = {cs_main_menu00, cs_main_menu01, cs_main_menu02, cs_main_menu03};
+    static void (*cs_main_menu_jmp[4])(void) = {cs_main_menu00, cs_main_menu01, cs_main_menu02, cs_main_menu03};
 
     cs_main_menu_jmp[Sys->r_no_1]();
     coin_ck();

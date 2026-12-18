@@ -212,7 +212,7 @@ static void m2vhdec_ParseSj(M2V m2v, SJ sj)
     Sint8 *end;
 
     while ((delim = MPV_GoNextDelimSj(sj)) != 0) {
-        sj->vtbl->GetChunk(sj, SJ_LIN_DATA, 0x7FFFFFFF, &ck);
+        sj->vtbl->GetChunk(sj, SJ_LIN_DATA, SJCK_LEN_MAX, &ck);
         end = NULL;
         switch (delim) {
         case MPV_DLM_SHC:

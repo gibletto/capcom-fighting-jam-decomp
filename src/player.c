@@ -207,8 +207,8 @@ static int sf3_down_esc_ck(PLW *pw);
 static int sfz_down_esc_ck(PLW *pw);
 static void catch_range(PLW *pw);
 
-void (*pl_move_tbl[8])() = { pl_move0, pl_move1, pl_move2, pl_move3, pl_move4, pl_move5, pl_move6, pl_move7 };
-static void (*pl_move0_tbl[21])() = {
+void (*pl_move_tbl[8])(PLW *) = { pl_move0, pl_move1, pl_move2, pl_move3, pl_move4, pl_move5, pl_move6, pl_move7 };
+static void (*pl_move0_tbl[21])(PLW *) = {
     pl_mv00, pl_mv01, pl_mv02, pl_mv03, pl_mv04, pl_mv05, pl_mv06, pl_mv07, pl_mv08, pl_mv09, pl_mv0A, pl_mv0B,
     pl_mv0C, pl_mv0D, pl_mv0E, pl_mv0F, pl_mv10, pl_mv11, pl_mv00, pl_mv13, pl_mv14,
 };
@@ -861,7 +861,7 @@ void pl_init(PLW *pw)
         pw->damage_new = pw->damage_max;
         pw->damage_old = pw->damage_max;
     }
-    if (Sys->cs_mode_flag == 1) {
+    if (Sys->cs_mode_flag == HOME_SURVIVAL) {
         if (pw->pl_demo_bit & 0x10) {
             pw->damage_new = pw->keep_damage_new;
             pw->damage_old = pw->keep_damage_new;
@@ -870,7 +870,7 @@ void pl_init(PLW *pw)
             pw->damage_old = pw->damage_max;
         }
     }
-    if (Sys->cs_mode_flag == 2 || Sys->cs_mode_flag == 4) {
+    if (Sys->cs_mode_flag == HOME_VERSUS || Sys->cs_mode_flag == HOME_REPLAY) {
         pw->damage_old = pw->damage_new = pw->damage_max / 8 * Sys->handicap[pw->pl_id];
         pw->vs_damage_max = pw->damage_new;
     }
@@ -983,7 +983,7 @@ static void vit_rcv_sub(PLW *pw)
         return;
     }
     if (vit_rcv_ok[pw->pl_id]) {
-        if (Sys->cs_mode_flag == 2 || Sys->cs_mode_flag == 4) {
+        if (Sys->cs_mode_flag == HOME_VERSUS || Sys->cs_mode_flag == HOME_REPLAY) {
             if (pw->damage_new == pw->vs_damage_max) {
                 vit_rcv_ok[pw->pl_id] = 0;
             } else {
@@ -1163,7 +1163,7 @@ void pl_move0(PLW *pw)
 /* standing */
 void pl_mv00(PLW *pw)
 {
-    static void (*pl_mv00_tbl[4])() = { pl_mv000, pl_mv001, pl_mv002, pl_mv003 };
+    static void (*pl_mv00_tbl[4])(PLW *) = { pl_mv000, pl_mv001, pl_mv002, pl_mv003 };
 
     pw->ukemi_disable = 0;
     pl_mv00_tbl[pw->routine_3](pw);
@@ -1268,7 +1268,7 @@ static void pl_mv003(PLW *pw)
 /* crouching */
 void pl_mv01(PLW *pw)
 {
-    static void (*pl_mv01_tbl[4])() = { pl_mv010, pl_mv011, pl_mv012, pl_mv013 };
+    static void (*pl_mv01_tbl[4])(PLW *) = { pl_mv010, pl_mv011, pl_mv012, pl_mv013 };
 
     pw->ukemi_disable = 0;
     pl_mv01_tbl[pw->routine_3](pw);
@@ -1377,7 +1377,7 @@ static void pl_mv013(PLW *pw)
 /* walking */
 void pl_mv02(PLW *pw)
 {
-    static void (*pl_mv02_tbl[4])() = { pl_mv020, pl_mv021, pl_mv022, pl_mv023 };
+    static void (*pl_mv02_tbl[4])(PLW *) = { pl_mv020, pl_mv021, pl_mv022, pl_mv023 };
 
     pw->ukemi_disable = 0;
     pl_mv02_tbl[pw->routine_3](pw);
@@ -1482,7 +1482,7 @@ static void pl_mv023(PLW *pw)
 /* jumping */
 void pl_mv03(PLW *pw)
 {
-    static void (*pl_mv03_tbl[12])() = {
+    static void (*pl_mv03_tbl[12])(PLW *) = {
         pl_mv030, pl_mv031, pl_mv032, pl_mv033, pl_mv034, pl_mv035,
         pl_mv036, pl_mv037, pl_mv038, pl_mv039, pl_mv03a, pl_mv03b,
     };
@@ -1889,11 +1889,11 @@ static void pl_mv03b(PLW *pw)
 /* Character 24's jumps */
 static inline void ana_jump(PLW *pw)
 {
-    static void (*ana_ujp_tbl[12])() = {
+    static void (*ana_ujp_tbl[12])(PLW *) = {
         ana_ujp0, ana_ujp1, ana_ujp2, ana_ujp3, pl_mv034, pl_mv035,
         pl_mv036, pl_mv037, pl_mv038, pl_mv039, pl_mv03a, pl_mv03b,
     };
-    static void (*ana_njp_tbl[12])() = {
+    static void (*ana_njp_tbl[12])(PLW *) = {
         ana_njp0, ana_njp1, ana_njp2, ana_njp3, pl_mv034, pl_mv035,
         pl_mv036, pl_mv037, pl_mv038, pl_mv039, pl_mv03a, pl_mv03b,
     };
@@ -1962,7 +1962,7 @@ static void ana_ujp0(PLW *pw)
 
 static void ana_ujp1(PLW *pw)
 {
-    static void (*ana_ujp1_tbl[12])() = {
+    static void (*ana_ujp1_tbl[12])(PLW *) = {
         ana_ujp10, ana_ujp11, ana_ujp12, ana_ujp13, ana_ujp14, ana_ujp15,
         ana_ujp16, ana_ujp17, ana_ujp18, ana_ujp19, ana_ujp1a, ana_ujp1b,
     };
@@ -2409,7 +2409,7 @@ static void ana_njp3(PLW *pw)
 /* turning round */
 void pl_mv04(PLW *pw)
 {
-    static void (*pl_mv04_tbl[2])() = { pl_mv040, pl_mv041 };
+    static void (*pl_mv04_tbl[2])(PLW *) = { pl_mv040, pl_mv041 };
 
     pw->ukemi_disable = 0;
     pl_mv04_tbl[pw->routine_3](pw);
@@ -2536,7 +2536,7 @@ void pl_mv05(PLW *pw)
 /* guarding */
 void pl_mv06(PLW *pw)
 {
-    static void (*pl_mv06_jmp[5])() = { pl_mv060, pl_mv061, pl_mv062, pl_mv063, pl_mv064 };
+    static void (*pl_mv06_jmp[5])(PLW *) = { pl_mv060, pl_mv061, pl_mv062, pl_mv063, pl_mv064 };
 
     pw->ukemi_disable = 0;
     pl_mv06_jmp[pw->routine_3](pw);
@@ -2772,7 +2772,7 @@ void pl_mv0B(PLW *pw)
 
 void pl_mv0C(PLW *pw)
 {
-    static void (*pl_mv0C_tbl[4])() = { pl_mv0C0, pl_mv0C1, pl_mv0C2, pl_mv0C3 };
+    static void (*pl_mv0C_tbl[4])(PLW *) = { pl_mv0C0, pl_mv0C1, pl_mv0C2, pl_mv0C3 };
 
     pw->ukemi_disable = 1;
     pl_mv0C_tbl[pw->routine_3](pw);
@@ -2890,7 +2890,7 @@ static void pl_mv0C3(PLW *pw)
 
 void pl_mv0D(PLW *pw)
 {
-    static void (*pl_mv0D_tbl[1])() = { pl_mv0D0 };
+    static void (*pl_mv0D_tbl[1])(PLW *) = { pl_mv0D0 };
 
     pw->ukemi_disable = 0;
     pl_mv0D_tbl[pw->routine_3](pw);
@@ -2995,7 +2995,7 @@ static void pl_mv0D0(PLW *pw)
 
 void pl_mv0E(PLW *pw)
 {
-    static void (*pl_mv0E_tbl[3])() = { pl_mv0E0, pl_mv0E1, pl_mv0E2 };
+    static void (*pl_mv0E_tbl[3])(PLW *) = { pl_mv0E0, pl_mv0E1, pl_mv0E2 };
 
     pw->ukemi_disable = 1;
     pl_mv0E_tbl[pw->routine_3](pw);
@@ -3042,7 +3042,7 @@ static void pl_mv0E2(PLW *pw)
 /* the original combo */
 void pl_mv0F(PLW *pw)
 {
-    static void (*pl_mv0F_tbl[3])() = { pl_mv0F0, pl_mv0F1, pl_mv0F2 };
+    static void (*pl_mv0F_tbl[3])(PLW *) = { pl_mv0F0, pl_mv0F1, pl_mv0F2 };
 
     pw->ukemi_disable = 1;
     pl_mv0F_tbl[pw->routine_3](pw);
@@ -3145,7 +3145,7 @@ static void pl_mv0F2(PLW *pw)
 
 void pl_mv10(PLW *pw)
 {
-    static void (*pl_mv10_tbl[3])() = { pl_mv100, pl_mv101, pl_mv102 };
+    static void (*pl_mv10_tbl[3])(PLW *) = { pl_mv100, pl_mv101, pl_mv102 };
 
     pw->ukemi_disable = 1;
     pl_mv10_tbl[pw->routine_3](pw);
@@ -3196,7 +3196,7 @@ static void pl_mv102(PLW *pw)
 
 void pl_mv11(PLW *pw)
 {
-    static void (*pl_mv11_tbl[5])() = { pl_mv110, pl_mv111, pl_mv112, pl_mv113, pl_mv114 };
+    static void (*pl_mv11_tbl[5])(PLW *) = { pl_mv110, pl_mv111, pl_mv112, pl_mv113, pl_mv114 };
 
     pw->ukemi_disable = 1;
     pl_mv11_tbl[pw->routine_3](pw);
@@ -3258,7 +3258,7 @@ static void pl_mv114(PLW *pw)
 /* rolling */
 void pl_mv13(PLW *pw)
 {
-    static void (*pl_mv13_tbl[4])() = { pl_mv130, pl_mv131, rate_escape0, rate_escape1 };
+    static void (*pl_mv13_tbl[4])(PLW *) = { pl_mv130, pl_mv131, rate_escape0, rate_escape1 };
 
     pw->ukemi_disable = 1;
     pl_mv13_tbl[pw->routine_3](pw);
@@ -3288,7 +3288,7 @@ static void pl_mv131(PLW *pw)
 
 void pl_mv14(PLW *pw)
 {
-    static void (*pl_mv14_tbl[1])() = { pl_mv140 };
+    static void (*pl_mv14_tbl[1])(PLW *) = { pl_mv140 };
 
     pw->ukemi_disable = 1;
     pl_mv14_tbl[pw->routine_3](pw);
@@ -3317,7 +3317,7 @@ static void pl_mv140(PLW *pw)
 /* being hit: the hit stop, the damage, then back to normal */
 void pl_move1(PLW *pw)
 {
-    static void (*pl_move1_jmp[3])() = { pl_move1_init, pl_move1_move, pl_move1_exit };
+    static void (*pl_move1_jmp[3])(PLW *) = { pl_move1_init, pl_move1_move, pl_move1_exit };
 
     pl_move1_jmp[pw->routine_2](pw);
     pl_range_ck(pw);
@@ -3325,7 +3325,7 @@ void pl_move1(PLW *pw)
 
 void pl_move1_init(PLW *pw)
 {
-    static void (*pl_dm_init_jmp[3])() = { pl_dm_init0, pl_dm_init1, pl_dm_init2 };
+    static void (*pl_dm_init_jmp[3])(PLW *) = { pl_dm_init0, pl_dm_init1, pl_dm_init2 };
 
     pl_dm_init_jmp[pw->routine_3](pw);
 }
@@ -3333,7 +3333,7 @@ void pl_move1_init(PLW *pw)
 /* the damage of each damage_type; -1 is a guarded hit */
 void pl_dm_init0(PLW *pw)
 {
-    static void (*pl_dm_init0_jmp[59])() = {
+    static void (*pl_dm_init0_jmp[59])(PLW *) = {
         dm_normal, dm_normal, dm_normal, dm_normal, dm_normal, dm_normal, dm_normal, dm_normal, dm_normal,
         dm_normal, dm_normal, dm_normal, dm_tobi, dm_down0, dm_ashi, dm_nage, dm_normal, dm_normal, dm_down,
         dm_fire, dm_fire, dm_dfire, dm_psy, dm_psy, dm_dpsy, dm_goro, dm_guru, dm_delec, dm_nage, dm_nage,
@@ -3793,7 +3793,7 @@ void pl_dm_init2(PLW *pw)
 #pragma auto_inline on
 void pl_move1_move(PLW *pw)
 {
-    static void (*damage_jmp_tbl[13])() = {
+    static void (*damage_jmp_tbl[13])(PLW *) = {
         damage0, damage1, damage2, damage3, damage4, damage5, damage6,
         damage7, damage8, damage9, damageA, damageB, damageC,
     };
@@ -3805,7 +3805,7 @@ void pl_move1_move(PLW *pw)
 /* hit */
 void damage0(PLW *pw)
 {
-    static void (*dm0_jmp_tbl[4])() = { pl_dm00, pl_dm01, pl_dm02, pl_dm03 };
+    static void (*dm0_jmp_tbl[4])(PLW *) = { pl_dm00, pl_dm01, pl_dm02, pl_dm03 };
 
     dm0_jmp_tbl[pw->routine_3](pw);
 }
@@ -3877,7 +3877,7 @@ static void pl_dm03(PLW *pw)
 /* hit while guarding unable */
 void damage1(PLW *pw)
 {
-    static void (*dm1_jmp_tbl[5])() = { pl_dm10, pl_dm11, pl_dm12, pl_dm13, pl_dm14 };
+    static void (*dm1_jmp_tbl[5])(PLW *) = { pl_dm10, pl_dm11, pl_dm12, pl_dm13, pl_dm14 };
 
     if (pw->hs_timer) {
         hs_char_move(pw);
@@ -3977,7 +3977,7 @@ static void pl_dm14(PLW *pw)
 /* hit in the air */
 void damage2(PLW *pw)
 {
-    static void (*dm2_jmp_tbl[6])() = { pl_dm20, pl_dm21, pl_dm22, pl_dm23, pl_dm24, pl_dm25 };
+    static void (*dm2_jmp_tbl[6])(PLW *) = { pl_dm20, pl_dm21, pl_dm22, pl_dm23, pl_dm24, pl_dm25 };
 
     pl_char_move(pw);
     dm2_jmp_tbl[pw->routine_3](pw);
@@ -4133,7 +4133,7 @@ static void pl_dm25(PLW *pw)
 /* knocked into the air, landing on its feet */
 void damage3(PLW *pw)
 {
-    static void (*dm3_jmp_tbl[2])() = { pl_dm30, pl_dm31 };
+    static void (*dm3_jmp_tbl[2])(PLW *) = { pl_dm30, pl_dm31 };
 
     dm3_jmp_tbl[pw->routine_3](pw);
 }
@@ -4176,7 +4176,7 @@ static inline void pl_dm31(PLW *pw)
 /* knocked down, then up again */
 void damage4(PLW *pw)
 {
-    static void (*dm4_jmp_tbl[8])() = { pl_dm40, pl_dm41, pl_dm42, pl_dm43, pl_dm44, pl_dm45, pl_dm46, pl_dm47 };
+    static void (*dm4_jmp_tbl[8])(PLW *) = { pl_dm40, pl_dm41, pl_dm42, pl_dm43, pl_dm44, pl_dm45, pl_dm46, pl_dm47 };
 
     dm4_jmp_tbl[pw->routine_3](pw);
 }
@@ -4451,7 +4451,7 @@ static void pl_dm47(PLW *pw)
 /* getting up from a knockdown */
 void plxx_oki(PLW *pw)
 {
-    static void (*plxx_oki_tbl[4])() = { plxx_oki0, plxx_oki1, plxx_oki2, plxx_oki3 };
+    static void (*plxx_oki_tbl[4])(PLW *) = { plxx_oki0, plxx_oki1, plxx_oki2, plxx_oki3 };
 
     plxx_oki_tbl[pw->down_trans_r_no](pw);
 }
@@ -4520,7 +4520,7 @@ void plxx_oki3(PLW *pw)
 
 void damage5(PLW *pw)
 {
-    static void (*dm5_jmp_tbl[3])() = { pl_dm40, pl_dm51, pl_dm52 };
+    static void (*dm5_jmp_tbl[3])(PLW *) = { pl_dm40, pl_dm51, pl_dm52 };
 
     dm5_jmp_tbl[pw->routine_3](pw);
 }
@@ -4627,7 +4627,7 @@ void damage6(PLW *pw)
 
 void damage7(PLW *pw)
 {
-    static void (*dm7_jmp_tbl[2])() = { pl_dm70, pl_dm71 };
+    static void (*dm7_jmp_tbl[2])(PLW *) = { pl_dm70, pl_dm71 };
 
     dm7_jmp_tbl[pw->routine_3](pw);
 }
@@ -4681,7 +4681,7 @@ void damage8(PLW *pw)
 
 void damage9(PLW *pw)
 {
-    static void (*dm9_jmp_tbl[2])() = { pl_dm90, pl_dm91 };
+    static void (*dm9_jmp_tbl[2])(PLW *) = { pl_dm90, pl_dm91 };
 
     dm9_jmp_tbl[pw->routine_3](pw);
 }
@@ -4781,7 +4781,7 @@ static inline void sd_sit_set(PLW *pw)
 
 void damageA(PLW *pw)
 {
-    static void (*dmA_jmp_tbl[3])() = { pl_dmA0, pl_dmA1, pl_dmA2 };
+    static void (*dmA_jmp_tbl[3])(PLW *) = { pl_dmA0, pl_dmA1, pl_dmA2 };
 
     dmA_jmp_tbl[pw->routine_3](pw);
 }
@@ -4825,7 +4825,7 @@ static void pl_dmA1(PLW *pw)
 
 static void pl_dmA2(PLW *pw)
 {
-    static void (*dmA2_jmp_tbl[5])() = { pl_dmA20, pl_dmA21, pl_dmA22, pl_dmA23, pl_dmA24 };
+    static void (*dmA2_jmp_tbl[5])(PLW *) = { pl_dmA20, pl_dmA21, pl_dmA22, pl_dmA23, pl_dmA24 };
 
     pw->sd_dm_timer--;
     if (Sys->game_demo_flag || Sys->time_over_flag || Sys->here_busy_flag) {
@@ -4836,7 +4836,7 @@ static void pl_dmA2(PLW *pw)
 
 static void pl_dmA20(PLW *pw)
 {
-    static void (*dmA20_jmp_tbl[4])() = { pl_dmA200, pl_dmA201, pl_dmA202, pl_dmA203 };
+    static void (*dmA20_jmp_tbl[4])(PLW *) = { pl_dmA200, pl_dmA201, pl_dmA202, pl_dmA203 };
 
     dmA20_jmp_tbl[pw->sd_r_no1](pw);
 }
@@ -4953,7 +4953,7 @@ static void pl_dmA21(PLW *pw)
 
 static void pl_dmA22(PLW *pw)
 {
-    static void (*dmA22_jmp_tbl[3])() = { pl_dmA220, pl_dmA221, pl_dmA222 };
+    static void (*dmA22_jmp_tbl[3])(PLW *) = { pl_dmA220, pl_dmA221, pl_dmA222 };
 
     dmA22_jmp_tbl[pw->sd_r_no1](pw);
 }
@@ -5050,7 +5050,7 @@ static void pl_dmA23(PLW *pw)
 
 static void pl_dmA24(PLW *pw)
 {
-    static void (*dmA24_jmp_tbl[2])() = { pl_dmA240, pl_dmA241 };
+    static void (*dmA24_jmp_tbl[2])(PLW *) = { pl_dmA240, pl_dmA241 };
 
     dmA24_jmp_tbl[pw->sd_r_no1](pw);
 }
@@ -5176,7 +5176,7 @@ static void pl_dmA_walk_set(PLW *pw)
 
 void damageB(PLW *pw)
 {
-    static void (*dmB_jmp_tbl[2])() = { pl_dmB0, pl_dmB1 };
+    static void (*dmB_jmp_tbl[2])(PLW *) = { pl_dmB0, pl_dmB1 };
 
     pw->sd_dm_timer--;
     dmB_jmp_tbl[pw->routine_3](pw);
@@ -5227,7 +5227,7 @@ static void pl_dmB1(PLW *pw)
 
 void damageC(PLW *pw)
 {
-    static void (*dmC_jmp_tbl[2])() = { pl_dmC0, pl_dmC1 };
+    static void (*dmC_jmp_tbl[2])(PLW *) = { pl_dmC0, pl_dmC1 };
 
     if (pw->hs_timer) {
         hs_char_move(pw);
@@ -5423,7 +5423,7 @@ void pl_dm_to_clr(PLW *pw)
 #pragma auto_inline on
 void pl_move2(PLW *pw)
 {
-    static void (*pl_mv02_jmp[4])() = { pl_move20, pl_move21, pl_move22, pl_move23 };
+    static void (*pl_mv02_jmp[4])(PLW *) = { pl_move20, pl_move21, pl_move22, pl_move23 };
 
     pl_mv02_jmp[pw->routine_2](pw);
     if (pw->catch_flag == 0) {
@@ -5527,7 +5527,7 @@ void nage_dir_set(PLW *pw)
 /* thrown */
 void pl_move3(PLW *pw)
 {
-    static void (*pl_move3_jmp[3])() = { pl_move30, pl_move31, pl_move32 };
+    static void (*pl_move3_jmp[3])(PLW *) = { pl_move30, pl_move31, pl_move32 };
 
     pl_move3_jmp[pw->routine_3](pw);
     catch_range(pw);
@@ -5667,7 +5667,7 @@ void pl_ukemi_set(PLW *pw)
 /* the won round */
 void pl_move4(PLW *pw)
 {
-    static void (*pl_mv04_jmp[4])() = { pl_move40, pl_move41, pl_move42, pl_move43 };
+    static void (*pl_mv04_jmp[4])(PLW *) = { pl_move40, pl_move41, pl_move42, pl_move43 };
 
     pl_mv04_jmp[pw->routine_2](pw);
 }
@@ -5727,7 +5727,7 @@ void pl_move5(PLW *pw)
 /* the lost round */
 void plxx_lost(PLW *pw)
 {
-    static void (*plxx_lost_tbl[4])() = { plxx_lost0, plxx_lost1, plxx_lost2, plxx_lost3 };
+    static void (*plxx_lost_tbl[4])(PLW *) = { plxx_lost0, plxx_lost1, plxx_lost2, plxx_lost3 };
 
     plxx_lost_tbl[pw->routine_3](pw);
 }
@@ -5766,7 +5766,7 @@ static void plxx_lost3(PLW *pw)
 /* knocked out */
 void pl_move6(PLW *pw)
 {
-    static void (*pl_move6_jmp[2])() = { pl_move60, pl_move61 };
+    static void (*pl_move6_jmp[2])(PLW *) = { pl_move60, pl_move61 };
 
     pl_move6_jmp[pw->routine_2](pw);
 }
@@ -5798,7 +5798,7 @@ static void pl_move61(PLW *pw)
 /* the entrance */
 void pl_move7(PLW *pw)
 {
-    static void (*pl_move7_jmp[3])() = { pl_move70, pl_move71, pl_move72 };
+    static void (*pl_move7_jmp[3])(PLW *) = { pl_move70, pl_move71, pl_move72 };
 
     pl_move7_jmp[pw->routine_2](pw);
 }
@@ -5817,7 +5817,7 @@ static void pl_move70(PLW *pw)
                || (em->pl_enemy_flag == 0 && (em->pl_sp_buff.new & SKIP_KEY))) {
         pw->routine_2 = 2;
         pl_move72(pw);
-    } else if (Sys->cs_mode_flag == 1 || ((Sys->battle_type & 1) && Sys->round)) {
+    } else if (Sys->cs_mode_flag == HOME_SURVIVAL || ((Sys->battle_type & 1) && Sys->round)) {
         pw->routine_2 = 2;
         pl_move72(pw);
     } else {
@@ -6127,7 +6127,7 @@ int pl_atck_ck(PLW *pw)
 
     if (pw->pl_enemy_flag == 0) {
         sw = pw->pl_sw_buff.on;
-        if (sw & 0x770) {
+        if (sw & KEY_BUTTON) {
             pw->chain_sw_buff = sw;
             return 1;
         }
@@ -6984,7 +6984,7 @@ void pl_type_set(PLW *pw)
     pw->damage_status = 0;
     pw->reversal_ok = 0;
     pw->reversal_flag = 0;
-    if (Sys->game_status == 64) {
+    if (Sys->game_status == PLAY_DEMO) {
         switch (pw->gauge_type + 1) {
         case 0:
             break;

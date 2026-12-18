@@ -1,4 +1,4 @@
-/* pl1f's effect objects. */
+/* Felicia's effect objects. */
 #ifndef PLS1F_H
 #define PLS1F_H
 

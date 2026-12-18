@@ -1,4 +1,4 @@
-/* pl0b's effects: a sprite drawn just behind it by its animation's free_no, following it each frame, and the
+/* Sakura's effects: a sprite drawn just behind it by its animation's free_no, following it each frame, and the
    part its win pose throws. */
 #include "player.h"
 #include "plsub1.h"
@@ -51,7 +51,7 @@ WORK *efct0b_set(PLW *pw)
     return wp;
 }
 
-/* Drawn as pl0b is, just behind it; its step runs unless the opponent stops the screen. */
+/* Drawn as Sakura is, just behind her; its step runs unless the opponent stops the screen. */
 static void efct0b_move(WORK *wp)
 {
     static void (*efct0b_jmp_tbl[4])(WORK *) = { efct0b_int, efct0b_mov, efct0b_die, efct0b_ers };
@@ -86,7 +86,7 @@ static void efct0b_int(WORK *wp)
     wp->dst_mode = 5;
 }
 
-/* Follows pl0b; gone once its work is another fighter's. */
+/* Follows Sakura; gone once its work is another fighter's. */
 static void efct0b_mov(WORK *wp)
 {
     PLW *pw = (PLW *)wp->master_add;
@@ -126,7 +126,7 @@ WORK *efct0b_set2(PLW *pw)
     return wp;
 }
 
-/* Gone once pl0b's work is another fighter's; else drawn as it is, just behind it, its step run unless a super
+/* Gone once Sakura's work is another fighter's; else drawn as it is, just behind it, its step run unless a super
    stops the screen. */
 static void efct0b_move2(WORK *wp)
 {
@@ -147,7 +147,7 @@ static void efct0b_move2(WORK *wp)
     }
 }
 
-/* Sprite 17 at pl0b's hand, thrown up and back towards it. */
+/* Sprite 17 at Sakura's hand, thrown up and back towards her. */
 static void efct0b_int2(WORK *wp)
 {
     PLW *pw = (PLW *)wp->master_add;

@@ -41,7 +41,7 @@ static const int pshl2d_06_spd_tbl[6] = {
 
 HITW *pshl2d_set(PLW *pl_w, unsigned char type)
 {
-    static void (*pshl2d_set_tbl[11])() = {
+    static void (*pshl2d_set_tbl[11])(HITW *) = {
         pshl2d_00_move,
         pshl2d_01_move,
         pshl2d_02_move,

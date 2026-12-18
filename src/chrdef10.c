@@ -1,4 +1,4 @@
-/* pl10's movement speeds: its jumps, walk, dashes, escape and run (16.16 fixed point). */
+/* Hauzer's movement speeds: its jumps, walk, dashes, escape and run (16.16 fixed point). */
 #include "chrdef.h"
 
 /* JUMP_RATE: straight up, forward, back; each x, y and their changes per frame */

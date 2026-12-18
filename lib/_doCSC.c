@@ -53,7 +53,7 @@ static int _ch3dmaCSC(int channel, void *arg, void *addr)
 {
     CscDma *dma = arg;
 
-    *D_STAT = 1 << 3;
+    *D_STAT = D_STAT_CIS3_M;
     dma->count++;
     if (*D3_QWC != 0 || (*D3_CHCR & D_CHCR_STR_M)) {
         dma->error = 1;
@@ -93,9 +93,9 @@ static void _doCSC2(MpegSys *sys, void *image, int mbs)
     dma.count = 0;
     while (sceIpuIsBusy()) {
     }
-    hid = AddDmacHandler2(3, _ch3dmaCSC, 0, &dma);
-    *D_STAT = 1 << 3;
-    EnableDmac(3);
+    hid = AddDmacHandler2(DMAC_FROM_IPU, _ch3dmaCSC, 0, &dma);
+    *D_STAT = D_STAT_CIS3_M;
+    EnableDmac(DMAC_FROM_IPU);
     intr = DIntr();
     *D3_MADR = (unsigned int)image & 0x0FFFFFFF;
     *D3_QWC = qwc;
@@ -113,8 +113,8 @@ static void _doCSC2(MpegSys *sys, void *image, int mbs)
     }
     while (sceIpuIsBusy()) {
     }
-    DisableDmac(3);
-    RemoveDmacHandler(3, hid);
+    DisableDmac(DMAC_FROM_IPU);
+    RemoveDmacHandler(DMAC_FROM_IPU, hid);
 }
 
 /* channel 4's end: the next part of a picture */
@@ -122,7 +122,7 @@ static int _ch4dma(int channel, void *arg, void *addr)
 {
     RefDma *dma = arg;
 
-    *D_STAT = 1 << 4;
+    *D_STAT = D_STAT_CIS4_M;
     if (dma->qwc == 0) {
         ExitHandler();
         return 1;
@@ -165,9 +165,9 @@ void _csc_storeRefImage(MpegSys *sys, RefImage *image)
     dma.addr = (unsigned int)image->data & 0x0FFFFFFF;
     dma.qwc = mbs * (sizeof(sceIpuRAW8) / 16);
     if (dma.qwc > DMA_QWC) {
-        hid = AddDmacHandler2(4, _ch4dma, 0, &dma);
-        *D_STAT = 1 << 4;
-        EnableDmac(4);
+        hid = AddDmacHandler2(DMAC_TO_IPU, _ch4dma, 0, &dma);
+        *D_STAT = D_STAT_CIS4_M;
+        EnableDmac(DMAC_TO_IPU);
         intr = DIntr();
         *D4_MADR = dma.addr;
         *D4_QWC = DMA_QWC;
@@ -182,8 +182,8 @@ void _csc_storeRefImage(MpegSys *sys, RefImage *image)
         } else {
             _doCSC2(sys, sys->image, mbs);
         }
-        DisableDmac(4);
-        RemoveDmacHandler(4, hid);
+        DisableDmac(DMAC_TO_IPU);
+        RemoveDmacHandler(DMAC_TO_IPU, hid);
     } else {
         intr = DIntr();
         *D4_MADR = (unsigned int)image->data & 0x0FFFFFFF;

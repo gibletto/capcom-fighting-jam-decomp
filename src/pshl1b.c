@@ -1,4 +1,4 @@
-/* pl1b's shots: the shot (types 0 and 1), and the shots of its first and second super combos (types 2 and 3). */
+/* Urien's shots: the shot (types 0 and 1), and the shots of its first and second super combos (types 2 and 3). */
 #include "player.h"
 #include "work.h"
 #include "o_sub0.h"

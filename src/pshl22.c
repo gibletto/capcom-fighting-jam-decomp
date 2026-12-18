@@ -1,4 +1,4 @@
-/* pl22's shots: the shot that arcs up and bursts as it falls (type 0), the bubble that bursts into eight when
+/* Ingrid's shots: the shot that arcs up and bursts as it falls (type 0), the bubble that bursts into eight when
    its time is up or it hits (1), and the strike of special move 9 that grabs the opponent and pulls itself back
    in to them (2). */
 #include "player.h"

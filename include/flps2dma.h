@@ -11,11 +11,30 @@
 #define FL_QUEUE_PRIMITIVE 4   /* a packet of primitives */
 #define FL_QUEUE_CLAY 5        /* a clay's packets (flExecuteClay) */
 
+#ifdef HOST_PORT
+extern unsigned char host_spr[0x4000]; /* the host's scratchpad */
+#define FL_SPR_ADRS ((unsigned int)host_spr)
+#else
 #define FL_SPR_ADRS 0x70000000    /* where the scratchpad sits in the EE's address space */
+#endif
+
+#if defined(HOST_PORT) && !(__BITINT_MAXWIDTH__ >= 128)
+#include "eetypes.h"
+/* a quadword's 128 bits cleared: on a host without a 128-bit integer, its four words */
+#define QWORD_CLEAR(q) ((q) = (long128){ { 0, 0, 0, 0 } })
+#else
+#define QWORD_CLEAR(q) ((q) = 0)
+#endif
 
 /* one quadword of a DMA packet */
 typedef union {
+#if defined(HOST_PORT) && __BITINT_MAXWIDTH__ >= 128 /* a host's 128-bit integer */
+    signed _BitInt(128) I128 __attribute__((aligned(16)));
+#elif defined(HOST_PORT) /* a host without one: eetypes.h's four words */
+    long128 I128;
+#else
     int I128 __attribute__((mode(TI)));
+#endif
     long I64[2];
     int I32[4];
     short I16[8];
@@ -24,7 +43,13 @@ typedef union {
     unsigned int UI32[4];
     unsigned short UI16[8];
     unsigned char UI8[16];
+#if defined(HOST_PORT) && __BITINT_MAXWIDTH__ >= 128
+    unsigned _BitInt(128) UI128;
+#elif defined(HOST_PORT)
+    long128 UI128;
+#else
     unsigned int UI128 __attribute__((mode(TI)));
+#endif
     float F32[4];
     double F64[2];
 } QWORD;

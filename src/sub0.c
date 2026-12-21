@@ -127,7 +127,12 @@ static void CS_IORead(void)
     flPADGetALL();
     for (i = 0; i < 4; i++) {
         CS_PadInfo[i].connect1 = CS_PadInfo[i].connect;
+#ifdef HOST_PORT
+        /* a host has only pads 0 and 1; the arcade and the PS2 read past them into bytes that never show a pad */
+        if (i < 2 && flpad_adr[0][i].state == 1) {
+#else
         if (flpad_adr[0][i].state == 1) {
+#endif
             CS_PadInfo[i].connect = (flpad_adr[0][i].kind & 3) != 0;
         } else {
             CS_PadInfo[i].connect = 0;

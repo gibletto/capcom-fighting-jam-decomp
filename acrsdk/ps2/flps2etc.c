@@ -134,6 +134,12 @@ void flMemset(void *dst, unsigned int pat, int size)
     int i;
     unsigned char *now = dst;
 
+#ifdef HOST_PORT /* a host's: the library's, not a byte at a time */
+    if (size > 0) {
+        memset(dst, (unsigned char)pat, size);
+    }
+    return;
+#endif
     for (i = 0; i < size; i++) {
         *now++ = pat;
     }
@@ -146,6 +152,13 @@ void flMemcpy(void *dst, void *src, int size)
     int i;
     char *now[2];
 
+#ifdef HOST_PORT /* a host's: the library's, not a byte at a time, where the two don't overlap (the bytes' order
+                    decides what an overlap gives) */
+    if (size > 0 && ((char *)dst + size <= (char *)src || (char *)src + size <= (char *)dst)) {
+        memcpy(dst, src, size);
+        return;
+    }
+#endif
     now[0] = dst;
     now[1] = src;
     for (i = 0; i < size; i++) {

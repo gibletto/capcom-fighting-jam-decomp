@@ -24,6 +24,12 @@ typedef struct {
     int used_size;          /* 0x1C */
     int tmemsize;           /* 0x20 */
     unsigned int blocklist; /* 0x24 */
+#ifdef HOST_PORT
+    /* a host's (memmgr.c): a block of the list up to which each lies where the one before it ends, aligned, from the
+       first (PLMEM_NONE: the first); and the table's first entry that may be unused, those before it all in use */
+    unsigned int packed;
+    int free_from;
+#endif
 } MEM_MGR;
 
 void *plmemCompact(MEM_MGR *memmgr);

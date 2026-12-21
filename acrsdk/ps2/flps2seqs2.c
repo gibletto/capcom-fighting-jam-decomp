@@ -92,6 +92,29 @@ typedef struct {
 } SSVertex;
 
 /* the corner at src through the matrix at mat, its x and y as 12.4 fixed point, to dst */
+#ifdef HOST_PORT
+/* a host's: VU0's sums in C, x and y truncated to 12.4 as VFTOI4 does */
+static inline int vu0_ftoi4(float f)
+{
+    float x = f * 16.0f;
+
+    return x >= 2147483647.0f ? 0x7FFFFFFF : x <= -2147483648.0f ? (int)0x80000000 : (int)x;
+}
+
+static inline void vu0_trans_ftoi4(Vec4 *dst, MTX *mat, Vec4 *src)
+{
+    Vec4 v = *src;
+    float x = mat->m._11 * v.x + mat->m._21 * v.y + mat->m._31 * v.z + mat->m._41 * v.w;
+    float y = mat->m._12 * v.x + mat->m._22 * v.y + mat->m._32 * v.z + mat->m._42 * v.w;
+
+    dst->z = mat->m._13 * v.x + mat->m._23 * v.y + mat->m._33 * v.z + mat->m._43 * v.w;
+    dst->w = mat->m._14 * v.x + mat->m._24 * v.y + mat->m._34 * v.z + mat->m._44 * v.w;
+    *(int *)&dst->x = vu0_ftoi4(x);
+    *(int *)&dst->y = vu0_ftoi4(y);
+}
+
+#define VU0_TRANS_FTOI4(dst, mat, src) vu0_trans_ftoi4(dst, mat, src)
+#else
 #define VU0_TRANS_FTOI4(dst, mat, src)                                                                         \
     __asm__ __volatile__("lqc2 vf4, 0x0(%0)\n"                                                              \
                          "lqc2 vf5, 0x0(%2)\n"                                                                 \
@@ -106,6 +129,7 @@ typedef struct {
                          "sqc2 vf4, 0x0(%1)\n"                                                            \
                          :                                                                                     \
                          : "r"(src), "r"(dst), "r"(mat))
+#endif
 
 /* a corner's coordinate once VU0_TRANS_FTOI4 has made it fixed point */
 #define FIXED(f) (*(int *)&(f))

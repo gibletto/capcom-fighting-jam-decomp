@@ -1,0 +1,7 @@
+pl_mpeg c871f2b (github.com/phoboslab/pl_mpeg, 2025-12-30): pl_mpeg.h with three changes, marked cfj: the bit
+reader's plm_buffer_read and plm_buffer_read_vlc take bits already in the buffer in one go, the VLC tables' first 8
+bits looked up, with the same results; plm_video_decode_block looks up a coefficient's code and sign together (the
+next 10 bits, or the 10 after six zeros for the longer codes; escapes with 8-bit levels read in one go); and plm_video_decode_part decodes a picture in parts (its first macroblocks, then the rest on the
+next call). The header carries its licence as
+an SPDX line (MIT); LICENSE has the MIT text with its author's name. port/game/sfd_dec.c uses its demuxer and its
+MPEG-1 video decoder.

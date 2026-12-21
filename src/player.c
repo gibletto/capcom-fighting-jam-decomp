@@ -5338,7 +5338,13 @@ int hit_back_sub(PLW *pw, unsigned char hit_info)
 
     pw->hit_back_flag = 0;
     d0 = hit_info + pw->damage_back * 2;
+#ifdef HOST_PORT
+    /* an original bug: d0 is a char, so a damage_back of 64 to 127 makes it negative (Sakura's shot, 70), and the
+       arcade and the PS2 read pl_yure_tbl, the table linked before hit_back_kind; a host reads it the same way */
+    d0 = d0 < 0 ? ((const char *)pl_yure_tbl)[sizeof pl_yure_tbl + d0] : hit_back_kind[d0];
+#else
     d0 = hit_back_kind[d0];
+#endif
     hb_add = hit_back_tbl[d0][pw->hit_back_timer];
     if (em->oricom_flag && em->jump_flag == 0 && at_tbl->waz_kind == WAZA_NORMAL && hb_add >= 0) {
         hb_add = hb_add / 2;

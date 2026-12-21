@@ -3,6 +3,13 @@
 #ifndef STDARG_H
 #define STDARG_H
 
+#ifdef HOST_PORT
+/* the host's own */
+typedef __builtin_va_list va_list;
+#define va_start(ap, last) __builtin_va_start(ap, last)
+#define va_arg(ap, type) __builtin_va_arg(ap, type)
+#define va_end(ap) __builtin_va_end(ap)
+#else
 typedef char *va_list;
 
 #define va_start(ap, last)                                                                                        \
@@ -21,5 +28,6 @@ typedef char *va_list;
 #define va_arg(ap, type) (*(type *)(((ap) += 8) - 8))
 #endif
 #define va_end(ap) ((void)0)
+#endif /* HOST_PORT */
 
 #endif

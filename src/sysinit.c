@@ -69,10 +69,15 @@ static void init_padcheck(void)
 
 static void init_videomode(void)
 {
+#ifdef HOST_PORT /* a host's display runs at 60 Hz: the game as NTSC sets it, without the PAL menu */
+    Sys->r_no_1++;
+    Sys->r_no_2 = 0;
+#else
     if (!VideoModeSelect()) {
         Sys->r_no_1++;
         Sys->r_no_2 = 0;
     }
+#endif
 }
 #else
 static void init_system(void)

@@ -30,6 +30,10 @@ void plmemInit(MEM_MGR *memmgr, MEM_BLOCK *block, int count, void *mem_ptr, int 
     memmgr->tmemsize = 0;
     memmgr->blocklist = PLMEM_NONE;
     plMemset(block, 0, count * sizeof(MEM_BLOCK));
+#ifdef HOST_PORT
+    memmgr->packed = PLMEM_NONE;
+    memmgr->free_from = 0;
+#endif
 }
 
 /* Inlined in plmemRegisterC and plmemRegisterS. */
@@ -110,9 +114,23 @@ unsigned int plmemRegisterS(MEM_MGR *memmgr, int len)
     }
     now_block = &memmgr->block[memmgr->blocklist];
     if (memmgr->direction) {
+#ifdef HOST_PORT
+        /* a host's: the walk from where the blocks stop lying end to end, which no gap before fits (but a size of 0) */
+        int packed = 1;
+
+        if (size > 0 && memmgr->packed != PLMEM_NONE) {
+            now_block = &memmgr->block[memmgr->packed];
+        }
+#endif
         while (now_block->next != PLMEM_NONE) {
             next_block = &memmgr->block[now_block->next];
             data_ptr = (unsigned char *)PLMEM_ALIGN(now_block->ptr + now_block->len, memmgr->memalign);
+#ifdef HOST_PORT
+            packed = packed && next_block->ptr == data_ptr;
+            if (packed && size > 0) {
+                memmgr->packed = now_block->next;
+            }
+#endif
             if (size <= next_block->ptr - data_ptr) {
                 memmgr->block[index].id = 0;
                 memmgr->block[index].len = len;
@@ -207,6 +225,17 @@ int plmemRelease(MEM_MGR *memmgr, unsigned int handle)
         return 0;
     }
     memmgr->used_size -= memmgr->block[index].len;
+#ifdef HOST_PORT
+    /* (a host's: a gap where it was, so the blocks lie end to end only to the one before it; its entry unused) */
+    if (memmgr->packed != PLMEM_NONE &&
+        (index == memmgr->packed || (memmgr->direction ? memmgr->block[index].ptr < memmgr->block[memmgr->packed].ptr
+                                                       : memmgr->block[index].ptr > memmgr->block[memmgr->packed].ptr))) {
+        memmgr->packed = memmgr->block[index].prev;
+    }
+    if (index < memmgr->free_from) {
+        memmgr->free_from = index;
+    }
+#endif
     memmgr->block[index].len = 0;
     memmgr->block[index].ptr = 0;
     plmemRemoveBlockList(memmgr, index);
@@ -220,6 +249,9 @@ void *plmemCompact(MEM_MGR *memmgr)
     MEM_BLOCK *next_block;
     unsigned char *data_ptr;
 
+#ifdef HOST_PORT
+    memmgr->packed = PLMEM_NONE;
+#endif
     if (memmgr->blocklist == PLMEM_NONE) {
         memmgr->memnow = memmgr->memptr;
         return memmgr->memnow;
@@ -282,7 +314,19 @@ static void plmemAppendBlockList(MEM_MGR *memmgr, unsigned int han)
     if (memmgr->direction) {
         if (block_ptr->ptr < now_block->ptr) {
             /* it goes first */
+#ifdef HOST_PORT
+            /* (a host's: and the blocks lie end to end only to it) */
+            memmgr->packed = PLMEM_NONE;
+#endif
         } else {
+#ifdef HOST_PORT
+            /* (a host's: the walk from the last of those lying end to end, if it's before the block: those before it
+               are too, the list going up) */
+            if (memmgr->packed != PLMEM_NONE && memmgr->block[memmgr->packed].ptr < block_ptr->ptr) {
+                next_han = memmgr->packed;
+                now_block = &memmgr->block[next_han];
+            }
+#endif
             while (now_block->ptr < block_ptr->ptr) {
                 now_han = next_han;
                 next_han = now_block->next;
@@ -306,6 +350,12 @@ static void plmemAppendBlockList(MEM_MGR *memmgr, unsigned int han)
             }
         }
     }
+#ifdef HOST_PORT
+    /* (a host's: put in among those lying end to end, they do so only to the one before it) */
+    if (memmgr->packed != PLMEM_NONE && memmgr->direction && !(memmgr->block[memmgr->packed].ptr < block_ptr->ptr)) {
+        memmgr->packed = now_han;
+    }
+#endif
     block_ptr->prev = now_han;
     block_ptr->next = next_han;
     if (now_han != PLMEM_NONE) {
@@ -345,6 +395,18 @@ static inline unsigned int plmemGetFreeBlock(MEM_MGR *memmgr)
 {
     int i;
 
+#ifdef HOST_PORT
+    /* (a host's: from the first entry that may be unused) */
+    for (i = memmgr->free_from; i < memmgr->cnt; i++) {
+        if (memmgr->block[i].len == 0) {
+            plMemset(&memmgr->block[i], 0, sizeof(MEM_BLOCK));
+            memmgr->free_from = i;
+            return i;
+        }
+    }
+    memmgr->free_from = memmgr->cnt;
+    return PLMEM_NONE;
+#else
     for (i = 0; i < memmgr->cnt; i++) {
         if (memmgr->block[i].len == 0) {
             plMemset(&memmgr->block[i], 0, sizeof(MEM_BLOCK));
@@ -352,4 +414,5 @@ static inline unsigned int plmemGetFreeBlock(MEM_MGR *memmgr)
         }
     }
     return PLMEM_NONE;
+#endif
 }

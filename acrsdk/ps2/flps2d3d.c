@@ -789,8 +789,8 @@ void flPS2ConvClayData(FLClay *srcClay, FLPS2Clay *dstClay)
                     qword_ptr = (QWORD *)lpout;
                     qword_ptr2 = (QWORD *)(lpout + 0x10);
                     lpout += 0x20;
-                    qword_ptr->UI128 = 0;
-                    qword_ptr2->UI128 = 0;
+                    QWORD_CLEAR(qword_ptr->UI128);
+                    QWORD_CLEAR(qword_ptr2->UI128);
 
                     switch (weight_func) {
                     case 0:
@@ -946,7 +946,7 @@ static void flPS2SetMaterialData(unsigned int vert_tag, unsigned int tag, unsign
         flPS2DmaAddCallTag((unsigned int)&material_ptr->DMATag, sizeof(FLPS2MaterialData0) / sizeof(QWORD) - 1, vert_tag,
                            0, 0);
         flPS2VIF1CodeAddUnpackr((unsigned int)&material_ptr->unpackr, sizeof(FLPS2MaterialData0) / sizeof(QWORD) - 3, 0);
-        material_ptr->head.UI128 = 0;
+        QWORD_CLEAR(material_ptr->head.UI128);
         material_ptr->giftag.data.UI64[0] = SCE_GIF_SET_TAG(6, 1, 0, 0, SCE_GIF_PACKED, 1);
         material_ptr->giftag.data.UI32[2] = SCE_GIF_PACKED_AD;
         material_ptr->giftag.data.UI32[3] = 0;
@@ -971,7 +971,7 @@ static void flPS2SetMaterialData(unsigned int vert_tag, unsigned int tag, unsign
         flPS2DmaAddCallTag((unsigned int)&material_ptr->DMATag, sizeof(FLPS2MaterialData1) / sizeof(QWORD) - 1, vert_tag,
                            0, 0);
         flPS2VIF1CodeAddUnpackr((unsigned int)&material_ptr->unpackr, sizeof(FLPS2MaterialData1) / sizeof(QWORD) - 3, 0);
-        material_ptr->head.UI128 = 0;
+        QWORD_CLEAR(material_ptr->head.UI128);
         material_ptr->giftag.data.UI64[0] = SCE_GIF_SET_TAG(6, 1, 0, 0, SCE_GIF_PACKED, 1);
         material_ptr->giftag.data.UI32[2] = SCE_GIF_PACKED_AD;
         material_ptr->giftag.data.UI32[3] = 0;
@@ -1006,7 +1006,7 @@ static void flPS2SetMaterialData(unsigned int vert_tag, unsigned int tag, unsign
         flPS2DmaAddCallTag((unsigned int)&material_ptr->DMATag, sizeof(FLPS2MaterialData2) / sizeof(QWORD) - 1, vert_tag,
                            0, 0);
         flPS2VIF1CodeAddUnpackr((unsigned int)&material_ptr->unpackr, sizeof(FLPS2MaterialData2) / sizeof(QWORD) - 3, 0);
-        material_ptr->head.UI128 = 0;
+        QWORD_CLEAR(material_ptr->head.UI128);
         material_ptr->giftag.data.UI64[0] = SCE_GIF_SET_TAG(6, 1, 0, 0, SCE_GIF_PACKED, 1);
         material_ptr->giftag.data.UI32[2] = SCE_GIF_PACKED_AD;
         material_ptr->giftag.data.UI32[3] = 0;
@@ -1081,7 +1081,7 @@ static void flPS2SetMaterialData(unsigned int vert_tag, unsigned int tag, unsign
         flPS2DmaAddCallTag((unsigned int)&material_ptr->DMATag, sizeof(FLPS2MaterialData3) / sizeof(QWORD) - 1, vert_tag,
                            0, 0);
         flPS2VIF1CodeAddUnpackr((unsigned int)&material_ptr->unpackr, sizeof(FLPS2MaterialData3) / sizeof(QWORD) - 3, 0);
-        material_ptr->head.UI128 = 0;
+        QWORD_CLEAR(material_ptr->head.UI128);
         material_ptr->giftag.data.UI64[0] = SCE_GIF_SET_TAG(6, 1, 0, 0, SCE_GIF_PACKED, 1);
         material_ptr->giftag.data.UI32[2] = SCE_GIF_PACKED_AD;
         material_ptr->giftag.data.UI32[3] = 0;
@@ -1098,7 +1098,7 @@ static void flPS2SetMaterialData(unsigned int vert_tag, unsigned int tag, unsign
         flPS2DmaAddCallTag((unsigned int)&material_ptr->DMATag, sizeof(FLPS2MaterialData4) / sizeof(QWORD) - 1, vert_tag,
                            0, 0);
         flPS2VIF1CodeAddUnpackr((unsigned int)&material_ptr->unpackr, sizeof(FLPS2MaterialData4) / sizeof(QWORD) - 3, 0);
-        material_ptr->head.UI128 = 0;
+        QWORD_CLEAR(material_ptr->head.UI128);
         material_ptr->giftag.data.UI64[0] = SCE_GIF_SET_TAG(6, 1, 0, 0, SCE_GIF_PACKED, 1);
         material_ptr->giftag.data.UI32[2] = SCE_GIF_PACKED_AD;
         material_ptr->giftag.data.UI32[3] = 0;
@@ -1114,7 +1114,7 @@ static void flPS2SetMaterialData(unsigned int vert_tag, unsigned int tag, unsign
         material_ptr->miptbp1.UI64[1] = SCE_GS_MIPTBP1_1;
         material_ptr->miptbp2.UI64[0] = 0;
         material_ptr->miptbp2.UI64[1] = SCE_GS_MIPTBP2_1;
-        material_ptr->dummy.UI128 = 0;
+        QWORD_CLEAR(material_ptr->dummy.UI128);
         flPS2VIF1CodeAddMscnt((unsigned int)&material_ptr->mscnt);
         break;
     }
@@ -1126,7 +1126,7 @@ static void flPS2SetMaterialData(unsigned int vert_tag, unsigned int tag, unsign
         flPS2DmaAddCallTag((unsigned int)&material_ptr->DMATag, sizeof(FLPS2MaterialData5) / sizeof(QWORD) - 1, vert_tag,
                            0, 0);
         flPS2VIF1CodeAddUnpackr((unsigned int)&material_ptr->unpackr, sizeof(FLPS2MaterialData5) / sizeof(QWORD) - 3, 0);
-        material_ptr->head.UI128 = 0;
+        QWORD_CLEAR(material_ptr->head.UI128);
         material_ptr->giftag.data.UI64[0] = SCE_GIF_SET_TAG(11, 1, 0, 0, SCE_GIF_PACKED, 1);
         material_ptr->giftag.data.UI32[2] = SCE_GIF_PACKED_AD;
         material_ptr->giftag.data.UI32[3] = 0;
@@ -1471,8 +1471,8 @@ int flExecuteClay(unsigned int ch)
         ((QWORD *)endtag)->UI32[0] = DMA_TAG_IRQ | DMA_TAG_END | 1;
         ((QWORD *)endtag)->UI32[1] = 0;
         ((QWORD *)endtag)->UI64[1] = 0;
-        ((QWORD *)endtag)[1].UI128 = 0;
-        ((QWORD *)calltag)[1].UI128 = 0;
+        QWORD_CLEAR(((QWORD *)endtag)[1].UI128);
+        QWORD_CLEAR(((QWORD *)calltag)[1].UI128);
         flPS2DmaAddQueue2(0, FL_QUEUE_ADRS(calltag), endtag, &flPs2VIF1Control);
     }
 

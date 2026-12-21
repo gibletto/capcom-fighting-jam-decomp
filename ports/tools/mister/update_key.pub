@@ -1,0 +1,3 @@
+# The MiSTer packages' release key: the public half (release_sign.c's "key"; docs/RELEASE.md). cfj_verify is built
+# with it, and cfj_setup.sh --update installs only packages signed with its secret half, which is kept offline.
+e0940dfc3cf47d0d6888c1eab1a14acbbb411ba63f772c2282376675afed56ad

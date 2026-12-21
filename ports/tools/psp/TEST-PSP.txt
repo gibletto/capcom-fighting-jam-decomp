@@ -1,0 +1,51 @@
+Capcom Fighting Jam on a real PSP - the timed test
+==================================================
+
+This measures how fast the game runs on a real PSP. Each test plays by itself and writes a log. Please send us
+the logs.
+
+
+What you need
+-------------
+
+- A PSP-2000, PSP-3000, PSP Go or PSP Street (E1000), set up for homebrew.
+- A Memory Stick with about 350 MB free.
+- Your own copy of the game: the files on the US disc.
+
+
+Setting up
+----------
+
+1. Copy the PSP folder from here to the root of the Memory Stick. It merges with the PSP folder already
+   there, and adds the folders CFJ, CFJ_O2 and CFJ_SYNC under PSP/GAME.
+2. Copy all the files and folders from your US disc (or from an ISO image of it, opened with 7-Zip) into a
+   new folder PSP/GAME/CFJ/us, so that PSP/GAME/CFJ/us/SYSTEM.CNF is there. They come to about 313 MB.
+   All the tests use that one copy.
+3. Put the PSP on its charger, or charge it first.
+
+
+Running the tests
+-----------------
+
+1. In the XMB, go to Game > Memory Stick.
+2. Start "CFJ test". Put the PSP down and don't press anything. The game goes through its menus and character
+   select by itself, then plays a fight. You will hear the sound. Halfway through the fight the PSP speeds up
+   from its normal speed to its fastest; that is part of the test.
+3. It takes about 5 minutes, at most 15. When it is done, it goes back to the XMB on its own.
+4. Then do the same with "CFJ test O2" and "CFJ test SYNC". The first is the same game built another way;
+   the second draws the old way, to compare.
+
+If a message appears instead, it closes by itself after 10 seconds. The log says what happened, so please
+send that too.
+
+
+What to send back
+-----------------
+
+- The logs, one from each test's folder on the Memory Stick:
+    PSP/GAME/CFJ/cfj_us.log
+    PSP/GAME/CFJ_O2/cfj_us.log
+    PSP/GAME/CFJ_SYNC/cfj_us.log
+- Anything that looked wrong on the screen, in a sentence or two.
+
+A test writes nothing to the Memory Stick while it runs. It writes its log once, at the end.

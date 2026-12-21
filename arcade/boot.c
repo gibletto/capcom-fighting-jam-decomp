@@ -14,11 +14,20 @@
 #include "sysdata.h"
 #include "testmenu.h"
 
+#ifdef HOST_PORT
+/* the host's, in their places */
+extern unsigned char host_backup_mem[0x8000], host_jvs_recv[0x300], host_jvs_send[0x300], host_iop_buf[0x80000];
+#define BACKUP_MEM ((void *)host_backup_mem)
+#define JVS_RECV_MEM ((void *)host_jvs_recv)
+#define JVS_SEND_MEM ((void *)host_jvs_send)
+#define IOP_LOAD_BUF ((void *)host_iop_buf)
+#else
 #define BACKUP_MEM ((void *)0x50000000) /* the board's backup memory */
 #define JVS_RECV_MEM ((void *)0x60002000) /* the I/O's replies */
 #define JVS_SEND_MEM ((void *)0x60002300) /* the packets to the I/O */
-#define JVS_PACKET_SIZE 0x300
 #define IOP_LOAD_BUF ((void *)0x500000) /* where an IOP module is read before it goes to the IOP */
+#endif
+#define JVS_PACKET_SIZE 0x300
 
 /* a transfer's end, as mem_end_func reports it */
 typedef struct {

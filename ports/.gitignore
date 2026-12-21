@@ -1,0 +1,13 @@
+# the port's builds, installs, packages and runs (the decomp's own build/ is ignored at the root)
+build/
+build-*/
+/install/
+/run/
+/dist/
+*.log
+__pycache__/
+# saves and shots
+cfj.cfg
+cfj_backup.bin
+cfj_card*.ps2
+*.bmp

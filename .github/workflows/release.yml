@@ -1,0 +1,214 @@
+name: Release
+
+# A version tag (plain, as 0.1 or 0.0.2; not a -nightly or other pre-release one) builds the Windows zip, the Linux
+# AppImage's tarball and the MiSTer package, makes the tag's release with notes from .github/notes.sh (what's new from
+# the tag's message) when there isn't one, and attaches them. A release published by hand does the same; by hand with
+# a tag it attaches them again, with none it only builds; nightly.yml calls it with a version to build only. The
+# MiSTer package's signature, which cfj_update needs, is added afterwards by the maintainer, on their own machine and
+# only when their build of the tag is the same, byte for byte (ports/docs/RELEASE.md). The 3DS and PSP builds aren't
+# released yet: build.yml builds them, this doesn't.
+# Every package is checked first (.github/pkg_check.sh): no build machine's folder and no game data in it. Every file
+# in the packages has the commit's time (SOURCE_DATE_EPOCH). No secrets: nothing is signed here.
+on:
+  push:
+    tags: ["[0-9]*.[0-9]*", "!*-*"]    # 0.1, 0.0.2: no pre-release (0.1-rc1)
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the packages to (empty to only build)
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: The packages' version
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag || inputs.version || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tree:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+
+      - name: Check
+        run: python3 -I .github/tree_check.py
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: msys2 {0}
+        working-directory: ports
+    steps:
+      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        with:
+          msystem: MINGW32
+          update: false
+          install: >-
+            mingw-w64-i686-gcc
+            mingw-w64-i686-cmake
+            mingw-w64-i686-ninja
+            mingw-w64-i686-python
+            mingw-w64-i686-sdl3
+            zip
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+
+      - name: The commit's time and the version
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag || inputs.version || github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          t=${TAG#v}
+          echo "VERSION=${t:-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
+
+      # MSYS2's packages aren't pinned: their versions, so that a program unlike another build's can be explained
+      - name: The toolchain's versions
+        run: pacman -Q | grep -E '^mingw-w64-i686-(gcc|gcc-libs|binutils|crt|headers|winpthreads|libwinpthread|cmake|ninja|sdl3)(-git)? ' || pacman -Q
+
+      - name: Build
+        run: |
+          cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCFJ_VERSION="$VERSION"
+          sh tools/ninja_check.sh build
+
+      - name: Package
+        run: sh tools/windows/package.sh "$VERSION" build ../dist
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cfj-windows
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # 32-bit x86, as the Windows build, in Debian bullseye's i386 toolchain (glibc 2.31)
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+
+      - name: Build and package
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag || inputs.version || github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          version="${TAG#v}"
+          version="${version:-${GITHUB_SHA::7}}"
+          sh ports/tools/linux/build.sh "$version" dist
+          ! grep -E 'FAILED|warning:' ports/build-linux32/ninja.log
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cfj-linux
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # 32-bit ARM for the MiSTer: tools/mister/build.sh, in Debian bullseye's armhf toolchain, against the Pinedra SDK
+  # that tools/mister/pinedra-sdk.sha256 pins and from the profile in port/mister/pgo. Not signed here
+  mister:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+
+      - name: Build and package
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag || inputs.version || github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          version="${TAG#v}"
+          version="${version:-${GITHUB_SHA::7}}"
+          sh ports/tools/mister/build.sh "$version" dist
+          ! grep -E 'FAILED|warning:' ports/build-mister-release/ninja.log
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cfj-mister
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # every package, before anything takes them: no build machine's folder, no game data
+  check:
+    needs: [windows, linux, mister]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: cfj-*
+          merge-multiple: true
+          path: assets
+
+      - name: The packages name no build machine's folder and hold no game data
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends squashfs-tools > /dev/null
+          # this repo's checkouts on the runners and in their containers, and the Linux build's own
+          r=${GITHUB_REPOSITORY#*/}
+          sh .github/pkg_check.sh assets "/home/runner/work/$r/" "/__w/$r/" 'D:\a\'"$r"'\' "D:/a/$r/" /port/port/ /decomp/src/
+
+  publish:
+    needs: [tree, check]
+    if: (github.event_name == 'release' || github.event_name == 'push' || inputs.tag != '') && !inputs.version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+          fetch-tags: true
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: cfj-*
+          merge-multiple: true
+          path: assets
+
+      # Signing goes here if the programs ever install updates themselves: a .sig beside each Windows and Linux
+      # package, made with a key held as a repository secret. The update check only reads the latest release's
+      # version and opens its page, so nothing is signed now.
+
+      - name: Make the release and attach the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            ASSETS=assets sh .github/notes.sh release "${TAG#v}" "$TAG" > notes.md
+            cat notes.md
+            gh release create "$TAG" --verify-tag --title "${TAG#v}" --notes-file notes.md
+          fi
+          gh release upload "$TAG" assets/* --clobber

@@ -38,7 +38,14 @@ Most files are shared by all four programs. Where a PS2 version is different, th
 all three discs, `TARGET_OVERSEAS` for the US and European discs, and `TARGET_US`, `TARGET_JP` or `TARGET_EU` for one
 disc only.
 
-This is release 0.1. All four programs build exactly.
+All four programs build exactly from this source.
+
+## Playing it
+
+`ports/` builds the four versions as native programs for Windows, Linux and the MiSTer, with menus, settings and
+netplay. Ready-built ones are on the [releases page](https://github.com/gibletto/capcom-fighting-jam-decomp/releases);
+`ports/docs/PLAYING.md` says what each version needs and how to play, and `ports/README.md` how to build them. They
+need your own copy of the game too.
 
 ## What you need
 
@@ -180,6 +187,7 @@ against its SHA-1. To use the card even when a disc is in `rom/`, name the zip:
     tools/         the build, the compiler download, the card reader and writer (card.py, ps2mc.py) and the
                    disc reader and writer (ps2disc.py)
     rom/           your fghtjam.zip and discs go here
+    ports/         the native ports (ports/README.md)
 
 ## Names
 

@@ -1,0 +1,6 @@
+# binary files, stored as they are
+*.png binary
+*.wav binary
+*.AT3 binary
+# the MiSTer profile's counts (port/mister/pgo)
+*.gcda binary

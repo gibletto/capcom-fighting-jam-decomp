@@ -122,6 +122,11 @@ typedef struct {
      (qw).F32[3] = flPS2FadeColor[3])
 
 /* the texture matrix's rows 0, 1 and 3 */
+#ifdef HOST_PORT /* a host's: the rows copied in C */
+#define SET_TEX_MATRIX(tex_matrix)                                                                                  \
+    (flMemcpy((tex_matrix)[0], flMATRIX[FLMAT_TEXTURE].a[0], 16), flMemcpy((tex_matrix)[1], flMATRIX[FLMAT_TEXTURE].a[1], 16), \
+     flMemcpy((tex_matrix)[2], flMATRIX[FLMAT_TEXTURE].a[3], 16))
+#else
 #define SET_TEX_MATRIX(tex_matrix)                                                                                  \
     __asm__ __volatile__(".set noreorder\n"                                                                         \
                          "lqc2 vf4, 0x0(%0)\n"                                                                      \
@@ -133,6 +138,7 @@ typedef struct {
                          ".set reorder\n"                                                                           \
                          :                                                                                          \
                          : "r"(&flMATRIX[FLMAT_TEXTURE]), "r"(tex_matrix))
+#endif
 
 /* a shader: its microcode and where its program ends, the routine building its first packet, the data it takes
    and gives, the VU1 memory it uses and its colour range */
@@ -417,6 +423,9 @@ void flPS2SetShaderParam(FLPS2Clay *lpflPS2Clay)
 /* lpdst = lpsrc1 x lpsrc2 */
 static void flPS2matMul(MTX *lpdst, MTX *lpsrc1, MTX *lpsrc2)
 {
+#ifdef HOST_PORT /* a host's: the library's own */
+    flmatMul(lpdst, lpsrc1, lpsrc2);
+#else
     __asm__ __volatile__(".set noreorder\n"
                          "lqc2 vf4, 0x0(%2)\n"
                          "lqc2 vf5, 0x10(%2)\n"
@@ -430,11 +439,16 @@ static void flPS2matMul(MTX *lpdst, MTX *lpsrc1, MTX *lpsrc2)
                          ".set reorder\n"
                          :
                          : "r"(lpdst), "r"(lpsrc1), "r"(lpsrc2));
+#endif
 }
 
 /* lpdst2 = lpsrc1 x lpsrc2, and lpdst1 = lpdst2 x lpsrc3 */
 static void flPS2matMul2(MTX *lpdst1, MTX *lpdst2, MTX *lpsrc1, MTX *lpsrc2, MTX *lpsrc3)
 {
+#ifdef HOST_PORT /* a host's: the library's own */
+    flmatMul(lpdst2, lpsrc1, lpsrc2);
+    flmatMul(lpdst1, lpdst2, lpsrc3);
+#else
     __asm__ __volatile__(".set noreorder\n"
                          "lqc2 vf4, 0x0(%3)\n"
                          "lqc2 vf5, 0x10(%3)\n"
@@ -472,6 +486,7 @@ static void flPS2matMul2(MTX *lpdst1, MTX *lpdst2, MTX *lpsrc1, MTX *lpsrc2, MTX
                          ".set reorder\n"
                          :
                          : "r"(lpdst1), "r"(lpdst2), "r"(lpsrc1), "r"(lpsrc2), "r"(lpsrc3));
+#endif
 }
 
 static unsigned int flPS2AddMatrix_0005(FLPS2Clay *lpflPS2Clay, unsigned int vu1_start_adrs, unsigned int material_adrs)

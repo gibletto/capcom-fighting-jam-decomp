@@ -161,6 +161,9 @@ static void mkModel(MDLW *w, unsigned short h_type)
     w->model_ptr = mw;
     heap_use(clay_heap, i, w->model_num, SUU_CLAY);
     material = (FLMaterial *)w->material_ptr;
+#ifdef HOST_PORT
+    plAMOKeep(1);
+#endif
     for (i = 0; i < w->model_num; i++, mw++) {
         if (plAMOGetModelAttribute(&attr, llp, i) >= 0) {
             Attribute_from_amo(&attr, &mw->clay_attr);
@@ -220,6 +223,9 @@ static void mkModel(MDLW *w, unsigned short h_type)
         }
         flReleaseFrame(&tmp_frame);
     }
+#ifdef HOST_PORT
+    plAMOKeep(0);
+#endif
     flSetRenderState(FLRENDER_FOGENABLE, 0);
     flSetRenderState(FLRENDER_FADECOLORENABLE, 0);
     flSetRenderState(FLRENDER_SCISSOR, 0);
@@ -246,11 +252,17 @@ static int mkMaterial(MDLW *m, void *m_adr)
     m->material_ptr = (unsigned int)material_heap_area + start * MATERIAL_SIZE;
     heap_use(material_heap, start, num, SUU_MATERIAL);
     mat = (FLMaterial *)m->material_ptr;
+#ifdef HOST_PORT
+    plAMOKeep(1);
+#endif
     for (i = 0; i < m->material_num; i++) {
         plAMOSetMaterialData(m_adr, i, mat);
         mat->tex = mem_tex[m->tex_top_idx + mat->tex];
         mat++;
     }
+#ifdef HOST_PORT
+    plAMOKeep(0);
+#endif
     return 0;
 }
 
@@ -497,8 +509,20 @@ void all_model_free(void)
         model_work_free(i);
     }
     /* i is MDLW_MAX here, so this tests the byte after mdlw_heap */
+#ifdef HOST_PORT
+    /* the arcade and the PS2 link sel_move_spd there: a host tests and clears its low byte the same way */
+    {
+        extern int sel_move_spd;
+
+        if (((unsigned char *)&sel_move_spd)[0]) {
+            ((unsigned char *)&sel_move_spd)[0] = 0;
+            set_m_suu[SUU_MDLW]--;
+        }
+    }
+#else
     if (mdlw_heap[i]) {
         mdlw_heap[i] = 0;
         set_m_suu[SUU_MDLW]--;
     }
+#endif
 }

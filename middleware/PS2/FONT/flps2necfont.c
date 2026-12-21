@@ -289,7 +289,7 @@ void flfntPrintf(char *str, ...)
 {
     NF_DATA *nfd;
     int no;
-    char *va_ptr;
+    va_list va_ptr;
 
     no = 5.0f * (np->pos_z / 1000.0f);
     if (no < 0) {
@@ -518,7 +518,7 @@ static void flfntDrawTerm(void)
         tep->dmatag0.UI32[1] = 0;
         tep->dmatag0.UI32[2] = 0;
         tep->dmatag0.UI32[3] = 0;
-        tep->vifcode.UI128 = 0;
+        QWORD_CLEAR(tep->vifcode.UI128);
         np->padrs_cur += sizeof(NF_TERM_TAG);
         flPS2GetSystemTmpBuff(np->padrs_cur - np->padrs_top, 16);
         flPS2DmaAddQueue2(0, (unsigned int)np->padrs_top & 0x0FFFFFFF, (unsigned int)tep, &flPs2VIF1Control);

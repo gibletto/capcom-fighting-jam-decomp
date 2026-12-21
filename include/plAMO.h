@@ -27,6 +27,11 @@ typedef struct {
 } AMO_ATTRIBUTE;
 
 int plAMOCreateClayFromImage(FLClay *lpClay, void *lpAmo, int index);
+#ifdef HOST_PORT
+/* a host's: on, the AMO files the calls read stay as they are until it's off, so walks through their directories
+   resume where the last ended (src/model.c's loops over models and materials) */
+void plAMOKeep(int on);
+#endif
 int plAMOGetMaterialList(void *lpAmo, int index, unsigned int *material_list_buff);
 int plAMOGetMaterialListNum(void *lpAmo, int index);
 int plAMOGetMaterialNum(void *lpAmo);

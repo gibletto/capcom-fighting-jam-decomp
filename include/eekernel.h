@@ -19,7 +19,11 @@
 #define DMAC_TO_SPR 9
 
 /* the end of an interrupt handler: interrupts back on once its writes are done */
+#ifdef HOST_PORT
+#define ExitHandler() ((void)0) /* a host's vsync is no interrupt */
+#else
 #define ExitHandler() __asm__ __volatile__("sync.l\n" "ei\n")
+#endif
 
 #define STATUS_EIE 0x10000 /* the COP0 Status register's interrupt enable */
 

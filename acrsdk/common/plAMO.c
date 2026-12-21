@@ -283,6 +283,73 @@ int plAMOGetMaterialList(void *lpAmo, int index, unsigned int *material_list_buf
     return 1;
 }
 
+#ifdef HOST_PORT
+/* A host's: a directory's first chunk of a kind, as GetSubDataAMO finds it, kept while a model is converted (the
+   converters look up the same few for each vertex and primitive), and forgotten after: in its kind's place, over
+   another directory's */
+#define AMO_KEPT 16
+#define AMO_KEPT_AT(desc) (((desc) >> 16 ^ (desc)) % AMO_KEPT)
+static struct {
+    void *dir;
+    unsigned int desc;
+    unsigned char *at;
+} amo_kept[AMO_KEPT];
+static int amo_keeping;
+
+/* A host's: walks to a directory's index'th chunk resumed from where the last ended (mkModel and mkMaterial ask
+   for each model and material in turn), while the game says its files stay as they are (plAMOKeep) */
+#define AMO_WALKS 4
+static struct {
+    void *dir;
+    int index;
+    unsigned char *at;
+} amo_walks[AMO_WALKS];
+static int amo_walks_on, amo_walk_next;
+
+void plAMOKeep(int on)
+{
+    int k;
+
+    amo_walks_on = on;
+    for (k = 0; k < AMO_WALKS; k++) {
+        amo_walks[k].dir = 0;
+    }
+}
+
+/* lpDir's index'th chunk */
+static unsigned char *GetEntryAMO(unsigned char *lpDir, int index)
+{
+    unsigned char *lpPtr;
+    int i;
+    int k;
+
+    lpPtr = lpDir + sizeof(AMO_CHUNK);
+    i = 0;
+    for (k = 0; amo_walks_on && k < AMO_WALKS; k++) {
+        if (amo_walks[k].dir == lpDir) {
+            if (amo_walks[k].index <= index) {
+                lpPtr = amo_walks[k].at;
+                i = amo_walks[k].index;
+            }
+            break;
+        }
+    }
+    for (; i < index; i++) {
+        lpPtr += ((AMO_CHUNK *)lpPtr)->size;
+    }
+    if (amo_walks_on) {
+        if (k == AMO_WALKS) {
+            k = amo_walk_next;
+            amo_walk_next = (amo_walk_next + 1) % AMO_WALKS;
+        }
+        amo_walks[k].dir = lpDir;
+        amo_walks[k].index = index;
+        amo_walks[k].at = lpPtr;
+    }
+    return lpPtr;
+}
+#endif
+
 /* lpDir's index'th chunk of desc, or with AMO_ANY its index'th chunk: 0 when there's none */
 static unsigned char *GetSubDataAMO(void *lpDir, unsigned int desc, int index)
 {
@@ -290,6 +357,21 @@ static unsigned char *GetSubDataAMO(void *lpDir, unsigned int desc, int index)
     int i;
     int nbData;
 
+#ifdef HOST_PORT
+    if (amo_keeping && index == 0 && desc != AMO_ANY) {
+        i = AMO_KEPT_AT(desc);
+        if (amo_kept[i].dir == lpDir && amo_kept[i].desc == desc) {
+            return amo_kept[i].at;
+        }
+        amo_keeping = 0;
+        lpPtr = GetSubDataAMO(lpDir, desc, 0);
+        amo_keeping = 1;
+        amo_kept[i].dir = lpDir;
+        amo_kept[i].desc = desc;
+        amo_kept[i].at = lpPtr;
+        return lpPtr;
+    }
+#endif
     lpPtr = lpDir;
     if (desc != AMO_ANY) {
         nbData = ((AMO_CHUNK *)lpPtr)->num;
@@ -304,11 +386,15 @@ static unsigned char *GetSubDataAMO(void *lpDir, unsigned int desc, int index)
             lpPtr += ((AMO_CHUNK *)lpPtr)->size;
         }
     } else if (index < ((AMO_CHUNK *)lpPtr)->num) {
+#ifdef HOST_PORT
+        return GetEntryAMO(lpPtr, index);
+#else
         lpPtr += sizeof(AMO_CHUNK);
         for (i = 0; i < index; i++) {
             lpPtr += ((AMO_CHUNK *)lpPtr)->size;
         }
         return lpPtr;
+#endif
     }
     return 0;
 }
@@ -346,6 +432,50 @@ static int GetMaterialIndexAMOModelMesh(unsigned char *lpMeshHead, int nbindex, 
 #define AMO_PRIM_CULL 0x80000000
 #define AMO_PRIM_VTX_NUM(p) (*(unsigned int *)(p) & ~AMO_PRIM_CULL)
 
+#ifdef HOST_PORT
+/* A host's: the converters ask for each primitive in turn, and walking to each from its mesh's first is quadratic (the
+   frame that converts a round's models took 138 ms on the MiSTer). The walk resumes from the last primitive asked for
+   when it's of the same mesh and not past it; plAMOCreateClayFromImage forgets it before each model. */
+static struct {
+    unsigned char *first;
+    int nbprim;
+    unsigned char *prim;
+} prim_walk;
+
+/* primitive nbprim of the mesh whose first is lpFirst */
+static unsigned char *GetPrimAMO(unsigned char *lpFirst, int nbprim)
+{
+    unsigned char *lpPrim;
+    int i;
+
+    lpPrim = lpFirst;
+    i = 0;
+    if (prim_walk.first == lpFirst && prim_walk.nbprim <= nbprim) {
+        lpPrim = prim_walk.prim;
+        i = prim_walk.nbprim;
+    }
+    for (; i < nbprim; i++) {
+        lpPrim += sizeof(int) + AMO_PRIM_VTX_NUM(lpPrim) * sizeof(int);
+    }
+    prim_walk.first = lpFirst;
+    prim_walk.nbprim = nbprim;
+    prim_walk.prim = lpPrim;
+    return lpPrim;
+}
+
+/* what was kept for a model's conversion, its data maybe gone since */
+static void ForgetAMO(void)
+{
+    int i;
+
+    for (i = 0; i < AMO_KEPT; i++) {
+        amo_kept[i].dir = 0;
+    }
+    amo_keeping = 0;
+    prim_walk.first = 0;
+}
+#endif
+
 /* the vertices of mesh nbindex's primitive nbprim */
 static int GetPrimVertexNumAMOModelMesh(unsigned char *lpMeshHead, int nbindex, int nbprim)
 {
@@ -366,10 +496,14 @@ static int GetPrimVertexNumAMOModelMesh(unsigned char *lpMeshHead, int nbindex, 
         lpFilePtr += ((AMO_CHUNK *)lpFilePtr)->size;
     }
     lpAttrHead = lpFilePtr + sizeof(AMO_CHUNK);
+#ifdef HOST_PORT
+    vtx_num = AMO_PRIM_VTX_NUM(GetPrimAMO(lpAttrHead, nbprim));
+#else
     for (i = 0; i <= nbprim; i++) {
         vtx_num = AMO_PRIM_VTX_NUM(lpAttrHead);
         lpAttrHead += sizeof(int) + vtx_num * sizeof(int);
     }
+#endif
     return vtx_num;
 }
 
@@ -393,10 +527,14 @@ static int GetPrimCullTypeAMOModelMesh(unsigned char *lpMeshHead, int nbindex, i
         lpFilePtr += ((AMO_CHUNK *)lpFilePtr)->size;
     }
     lpAttrHead = lpFilePtr + sizeof(AMO_CHUNK);
+#ifdef HOST_PORT
+    cul_status = *(unsigned int *)GetPrimAMO(lpAttrHead, nbprim) & AMO_PRIM_CULL;
+#else
     for (i = 0; i <= nbprim; i++) {
         cul_status = *(unsigned int *)lpAttrHead & AMO_PRIM_CULL;
         lpAttrHead += sizeof(int) + AMO_PRIM_VTX_NUM(lpAttrHead) * sizeof(int);
     }
+#endif
     return cul_status != 0;
 }
 
@@ -406,7 +544,9 @@ static int GetPrimVertexIndexAMOModelMesh(unsigned char *lpMeshHead, int nbindex
     unsigned char *lpAttrHead;
     unsigned char *lpFilePtr;
     int i;
+#ifndef HOST_PORT
     int vtx_num;
+#endif
 
     if (GetSubDataNumAMO(lpMeshHead, AMO_MESH_ATTR) < nbindex) {
         return -1;
@@ -420,10 +560,14 @@ static int GetPrimVertexIndexAMOModelMesh(unsigned char *lpMeshHead, int nbindex
         lpFilePtr += ((AMO_CHUNK *)lpFilePtr)->size;
     }
     lpAttrHead = lpFilePtr + sizeof(AMO_CHUNK);
+#ifdef HOST_PORT
+    lpAttrHead = GetPrimAMO(lpAttrHead, nbprim);
+#else
     for (i = 0; i < nbprim; i++) {
         vtx_num = AMO_PRIM_VTX_NUM(lpAttrHead);
         lpAttrHead += sizeof(int) + vtx_num * sizeof(int);
     }
+#endif
     if (nbvtx >= (int)AMO_PRIM_VTX_NUM(lpAttrHead)) {
         return -1;
     }
@@ -466,6 +610,9 @@ int plAMOCreateClayFromImage(FLClay *lpClay, void *lpAmo, int index)
     unsigned char *lpModelDataHead;
     unsigned char *lpModelHead;
 
+#ifdef HOST_PORT
+    ForgetAMO();
+#endif
     lpModelDataHead = GetSubDataAMO(lpAmo, AMO_MODEL_DIR, 0);
     if (lpModelDataHead == 0) {
         return 0;
@@ -484,8 +631,20 @@ int plAMOCreateClayFromImage(FLClay *lpClay, void *lpAmo, int index)
         return 0;
     case AMO_MODEL:
         lpClay->total_material = plAMOGetMaterialListNum(lpAmo, index);
+#ifdef HOST_PORT
+        {
+            int ret;
+
+            amo_keeping = 1;
+            ret = CheckSubDataAMO(lpModelHead, AMO_WEIGHT) ? ConvertModelMeshAMO_NormalModel(lpClay, lpModelHead)
+                                                           : ConvertModelMeshAMO_WeightModel(lpClay, lpModelHead);
+            ForgetAMO();
+            return ret;
+        }
+#else
         return CheckSubDataAMO(lpModelHead, AMO_WEIGHT) ? ConvertModelMeshAMO_NormalModel(lpClay, lpModelHead)
                                                         : ConvertModelMeshAMO_WeightModel(lpClay, lpModelHead);
+#endif
     }
     return 0;
 }

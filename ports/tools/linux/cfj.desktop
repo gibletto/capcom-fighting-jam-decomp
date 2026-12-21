@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Capcom Fighting Jam
+Comment=The arcade game and the PS2 versions
+Exec=cfj
+Icon=cfj
+Categories=Game;
+Terminal=false

@@ -59,7 +59,7 @@ unsigned int flPS2DmaAddCntTag(unsigned int tag, int qwc, int irq)
 {
     QWORD *wk_ptr = (QWORD *)tag;
 
-    wk_ptr->UI128 = 0;
+    QWORD_CLEAR(wk_ptr->UI128);
     wk_ptr->UI32[0] = qwc + DMA_TAG_CNT;
     if (irq == 1) {
         wk_ptr->UI32[0] |= DMA_TAG_IRQ;
@@ -81,7 +81,7 @@ unsigned int flPS2DmaAddNextTag(unsigned int tag, int qwc, unsigned int data_adr
     if ((data_adrs & FL_SPR_ADRS) == FL_SPR_ADRS) {
         spr_flag = DMA_TAG_SPR;
     }
-    wk_ptr->UI128 = 0;
+    QWORD_CLEAR(wk_ptr->UI128);
     wk_ptr->UI32[0] = qwc + DMA_TAG_NEXT;
     wk_ptr->UI32[1] = addr | spr_flag;
     if (irq == 1) {
@@ -102,7 +102,7 @@ static inline unsigned int flPS2DmaAddRefeTag(unsigned int tag, int qwc, unsigne
     if ((data_adrs & FL_SPR_ADRS) == FL_SPR_ADRS) {
         spr_flag = DMA_TAG_SPR;
     }
-    wk_ptr->UI128 = 0;
+    QWORD_CLEAR(wk_ptr->UI128);
     wk_ptr->UI32[0] = qwc + DMA_TAG_REFE;
     wk_ptr->UI32[1] = addr | spr_flag;
     if (irq == 1) {
@@ -123,7 +123,7 @@ static inline unsigned int flPS2DmaAddRefTag(unsigned int tag, int qwc, unsigned
     if ((data_adrs & FL_SPR_ADRS) == FL_SPR_ADRS) {
         spr_flag = DMA_TAG_SPR;
     }
-    wk_ptr->UI128 = 0;
+    QWORD_CLEAR(wk_ptr->UI128);
     wk_ptr->UI32[0] = qwc + DMA_TAG_REF;
     wk_ptr->UI32[1] = addr | spr_flag;
     if (irq == 1) {
@@ -145,7 +145,7 @@ unsigned int flPS2DmaAddCallTag(unsigned int tag, int qwc, unsigned int next_tag
     if ((next_tag & FL_SPR_ADRS) == FL_SPR_ADRS) {
         spr_flag = DMA_TAG_SPR;
     }
-    wk_ptr->UI128 = 0;
+    QWORD_CLEAR(wk_ptr->UI128);
     wk_ptr->UI32[0] = qwc + DMA_TAG_CALL;
     wk_ptr->UI32[1] = addr | spr_flag;
     if (irq == 1) {
@@ -159,7 +159,7 @@ unsigned int flPS2DmaAddRetTag(unsigned int tag, int qwc, int irq)
 {
     QWORD *wk_ptr = (QWORD *)tag;
 
-    wk_ptr->UI128 = 0;
+    QWORD_CLEAR(wk_ptr->UI128);
     wk_ptr->UI32[0] = qwc + DMA_TAG_RET;
     if (irq == 1) {
         wk_ptr->UI32[0] |= DMA_TAG_IRQ;
@@ -174,7 +174,7 @@ unsigned int flPS2DmaAddEndTag(unsigned int tag, int qwc, int irq)
 {
     QWORD *wk_ptr = (QWORD *)tag;
 
-    wk_ptr->UI128 = 0;
+    QWORD_CLEAR(wk_ptr->UI128);
     wk_ptr->UI32[0] = qwc + DMA_TAG_END;
     if (irq == 1) {
         wk_ptr->UI32[0] |= DMA_TAG_IRQ;

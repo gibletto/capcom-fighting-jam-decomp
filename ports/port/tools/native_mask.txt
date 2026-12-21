@@ -1,0 +1,23 @@
+# native_mask.txt  The symbols tools/native_gate.sh leaves out of the exact and native renderers' state compare
+# (state_diff.py --mask): what only the renderer reads, never the game (NATIVE.md, section 3), a name a line.
+# The packets' bookkeeping, which the native renderer's modules leave as their own packets have it (NATIVE.md
+# section 3): the temporary buffer's place and its two buffers, and the VIF1 DMA queues' counts, places and buffers.
+flPs2State+0x410:4
+block flPs2State+0x414
+block flPs2State+0x418
+flPs2VIF1Control+0x14:0x28
+block flPs2VIF1Control+0x0C
+block flPs2VIF1Control+0x10
+# the font's place in its packet room (np->padrs_top, padrs_cur), which follows the temporary buffer's
+via np+0x0 0x3F94:8
+# the scratchpad's first quadwords, where flps2ps.c built its packets before copying them out (the native queue's
+# ps builds none; seqs2's melt uses the same room for a cell at a time)
+region scratchpad+0x0:0x60
+# flClear's packet's tag, which flPS2psAddQueue marks on the exact path; the native path sets its registers alone
+flClear_prim.0+0x0:0x10
+# the GIF channel's CHCR, which flPS2SwapDBuff's sceDmaSend leaves on the exact path; the native path sends nothing
+region EE registers+0xA000:4
+# a clay material's DMA tag's VIF codes (0, NOPs, on the exact path): MARKs naming its texture and palette for the
+# native renderer (flps2d3d.c's flPS2NativeMaterialBind)
+word 0x07C10000/0xFFFF0000
+word 0x07C20000/0xFFFF0000

@@ -1,0 +1,13 @@
+# native_frames_mask.txt  The frame-list differences tools/native_gate.sh accepts between the exact and native
+# renderers (frame_list.py --mask), each for a reason found and stated here.
+#
+# The movie's sprite (flSFD.c's frame, 320 by 448 in a 512 by 512 texture): its draws filter, so the list hashes a
+# texel past the frame each way, column 320 and row 448, which no pixel samples. There the exact path has what GS
+# memory holds past the frame, the native path's host copy nothing.
+content 6501FFC331AF1CFE
+# The movie's frame loads on the exact path: the original flSFD.c's packet (SfdMakeLoadImage) ends with a REF tag,
+# not an END, so its DMA chain runs on past it into the packets the game built after it in the temporary buffer, and
+# draws them an extra time, into the current target (as on the PS2). The native copy sends the frame to the host's
+# copy (native_tex_sent): no chain, no run-on. Each extra draw is the same as one its own packet draws (the
+# movie's sprite drawn twice in a row joins one draw).
+again 8

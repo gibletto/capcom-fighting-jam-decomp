@@ -189,7 +189,7 @@ int flInitialize(void)
     flPs2State.FrameCountNext = 0;
     flPs2State.Irq_count = 0;
     flPS2ClearVram();
-#ifdef TARGET_EU
+#if defined(TARGET_EU) && !defined(HOST_PORT) /* a host's display runs at 60 Hz: NTSC from the start */
     flPS2InitRenderBuff(4, 2, 1, 1, 0); /* PAL */
 #else
     flPS2InitRenderBuff(4, 2, 1, 0, 0);

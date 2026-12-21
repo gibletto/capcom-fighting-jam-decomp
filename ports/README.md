@@ -39,9 +39,11 @@ copies (`port/native`, `docs/NATIVE.md`).
 
 Every build is 32-bit, as the game assumes, and needs the decomp's tree around this folder (or `CFJ_DECOMP`).
 
-- **Windows:** MSYS2's mingw32 (i686) GCC, CMake, Ninja, Python 3 and SDL3:
+- **Windows:** MSYS2's mingw32 (i686) GCC, CMake, Ninja and Python 3, and SDL3: SDL's own
+  `SDL3-devel-VERSION-mingw.tar.gz` (its [releases](https://github.com/libsdl-org/SDL/releases); CI uses 3.4.2),
+  unpacked to SDL3_FOLDER:
 
-      cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc
+      cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCMAKE_PREFIX_PATH=SDL3_FOLDER/i686-w64-mingw32
       ninja -C build
 
   This builds the launcher `cfj`, a program for each version (`cfj_arcade`, `cfj_us`, `cfj_jp`, `cfj_eu`), and a

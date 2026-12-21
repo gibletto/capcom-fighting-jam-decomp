@@ -56,10 +56,11 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$(host "$port"):/port" -v "$(host "$dec")
     "cmake -S . -B $build -G Ninja -DCMAKE_TOOLCHAIN_FILE=port/cmake/mister.cmake -DCMAKE_BUILD_TYPE= \
         -DCFJ_DECOMP=/decomp -DCFJ_GPU_SDK=/sdk -DCFJ_PGO=use -DCFJ_PGO_DIR= > /dev/null &&
      NINJA_CHECK_QUIET=1 sh tools/ninja_check.sh $build"
-MISTER_BUILD="$port/$build/hps" sh "$port/tools/mister/build-hps.sh" > /dev/null
+# (MiSTer_CFJ beside it, in a folder this script makes: on a Linux host the container's folders are root's)
+MISTER_BUILD="$port/$build-hps" sh "$port/tools/mister/build-hps.sh" > /dev/null
 # packed in the image too, on its own file system: the files' modes and tar's and gzip's bytes are then the same on
 # every host (a Windows folder keeps no programs' x bits)
 mkdir -p "$out"
-MSYS_NO_PATHCONV=1 docker run --rm -e SOURCE_DATE_EPOCH -e WRAPPER=/port/$build/hps/MiSTer_CFJ \
+MSYS_NO_PATHCONV=1 docker run --rm -e SOURCE_DATE_EPOCH -e WRAPPER=/port/$build-hps/MiSTer_CFJ \
     -v "$(host "$port"):/port:ro" -v "$(host "$out"):/out" -w /port cfj-bullseye-armhf \
     sh tools/mister/package.sh "$v" $build /out

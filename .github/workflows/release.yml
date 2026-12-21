@@ -50,6 +50,10 @@ jobs:
   windows:
     runs-on: windows-2025
     timeout-minutes: 40
+    env:
+      # SDL's own build for MinGW (MSYS2 has no i686 SDL3), pinned by its sha256
+      SDL3_VERSION: 3.4.2
+      SDL3_SHA256: 7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2
     defaults:
       run:
         shell: msys2 {0}
@@ -64,7 +68,6 @@ jobs:
             mingw-w64-i686-cmake
             mingw-w64-i686-ninja
             mingw-w64-i686-python
-            mingw-w64-i686-sdl3
             zip
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,13 +83,25 @@ jobs:
           t=${TAG#v}
           echo "VERSION=${t:-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
 
+      - name: Get SDL3
+        working-directory: .
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 -o sdl3.tar.gz \
+            "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-devel-$SDL3_VERSION-mingw.tar.gz"
+          echo "$SDL3_SHA256  sdl3.tar.gz" | sha256sum -c
+          dir="$(cygpath -u "$RUNNER_TEMP")/sdl3"
+          mkdir -p "$dir"
+          tar -xzf sdl3.tar.gz -C "$dir" --strip-components=1
+          rm sdl3.tar.gz
+
       # MSYS2's packages aren't pinned: their versions, so that a program unlike another build's can be explained
       - name: The toolchain's versions
-        run: pacman -Q | grep -E '^mingw-w64-i686-(gcc|gcc-libs|binutils|crt|headers|winpthreads|libwinpthread|cmake|ninja|sdl3)(-git)? ' || pacman -Q
+        run: pacman -Q | grep -E '^mingw-w64-i686-(gcc|gcc-libs|binutils|crt|headers|winpthreads|libwinpthread|cmake|ninja)(-git)? ' || pacman -Q
 
       - name: Build
         run: |
-          cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCFJ_VERSION="$VERSION"
+          cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCMAKE_PREFIX_PATH="$(cygpath -m "$RUNNER_TEMP")/sdl3/i686-w64-mingw32" \
+            -DCFJ_VERSION="$VERSION"
           sh tools/ninja_check.sh build
 
       - name: Package

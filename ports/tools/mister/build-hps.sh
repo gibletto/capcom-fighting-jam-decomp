@@ -1,10 +1,11 @@
 #!/bin/sh
 # usage: tools/mister/build-hps.sh   (Git Bash with Docker Desktop, or Linux)
 # Builds MiSTer_CFJ: Main_MiSTer at a pinned commit, patched, plus the wrapper loop (agpl/wrapper), cross-compiled
-# with upstream's compiler in a pinned image (tools/mister/hps), into build-mister/hps or $MISTER_BUILD.
+# with upstream's compiler in a pinned image (tools/mister/hps), into build-mister-hps or $MISTER_BUILD: a folder of
+# its own, not one the game's container made (on a Linux host those are root's).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-out=${MISTER_BUILD:-$here/../../build-mister/hps}
+out=${MISTER_BUILD:-$here/../../build-mister-hps}
 url=https://github.com/MiSTer-devel/Main_MiSTer.git
 commit=3380931329b8acb442bd3d35a24d89f88641b7cf
 img=cfj-mister-hps-gcc10

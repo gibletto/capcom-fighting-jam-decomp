@@ -160,7 +160,7 @@ ports/tools/mister/agpl/wrapper/cfj_wrapper.cpp	gibletto/cvs2-naomi-dc	ports/too
 ports/tools/mister/agpl/wrapper/main-mister.patch	gibletto/cvs2-naomi-dc	ports/tools/mister/agpl/wrapper/main-mister.patch		adapted: the console's release hook by this port's name
 ports/tools/mister/agpl/wrapper/main-spd-quirk.patch	gibletto/cvs2-naomi-dc	ports/tools/mister/agpl/wrapper/main-spd-quirk.patch		taken as it is: Main's spd_quirk
 ports/tools/mister/agpl/wrapper/main-vrr.patch	gibletto/cvs2-naomi-dc	ports/tools/mister/agpl/wrapper/main-vrr.patch		taken as it is: Main's guard for a pixel clock of 0
-ports/tools/mister/build-hps.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/build-hps.sh		adapted: builds MiSTer_CFJ into build-mister/hps
+ports/tools/mister/build-hps.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/build-hps.sh		adapted: builds MiSTer_CFJ into build-mister-hps, with upstream's compiler in a pinned image
 ports/tools/mister/build.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/build.sh		adapted: fetches and checks the pinned Pinedra SDK; the game from port/mister/pgo, then build-hps.sh and package.sh
 ports/tools/mister/cfj_setup.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/cvs2_setup.sh		adapted: installs from the package and its MANIFEST; MiSTer.ini only checked, its lines printed; no updater
 ports/tools/mister/package.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/package.sh		adapted: CFJ's files, the two programs and their .mgl entries

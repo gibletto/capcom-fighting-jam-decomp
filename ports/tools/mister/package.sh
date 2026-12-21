@@ -3,13 +3,13 @@
 # The MiSTer package: OUTDIR/cfj-mister-VERSION.tar.gz (files below /media/fat, with games/cfj/MANIFEST), and
 # cfj_setup.sh beside it, which installs it, with their .sha256. BUILD: the MiSTer build (its cfj_mister_arcade,
 # cfj_mister_us, cfj_mister_jp, cfj_mister_eu, cfj_verify, LICENSE.txt and licenses/); WRAPPER: MiSTer_CFJ
-# (build-hps.sh's, build-mister/hps/MiSTer_CFJ). The release's signature (cfj_setup.sh --update checks it) is made
+# (build-hps.sh's, build-mister-hps/MiSTer_CFJ). The release's signature (cfj_setup.sh --update checks it) is made
 # afterwards, by the maintainer: docs/RELEASE.md.
 set -eu
 v=${1:?usage: package.sh VERSION BUILD OUTDIR} build=${2:?} out=${3:?}
 port=$(cd "$(dirname "$0")/../.." && pwd)
 build=$(cd "$build" && pwd)
-wrapper=${WRAPPER:-$port/build-mister/hps/MiSTer_CFJ}
+wrapper=${WRAPPER:-$port/build-mister-hps/MiSTer_CFJ}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 name=cfj-mister-$v

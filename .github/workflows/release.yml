@@ -63,11 +63,15 @@ jobs:
         with:
           msystem: MINGW32
           update: false
+          # make: GCC runs LTO's jobs with it (-flto=auto; without it they run one at a time, with a warning);
+          # git: the build's commit in the programs' logs (port/tools/build_id.py)
           install: >-
             mingw-w64-i686-gcc
             mingw-w64-i686-cmake
             mingw-w64-i686-ninja
             mingw-w64-i686-python
+            make
+            git
             zip
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,6 +80,7 @@ jobs:
           ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
 
       - name: The commit's time and the version
+        shell: bash
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag || inputs.version || github.ref_type == 'tag' && github.ref_name || '' }}
         run: |

@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: tools/windows/package.sh VERSION BUILD OUTDIR   (MSYS2's shell, with zip)
+# usage: tools/windows/package.sh VERSION BUILD OUTDIR   (MSYS2's shell, with zip; CFJ_ZIP: another one)
 # The Windows package: OUTDIR/cfj-windows-VERSION.zip, cmake --install's folder (the launcher cfj.exe, the versions'
 # programs, SDL3.dll, PLAYING.md, NETPLAY.md, NOTICE.md, LICENSE.txt and licenses/), and its .sha256. No cfj.cfg:
 # the launcher makes it, so a release unpacked over a folder keeps a player's. Every file has the commit's time
@@ -13,6 +13,6 @@ stage=$(mktemp -d)
 cmake --install "$build" --prefix "$stage/$name" > /dev/null
 t=${SOURCE_DATE_EPOCH:-0}
 (cd "$stage" && find "$name" -exec touch -h -d "@$t" {} + &&
-    find "$name" | LC_ALL=C sort | TZ=UTC zip -X -9 -q -@ "$out/$name.zip")
+    find "$name" | LC_ALL=C sort | TZ=UTC "${CFJ_ZIP:-zip}" -X -9 -q -@ "$out/$name.zip")
 (cd "$out" && sha256sum "$name.zip" > "$name.zip.sha256")
 ls -l "$out/$name.zip"

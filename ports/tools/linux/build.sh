@@ -18,9 +18,14 @@ version=-DCFJ_VERSION=$v
 [ "$v" != dev ] || version=-DCFJ_VERSION=
 
 docker build --platform linux/386 -q -t cfj-linux-i386 "$(host "$port/tools/linux")" > /dev/null
+# (in the container's own file system; its ninja.log here)
+mkdir -p "$port/build-linux32"
+tree=$(mktemp -d)
+trap 'rm -rf "$tree"' EXIT
+sh "$port/tools/tree_tar.sh" "$tree/tree.tar" "$port" "$dec"
 # setarch: cmake takes the processor from uname, which says x86_64 in a 32-bit container
-MSYS_NO_PATHCONV=1 docker run --rm --platform linux/386 -v "$(host "$port"):/port" -v "$(host "$dec"):/decomp:ro" \
-    -v "$(host "$out"):/out" -e SOURCE_DATE_EPOCH -w /port cfj-linux-i386 setarch i686 sh -c \
-    "cmake -S . -B build-linux32 -G Ninja -DCMAKE_BUILD_TYPE= \
+MSYS_NO_PATHCONV=1 docker run --rm -i --platform linux/386 -v "$(host "$port/build-linux32"):/log" \
+    -v "$(host "$out"):/out" -e SOURCE_DATE_EPOCH -w / cfj-linux-i386 setarch i686 sh -c \
+    "tar -xf - && cd port && cmake -S . -B build-linux32 -G Ninja -DCMAKE_BUILD_TYPE= \
         -DCMAKE_PREFIX_PATH=/opt/sdl3 -DCFJ_DECOMP=/decomp -DCFJ_RENDER=${CFJ_RENDER:-native} $version > /dev/null &&
-     ninja -C build-linux32 > build-linux32/ninja.log && sh tools/linux/package.sh $v build-linux32 /out"
+     ninja -C build-linux32 > /log/ninja.log && sh tools/linux/package.sh $v build-linux32 /out" < "$tree/tree.tar"

@@ -11,3 +11,5 @@ cfj.cfg
 cfj_backup.bin
 cfj_card*.ps2
 *.bmp
+# a MiSTer profile's counts (CMakeLists.txt's CFJ_PGO), which the tree doesn't keep
+/port/mister/pgo/

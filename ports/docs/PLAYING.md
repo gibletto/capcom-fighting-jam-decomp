@@ -67,9 +67,23 @@ changes most of them. The others:
 - `audio_device`: part of an output's name, to play on that one;
 - `stereo = on`: stereo even where the game asks for mono (the arcade's factory setting does);
 - `gpu_driver = vulkan` or `direct3d12`: the GPU renderer's back end;
-- `update_check = off`: no check for a newer release (otherwise once a day, at the start);
+- `update_check = off`: no check for a newer release (below);
 - `osc`: where to send the fight's state as OSC messages (`docs/OSC.md`);
 - the `net_` settings: `docs/NETPLAY.md`.
+
+## Updates
+
+On Windows and Linux the game checks GitHub once a day for a newer release. If there is one, it asks when the game
+starts: UPDATE NOW, LATER, or DON'T REMIND ME. F1 also shows it at the top right, whatever you picked: press up from a
+tab's top row to reach it, or click it.
+
+UPDATE NOW downloads the release, checks its signature, installs it over this copy, and restarts the game. Your
+settings and saves stay as they are. If anything goes wrong, nothing is changed. The signature is made with a key that
+only the maintainer holds, not GitHub, so a package changed on GitHub after it was signed won't install.
+
+The game can't update itself in a folder it can't write to, during a netplay session, or on Linux when it isn't run
+from its AppImage. Then it offers the releases page instead. (0.1.0 and 0.2.0 only have the page: get the next release
+from there once.) The MiSTer has its own updater, `cfj_update` (`docs/MISTER.md`).
 
 ## When something goes wrong
 

@@ -4,9 +4,9 @@ name: Release
 # AppImage's tarball and the MiSTer package, makes the tag's release with notes from .github/notes.sh (what's new from
 # the tag's message) when there isn't one, and attaches them. A release published by hand does the same; by hand with
 # a tag it attaches them again, with none it only builds; nightly.yml calls it with a version to build only. The
-# MiSTer package's signature, which cfj_update needs, is added afterwards by the maintainer, on their own machine and
-# only when their build of the tag is the same, byte for byte (ports/docs/RELEASE.md). The 3DS and PSP builds aren't
-# released yet: build.yml builds them, this doesn't.
+# packages' signatures, which the game's own update and cfj_update need, are added afterwards by the maintainer, on
+# their own machine and only when their build of the tag is the same, byte for byte (ports/docs/RELEASE.md). The
+# 3DS and PSP builds aren't released yet: build.yml builds them, this doesn't.
 # Every package is checked first (.github/pkg_check.sh): no build machine's folder and no game data in it. Every file
 # in the packages has the commit's time (SOURCE_DATE_EPOCH). No secrets: nothing is signed here.
 on:
@@ -50,10 +50,6 @@ jobs:
   windows:
     runs-on: windows-2025
     timeout-minutes: 40
-    env:
-      # SDL's own build for MinGW (MSYS2 has no i686 SDL3), pinned by its sha256
-      SDL3_VERSION: 3.4.2
-      SDL3_SHA256: 7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2
     defaults:
       run:
         shell: msys2 {0}
@@ -63,54 +59,28 @@ jobs:
         with:
           msystem: MINGW32
           update: false
+          # the compiler, SDL3 and zip aren't these: tools/windows/toolchain.sha256 pins them.
           # make: GCC runs LTO's jobs with it (-flto=auto; without it they run one at a time, with a warning);
           # git: the build's commit in the programs' logs (port/tools/build_id.py)
           install: >-
-            mingw-w64-i686-gcc
             mingw-w64-i686-cmake
             mingw-w64-i686-ninja
             mingw-w64-i686-python
             make
             git
-            zip
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
 
-      - name: The commit's time and the version
-        shell: bash
+      - name: Build and package
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag || inputs.version || github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
-          t=${TAG#v}
-          echo "VERSION=${t:-${GITHUB_SHA::7}}" >> "$GITHUB_ENV"
-
-      - name: Get SDL3
-        working-directory: .
-        run: |
-          curl -fsSL --proto '=https' --tlsv1.2 -o sdl3.tar.gz \
-            "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-devel-$SDL3_VERSION-mingw.tar.gz"
-          echo "$SDL3_SHA256  sdl3.tar.gz" | sha256sum -c
-          dir="$(cygpath -u "$RUNNER_TEMP")/sdl3"
-          mkdir -p "$dir"
-          tar -xzf sdl3.tar.gz -C "$dir" --strip-components=1
-          rm sdl3.tar.gz
-
-      # MSYS2's packages aren't pinned: their versions, so that a program unlike another build's can be explained
-      - name: The toolchain's versions
-        run: pacman -Q | grep -E '^mingw-w64-i686-(gcc|gcc-libs|binutils|crt|headers|winpthreads|libwinpthread|cmake|ninja)(-git)? ' || pacman -Q
-
-      - name: Build
-        run: |
-          cmake -G Ninja -B build -DCMAKE_C_COMPILER=gcc -DCMAKE_PREFIX_PATH="$(cygpath -m "$RUNNER_TEMP")/sdl3/i686-w64-mingw32" \
-            -DCFJ_VERSION="$VERSION"
-          sh tools/ninja_check.sh build
-
-      - name: Package
-        run: sh tools/windows/package.sh "$VERSION" build ../dist
+          version="${TAG#v}"
+          version="${version:-${GITHUB_SHA::7}}"
+          sh tools/windows/build.sh "$version" ../dist
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -146,7 +116,7 @@ jobs:
           retention-days: 30
 
   # 32-bit ARM for the MiSTer: tools/mister/build.sh, in Debian bullseye's armhf toolchain, against the Pinedra SDK
-  # that tools/mister/pinedra-sdk.sha256 pins and from the profile in port/mister/pgo. Not signed here
+  # that tools/mister/pinedra-sdk.sha256 pins. Not signed here
   mister:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -215,10 +185,6 @@ jobs:
           pattern: cfj-*
           merge-multiple: true
           path: assets
-
-      # Signing goes here if the programs ever install updates themselves: a .sig beside each Windows and Linux
-      # package, made with a key held as a repository secret. The update check only reads the latest release's
-      # version and opens its page, so nothing is signed now.
 
       - name: Make the release and attach the packages
         env:

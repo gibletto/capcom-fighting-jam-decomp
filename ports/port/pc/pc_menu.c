@@ -473,6 +473,10 @@ void pc_menu_init(void)
 
     h = hooks;
     h.remind_off = remind_off;
+    h.cannot = update_cannot;
+    h.install = update_install;
+    h.install_status = update_status; /* (UPDATE_* are MENU_UPDATE_*'s numbers) */
+    h.install_stop = update_stop;
     menu_init(&h);
 }
 

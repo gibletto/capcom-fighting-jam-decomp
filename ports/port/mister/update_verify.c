@@ -57,7 +57,7 @@ int main(int argc, char** argv) {
         printf("cfj_verify: this build has no release key\n");
         return 3;
     }
-    if ((len = update_message(argv[1], msg)) == 0) {
+    if ((len = update_message(UPDATE_SIG_MISTER, argv[1], msg)) == 0) {
         printf("cfj_verify: %s can't be read\n", argv[1]);
         return 2;
     }

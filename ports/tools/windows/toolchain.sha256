@@ -1,0 +1,28 @@
+# The Windows build's compiler and zip, each file's sha256, from repo.msys2.org, which keeps every version it has had:
+# tools/windows/build.sh fetches them, checks them against these and uses nothing else to compile, link and pack, so
+# one commit makes the same package on any PC. To take newer ones: change these lines, then build and run the gates.
+# SDL3 is SDL's own build for MinGW, from its GitHub releases.
+5e57b90f3164aea119fdec88fc64cddee834163df51e78aacefef40f08fe7916  mingw/mingw32/mingw-w64-i686-binutils-2.47-5-any.pkg.tar.zst
+5012c6b0c6b98693d28aaa8770d8b1587ef51d610c4857003f656678bdbf6e63  mingw/mingw32/mingw-w64-i686-cc-libs-16.2.0-7-any.pkg.tar.zst
+11300569d464224f8ab4f0fe3b054bc24d85d9cd147ee4ea33c5b9d62e0a8cc9  mingw/mingw32/mingw-w64-i686-crt-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+098cf1447fb0a9ddd4983a5b777308bb4993ddced2a575d936fd5d5388b37ac5  mingw/mingw32/mingw-w64-i686-gcc-16.2.0-7-any.pkg.tar.zst
+158e501ab3a5296aabb62db40e88ffe22728a3b72bf4b9ef29dcd3f7f9aeb551  mingw/mingw32/mingw-w64-i686-gcc-libs-16.2.0-7-any.pkg.tar.zst
+6a2f81259f99f8f03542ac9ce87633e8c9afa501038f75618b94c3eb51c5ae90  mingw/mingw32/mingw-w64-i686-gmp-6.3.0-3-any.pkg.tar.zst
+0c1687088bc09ce685825353e061b5b7f0e35ec856c9965f2602e2f112032f65  mingw/mingw32/mingw-w64-i686-headers-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+df526ad433d959e5910e0f49f0343c61c992d5e8a7b28e27ca2bd8ffdf07304c  mingw/mingw32/mingw-w64-i686-isl-0.28-1-any.pkg.tar.zst
+a8c1193308ab8fd4863d1fcb1de63df82b99102f2d5b4b0cfc4ba27eba5e209d  mingw/mingw32/mingw-w64-i686-libatomic-16.2.0-7-any.pkg.tar.zst
+a6681c159f7cf4224b582a70f2816e05af2c89dfb9d407b26b817672cc95c943  mingw/mingw32/mingw-w64-i686-libgcc-16.2.0-7-any.pkg.tar.zst
+a70229026345e1805804f2d687b73b29832c541ccf7ae9ec111fae48c52384fe  mingw/mingw32/mingw-w64-i686-libgomp-16.2.0-7-any.pkg.tar.zst
+8a964a13dfef42c867e55706f70741b0bd392e12a3531399c7ede8754f3a8900  mingw/mingw32/mingw-w64-i686-libiconv-1.19.1-1-any.pkg.tar.zst
+2f371583b8884052cd9cb7c2795853a8d688d94d817d340b088328ac85be257d  mingw/mingw32/mingw-w64-i686-libquadmath-16.2.0-7-any.pkg.tar.zst
+22c24ad6e41dbfb5e9bc4e443b07f899d8abc1c6041fc11e6543dab0d0466b15  mingw/mingw32/mingw-w64-i686-libstdc++-16.2.0-7-any.pkg.tar.zst
+9b3cf4a2755a51d4b7f6df900c4fd943f64b4d4ecbfe3e37832266b15d557237  mingw/mingw32/mingw-w64-i686-libwinpthread-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+200e0a7612c2b667507a03d08b51f45e12db8bfc076fd5185f7c58f2c8a9acde  mingw/mingw32/mingw-w64-i686-mpc-1.4.1-1-any.pkg.tar.zst
+64d1bd0624a452c8190d3dbe9b664661d0fe49b2baa96fda45d5c299853ac7b5  mingw/mingw32/mingw-w64-i686-mpfr-4.2.2-5-any.pkg.tar.zst
+286f32e4f875136121ae156710e0a0c22c6a698b7e1e346201fc99a8b761e44c  mingw/mingw32/mingw-w64-i686-windows-default-manifest-20260815-1-any.pkg.tar.zst
+71daf71371f8b661ab5e17d5c6c9e23e37d379afb48ca72100f9705f216ace53  mingw/mingw32/mingw-w64-i686-winpthreads-14.0.0.r777.g38da246f8-2-any.pkg.tar.zst
+90f78f8d78bafba0f1d0656b2fd34aec85ac136899624852af8abea3eb647940  mingw/mingw32/mingw-w64-i686-zlib-1.4-3-any.pkg.tar.zst
+d88ba147b8bc9b5522510c279f44e9b7528fae4d657acd02562b2187cd799b28  mingw/mingw32/mingw-w64-i686-zstd-1.6.0-1-any.pkg.tar.zst
+b4a7394f5a93dc1596b6d46aa18c6365e2126a44e0355e48092c55e986833c0c  msys/x86_64/libbz2-1.0.8-5-x86_64.pkg.tar.zst
+874e20bf625fbe577949444faf30ab9a725dbd4886ec9bff26459152da7f831c  msys/x86_64/zip-3.0-5-x86_64.pkg.tar.zst
+7b8f0c5453ea68e7afc6bacb79c44b8492aa312fce712fb3be5a7b3ada393cb2  SDL3-devel-3.4.2-mingw.tar.gz

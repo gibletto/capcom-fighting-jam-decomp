@@ -44,7 +44,8 @@ static void draw_text(int col, int line, const char *s, uint32_t color)
 
 static int open_, page, player, row, capturing;
 static int news_on; /* the newer release at the top chosen */
-static int box;     /* the update's note over the menu */
+static int box;     /* the update's note over the menu: BOX_* */
+static int box_menu; /* it closes to the menu, opened from there */
 static int box_pick;
 static int ask;
 
@@ -289,6 +290,24 @@ static void get_it(void)
     }
 }
 
+enum { BOX_NONE, BOX_ASK, BOX_GET };
+
+/* the newer release put in: its download, or the box that says why it can't be; the page where the game never does */
+static void update_now(int from_menu)
+{
+    if (hk->install == NULL) {
+        get_it();
+        return;
+    }
+    box = BOX_GET;
+    box_pick = 0;
+    box_menu = from_menu;
+    news_on = 0;
+    if (hk->cannot() == NULL) {
+        hk->install();
+    }
+}
+
 /* this build's version, small and dim at the top right; a newer release's under it, which up from a tab's top row
    (or the pointer) chooses */
 static void draw_news(void)
@@ -303,7 +322,7 @@ static void draw_news(void)
         news_on = 0;
         return;
     }
-    snprintf(text, sizeof text, "%s IS OUT: GET IT", newer());
+    snprintf(text, sizeof text, "%s IS OUT: %s", newer(), hk->install != NULL ? "UPDATE NOW" : "GET IT");
     left = dst_w - 8 * k - (int)strlen(text) * CW;
     news_left = left - 3 * k;
     news_right = dst_w - 5 * k;
@@ -312,28 +331,46 @@ static void draw_news(void)
     menu_text(dst, dst_w, dst_h, left, line_y(1), text, LOOK_TINT, k);
 }
 
-/* ---- the update's note at the start: GET IT (the releases page), LATER, DON'T REMIND ME ---- */
+/* ---- the update's box: the note at the start (UPDATE NOW, or GET IT where the page is opened; LATER; DON'T REMIND
+   ME), then the download, and what went wrong ---- */
 
 enum { BUTTONS = 3 };
-static int button_left[BUTTONS], button_right[BUTTONS], button_y;
+static int button_left[BUTTONS], button_right[BUTTONS], button_y, buttons;
 
-static void draw_box(void)
+/* text broken at spaces to the box's width, from y: the line after it */
+static int box_text(int y, const char *text, uint32_t colour)
 {
-    static const char *const names[BUTTONS] = { "GET IT", "LATER", "DON'T REMIND ME" };
-    char text[200];
-    int i, x, width = 0, x0 = 30 * k, x1 = dst_w - x0, y0 = dst_h / 2 - 42 * k, y1 = y0 + 86 * k;
+    char line[96];
+    int most = (dst_w - 80 * k) / CW;
 
-    look_fill(dst, dst_w, dst_h, x0, y0, x1, y1, LOOK_TINT & 0xFFFFFFu, 255);
-    look_box(dst, dst_w, dst_h, x0, y0, x1, y1, LOOK_UPDATE, "UPDATE");
-    snprintf(text, sizeof text, "%s IS OUT. YOU HAVE %s.", newer() != NULL ? newer() : "",
-             hk->mine != NULL ? hk->mine() : "");
-    menu_text(dst, dst_w, dst_h, x0 + 10 * k, y0 + 13 * k, text, LOOK_VALUE, k);
-    menu_text(dst, dst_w, dst_h, x0 + 10 * k, y0 + 28 * k, "GET IT OPENS THE RELEASES PAGE.", LOOK_WORD, k);
-    for (i = 0; i < BUTTONS; i++) {
+    most = most < (int)sizeof line - 1 ? most : (int)sizeof line - 1;
+    while (*text != 0) {
+        int n = (int)strlen(text), cut = n;
+
+        if (n > most) {
+            for (cut = most; cut > 0 && text[cut] != ' '; cut--) {
+            }
+            cut = cut > 0 ? cut : most;
+        }
+        snprintf(line, sizeof line, "%.*s", cut, text);
+        menu_text(dst, dst_w, dst_h, 40 * k, y, line, colour, k);
+        y += 11 * k;
+        for (text += cut; *text == ' '; text++) {
+        }
+    }
+    return y;
+}
+
+static void box_buttons(int n, const char *const *names)
+{
+    int i, x, width = 0;
+
+    buttons = n;
+    box_pick = box_pick < n ? box_pick : 0;
+    for (i = 0; i < n; i++) {
         width += (int)strlen(names[i]) * CW + 6 * k + (i > 0 ? 8 * k : 0);
     }
-    button_y = y1 - 20 * k;
-    for (i = 0, x = (dst_w - width) / 2; i < BUTTONS; i++) {
+    for (i = 0, x = (dst_w - width) / 2; i < n; i++) {
         int right = x + (int)strlen(names[i]) * CW + 6 * k;
 
         look_fill(dst, dst_w, dst_h, x, button_y - 2 * k, right, button_y + HALF(17), LOOK_UPDATE & 0xFFFFFFu,
@@ -345,20 +382,107 @@ static void draw_box(void)
     }
 }
 
+static void upper(char *s)
+{
+    for (; *s != 0; s++) {
+        *s = *s >= 'a' && *s <= 'z' ? (char)(*s - 'a' + 'A') : *s;
+    }
+}
+
+static int install_status(int *percent, const char **why)
+{
+    *percent = 0;
+    *why = "";
+    return hk->install_status != NULL ? hk->install_status(percent, why) : MENU_UPDATE_IDLE;
+}
+
+static void draw_box(void)
+{
+    static const char *const ask[] = { "UPDATE NOW", "LATER", "DON'T REMIND ME" };
+    static const char *const ask_page[] = { "GET IT", "LATER", "DON'T REMIND ME" };
+    static const char *const page_or_not[] = { "OPEN THE PAGE", "CLOSE" };
+    static const char *const getting[] = { "STOP" };
+    const char *v = newer() != NULL ? newer() : "", *why, *no = hk->cannot != NULL ? hk->cannot() : NULL;
+    char text[240];
+    int pct, st = install_status(&pct, &why);
+    int x0 = 30 * k, x1 = dst_w - x0, y0 = dst_h / 2 - 46 * k, y1 = y0 + 94 * k, y = y0 + 13 * k;
+
+    look_fill(dst, dst_w, dst_h, x0, y0, x1, y1, LOOK_TINT & 0xFFFFFFu, 255);
+    look_box(dst, dst_w, dst_h, x0, y0, x1, y1, LOOK_UPDATE, "UPDATE");
+    button_y = y1 - 20 * k;
+    if (box == BOX_ASK) {
+        snprintf(text, sizeof text, "%s IS OUT. YOU HAVE %s.", v, hk->mine != NULL ? hk->mine() : "");
+        y = box_text(y, text, LOOK_VALUE) + 4 * k;
+        if (hk->install == NULL) {
+            box_text(y, "GET IT OPENS THE RELEASES PAGE.", LOOK_WORD);
+        } else {
+            box_text(y, no == NULL ? "UPDATE NOW DOWNLOADS AND INSTALLS IT, THEN RESTARTS THE GAME."
+                                   : "UPDATE NOW OPENS THE RELEASES PAGE.", LOOK_WORD);
+        }
+        box_buttons(3, hk->install == NULL ? ask_page : ask);
+    } else if (st == MENU_UPDATE_READY) {
+        snprintf(text, sizeof text, "%s IS INSTALLED. RESTARTING...", v);
+        box_text(y, text, LOOK_VALUE);
+        buttons = 0;
+    } else if (st == MENU_UPDATE_GETTING) {
+        int left = x0 + 10 * k, right = x1 - 10 * k, top = y + 15 * k;
+
+        snprintf(text, sizeof text, "DOWNLOADING %s: %d%%", v, pct);
+        box_text(y, text, LOOK_VALUE);
+        look_fill(dst, dst_w, dst_h, left, top, right, top + 9 * k, LOOK_UPDATE & 0xFFFFFFu, 48);
+        look_fill(dst, dst_w, dst_h, left, top, left + (right - left) * pct / 100, top + 9 * k,
+                  LOOK_UPDATE & 0xFFFFFFu, 255);
+        box_buttons(1, getting);
+    } else if (st == MENU_UPDATE_FAILED) {
+        snprintf(text, sizeof text, "%s WASN'T INSTALLED: %s.", v, why);
+        upper(text);
+        y = box_text(y, text, LOOK_WARN) + 4 * k;
+        box_text(y, "NOTHING WAS CHANGED.", LOOK_WORD);
+        box_buttons(2, page_or_not);
+    } else {
+        snprintf(text, sizeof text, "THIS COPY CAN'T UPDATE ITSELF: %s.", no != NULL ? no : "TRY AGAIN");
+        upper(text);
+        y = box_text(y, text, LOOK_VALUE) + 4 * k;
+        box_text(y, "GET IT FROM THE RELEASES PAGE.", LOOK_WORD);
+        box_buttons(2, page_or_not);
+    }
+}
+
+static void box_close(void)
+{
+    box = BOX_NONE;
+    if (!box_menu) {
+        menu_close();
+    }
+}
+
 static void box_act(int way, int enter, int back)
 {
+    const char *why;
+    int pct, st = install_status(&pct, &why);
+
     if (way != 0) {
-        box_pick = (box_pick + way + BUTTONS) % BUTTONS;
-    } else if (enter || back) {
+        box_pick = buttons > 0 ? (box_pick + way + buttons) % buttons : 0;
+    } else if (!(enter || back)) {
+    } else if (box == BOX_ASK) {
         int pick = back ? 1 : box_pick;
 
+        if (pick == 0 && hk->install != NULL && hk->cannot() == NULL) {
+            update_now(0);
+            return;
+        }
         if (pick == 0) {
             get_it();
         } else if (pick == 2 && hk->remind_off != NULL) {
             hk->remind_off();
         }
-        box = 0;
-        menu_close();
+        box_close();
+    } else if (st != MENU_UPDATE_READY) {
+        if (st != MENU_UPDATE_GETTING && enter && box_pick == 0) {
+            get_it();
+        }
+        hk->install_stop();
+        box_close();
     }
 }
 
@@ -530,11 +654,15 @@ void menu_open(int pl)
     row = capturing = news_on = 0;
 }
 
-void menu_open_update(void)
+void menu_open_update(int now)
 {
     menu_open(0);
-    box = 1;
+    box = BOX_ASK;
     box_pick = 0;
+    box_menu = 0;
+    if (now) {
+        update_now(0);
+    }
 }
 
 void menu_close(void)
@@ -627,7 +755,7 @@ static void act(int up, int down, int left, int right, int enter, int reset, int
                 first_row();
             }
         } else if (enter) {
-            get_it();
+            update_now(1);
         } else if (back) {
             menu_close();
         }
@@ -736,7 +864,7 @@ void menu_point(int x, int y, int click)
         return;
     }
     if (box) {
-        for (p = 0; p < BUTTONS; p++) {
+        for (p = 0; p < buttons; p++) {
             if (x >= button_left[p] && x <= button_right[p] && y >= button_y - 3 * k && y <= button_y + HALF(19)) {
                 box_pick = p;
                 if (click == 1) {
@@ -749,7 +877,7 @@ void menu_point(int x, int y, int click)
     if (news_left >= 0 && x >= news_left && x <= news_right && line == 1) {
         news_on = 1;
         if (click == 1) {
-            get_it();
+            update_now(1);
         }
         return;
     }

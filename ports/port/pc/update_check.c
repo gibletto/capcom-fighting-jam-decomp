@@ -1,7 +1,7 @@
 /*
  * update_check.c  Whether a newer release is out: at most once a day, at the start, one request in the background
  * for GitHub's latest release of the public repo, of which only its version (tag_name) is read. A newer one is shown
- * in F1, and by a note at the start unless the player said not to (update_remind); either opens the releases page.
+ * in F1, and by a note at the start unless the player said not to (update_remind); update_install.c puts it in.
  * Windows asks through WinHTTP, Linux through libcurl when the system has it (loaded at run time); both check the
  * server's certificate. No check with update_check = off in cfj.cfg, in a test run, with CFJ_UPDATE_CHECK=0, or in a
  * build without a version (CFJ_VERSION_STR)
@@ -124,15 +124,22 @@ static void cache_write(void)
 typedef struct {
     char *buf;
     int n, most;
+    long long total; /* the length, as the server says; 0 when it doesn't */
+    volatile int *stop, *percent;
 } SINK;
 
 static int sink_take(SINK *s, const char *p, size_t k)
 {
-    if (k > (size_t)(s->most - s->n)) {
+    if ((s->stop != NULL && *s->stop) || k > (size_t)(s->most - s->n)) {
         return 0; /* too long: it stops */
     }
     memcpy(s->buf + s->n, p, k);
     s->n += (int)k;
+    if (s->percent != NULL && s->total > 0) {
+        long long pct = (long long)s->n * 100 / s->total;
+
+        *s->percent = pct > 100 ? 100 : (int)pct;
+    }
     return 1;
 }
 
@@ -147,7 +154,7 @@ static void widen(const char *s, wchar_t *w, int size)
 static int fetch(const char *host, const char *path, SINK *sk, char *why, size_t why_size)
 {
     HINTERNET s, c = NULL, r = NULL;
-    DWORD status = 0, len = sizeof status, got = 0;
+    DWORD status = 0, len = sizeof status, got = 0, total = 0;
     wchar_t whost[64], wpath[256];
     char chunk[16384];
     int n = -1;
@@ -165,6 +172,12 @@ static int fetch(const char *host, const char *path, SINK *sk, char *why, size_t
         r = WinHttpOpenRequest(c, L"GET", wpath, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
                                WINHTTP_FLAG_SECURE);
     }
+    if (r != NULL) {
+        /* redirects (a download goes on to GitHub's file host), but never from HTTPS down to HTTP */
+        DWORD policy = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
+
+        WinHttpSetOption(r, WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof policy);
+    }
     if (r != NULL && WinHttpSendRequest(r, L"Accept: application/vnd.github+json", (DWORD)-1L, WINHTTP_NO_REQUEST_DATA,
                                         0, 0, 0) &&
         WinHttpReceiveResponse(r, NULL) &&
@@ -173,13 +186,24 @@ static int fetch(const char *host, const char *path, SINK *sk, char *why, size_t
         if (status != 200) {
             snprintf(why, why_size, "GitHub answered %lu", (unsigned long)status);
         } else {
+            BOOL read;
+
+            len = sizeof total;
+            if (WinHttpQueryHeaders(r, WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER,
+                                    WINHTTP_HEADER_NAME_BY_INDEX, &total, &len, WINHTTP_NO_HEADER_INDEX)) {
+                sk->total = total;
+            }
             n = 0;
-            while (WinHttpReadData(r, chunk, sizeof chunk, &got) && got > 0) {
+            while ((read = WinHttpReadData(r, chunk, sizeof chunk, &got)) && got > 0) {
                 if (!sink_take(sk, chunk, got)) {
-                    snprintf(why, why_size, "the answer is too long");
+                    snprintf(why, why_size, sk->stop != NULL && *sk->stop ? "stopped" : "the answer is too long");
                     n = -1;
                     break;
                 }
+            }
+            if (n == 0 && (!read || sk->n < sk->total)) {
+                snprintf(why, why_size, "the connection to GitHub was lost");
+                n = -1;
             }
             n = n < 0 ? -1 : sk->n;
         }
@@ -202,22 +226,33 @@ static int fetch(const char *host, const char *path, SINK *sk, char *why, size_t
 enum {
     OPT_WRITEDATA = 10001, OPT_URL = 10002, OPT_USERAGENT = 10018, OPT_HTTPHEADER = 10023, OPT_WRITEFUNCTION = 20011,
     OPT_CONNECTTIMEOUT = 78, OPT_NOSIGNAL = 99, OPT_FOLLOWLOCATION = 52, OPT_PROTOCOLS = 181, OPT_REDIR_PROTOCOLS = 182,
-    OPT_LOW_SPEED_LIMIT = 19, OPT_LOW_SPEED_TIME = 20, PROTO_HTTPS = 2, INFO_RESPONSE_CODE = 0x200002
+    OPT_LOW_SPEED_LIMIT = 19, OPT_LOW_SPEED_TIME = 20, PROTO_HTTPS = 2, INFO_RESPONSE_CODE = 0x200002,
+    INFO_CONTENT_LENGTH = 0x300000 + 15
 };
+
+static void *curl; /* the request's, for the length while it's read (one at a time: fetch's lock) */
+static int (*getinfo)(void *, int, ...);
 
 static size_t sink(char *p, size_t one, size_t count, void *to)
 {
-    return sink_take(to, p, one * count) ? one * count : 0;
+    SINK *s = to;
+
+    if (s->total == 0) {
+        double len = -1;
+
+        getinfo(curl, INFO_CONTENT_LENGTH, &len);
+        s->total = len > 0 ? (long long)len : -1;
+    }
+    return sink_take(s, p, one * count) ? one * count : 0;
 }
 
 static int fetch(const char *host, const char *path, SINK *sk, char *why, size_t why_size)
 {
+    static SDL_Mutex *lock;
     void *(*init)(void);
     int (*setopt)(void *, int, ...);
     int (*perform)(void *);
-    int (*getinfo)(void *, int, ...);
     void (*cleanup)(void *);
-    void *curl;
     char url[300];
     long status = 0;
     void *lib = dlopen("libcurl.so.4", RTLD_NOW | RTLD_LOCAL);
@@ -232,8 +267,16 @@ static int fetch(const char *host, const char *path, SINK *sk, char *why, size_t
     *(void **)&perform = dlsym(lib, "curl_easy_perform");
     *(void **)&getinfo = dlsym(lib, "curl_easy_getinfo");
     *(void **)&cleanup = dlsym(lib, "curl_easy_cleanup");
-    if (init == NULL || setopt == NULL || perform == NULL || getinfo == NULL || cleanup == NULL ||
-        (curl = init()) == NULL) {
+    if (lock == NULL) {
+        lock = SDL_CreateMutex(); /* (the check's thread ends before a download's can start) */
+    }
+    if (init == NULL || setopt == NULL || perform == NULL || getinfo == NULL || cleanup == NULL || lock == NULL) {
+        snprintf(why, why_size, "libcurl.so.4 didn't start");
+        return -1;
+    }
+    SDL_LockMutex(lock);
+    if ((curl = init()) == NULL) {
+        SDL_UnlockMutex(lock);
         snprintf(why, why_size, "libcurl.so.4 didn't start");
         return -1;
     }
@@ -252,8 +295,9 @@ static int fetch(const char *host, const char *path, SINK *sk, char *why, size_t
     err = perform(curl);
     getinfo(curl, INFO_RESPONSE_CODE, &status);
     cleanup(curl); /* libcurl stays loaded: unloading it can upset its TLS library */
+    SDL_UnlockMutex(lock);
     if (err != 0) {
-        snprintf(why, why_size, "no answer from GitHub (curl error %d)", err);
+        snprintf(why, why_size, sk->stop != NULL && *sk->stop ? "stopped" : "no answer from GitHub (curl error %d)", err);
         return -1;
     }
     if (status != 200) {
@@ -263,6 +307,25 @@ static int fetch(const char *host, const char *path, SINK *sk, char *why, size_t
     return sk->n;
 }
 #endif
+
+int update_get(const char *host, const char *path, char **buf, int *n, int most, volatile int *stop,
+               volatile int *percent, char *why, size_t why_size)
+{
+    SINK s = { malloc((size_t)most + 1), 0, most, 0, stop, percent };
+
+    *buf = s.buf;
+    *n = 0;
+    if (s.buf == NULL) {
+        snprintf(why, why_size, "no memory");
+        return -1;
+    }
+    if (fetch(host, path, &s, why, why_size) < 0) {
+        return -1;
+    }
+    s.buf[s.n] = 0;
+    *n = s.n;
+    return s.n;
+}
 
 /* "tag_name": "0.9.8" in the answer */
 static int tag_from(const char *json, char *tag)
@@ -289,20 +352,15 @@ static int tag_from(const char *json, char *tag)
 
 static int SDLCALL check(void *unused)
 {
-    char why[80], tag[VER];
-    SINK s;
+    char why[80], tag[VER], *buf;
+    int n;
 
     (void)unused;
-    s.buf = malloc(MOST + 1);
-    s.n = 0;
-    s.most = MOST;
-    if (s.buf == NULL) {
-        host_log("update: not checked: no memory");
-    } else if (fetch("api.github.com", "/repos/" UPDATE_REPO "/releases/latest", &s, why, sizeof why) < 0) {
+    if (update_get("api.github.com", "/repos/" UPDATE_REPO "/releases/latest", &buf, &n, MOST, NULL, NULL, why,
+                   sizeof why) < 0) {
         host_log("update: not checked: %s", why);
     } else {
-        s.buf[s.n] = 0;
-        if (tag_from(s.buf, tag)) {
+        if (tag_from(buf, tag)) {
             snprintf(latest, sizeof latest, "%s", tag);
             checked_at = (long long)time(NULL);
             cache_write();
@@ -315,7 +373,7 @@ static int SDLCALL check(void *unused)
             host_log("update: GitHub's answer had no release version");
         }
     }
-    free(s.buf);
+    free(buf);
     SDL_SetAtomicInt(&ready, 1);
     return 0;
 }

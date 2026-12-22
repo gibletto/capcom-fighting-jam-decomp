@@ -578,6 +578,12 @@ int disc_read(int h, uint32_t offset, void *buf, uint32_t size)
     return n;
 }
 
+int disc_same(int a, int b)
+{
+    return a >= 0 && a < MAX_OPEN && b >= 0 && b < MAX_OPEN && opened[a].used && opened[b].used &&
+           opened[a].file == opened[b].file && opened[a].kept == opened[b].kept;
+}
+
 void disc_close(int h)
 {
     if (h >= 0 && h < MAX_OPEN && opened[h].used) {

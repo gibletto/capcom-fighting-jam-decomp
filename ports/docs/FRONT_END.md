@@ -22,7 +22,8 @@
     menu's buttons and pointer, and the controls;
   - `pc_front.c`: what `pc_main.c` calls each frame;
   - `pc_launch.c`: the launcher, `cfj`;
-  - `update_check.c`: the release check.
+  - `update_check.c`: the release check, and `update_install.c`: UPDATE NOW, a release's package downloaded, checked
+    against the release key and swapped in.
 
 A platform gives `front_base()`, the folder cfj.cfg and the saves live in. It calls `config_start(own, n)` with
 the settings of its own (`FRONT_SETTING`: key, default, note). The template lists the shared settings first, then

@@ -30,7 +30,14 @@ endforeach()
 
 # the game's C as Metrowerks' compiler for the EE took it: its own headers only (-nostdinc), chars signed, a 64-bit
 # long (port_prefix.h)
-set(CFJ_GAME_OPT -O1 CACHE STRING "the game's C's optimization")
+# (-O3 on the MiSTer, the port's too: netplay's replayed frames run a sixth faster there; its game state is the PC's)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^arm")
+    set(CFJ_GAME_OPT -O3 CACHE STRING "the game's C's optimization")
+    set(CFJ_PORT_OPT -O3 CACHE STRING "the port's C's optimization")
+else()
+    set(CFJ_GAME_OPT -O1 CACHE STRING "the game's C's optimization")
+    set(CFJ_PORT_OPT -O2 CACHE STRING "the port's C's optimization")
+endif()
 # the EE's registers as the host's copies (port/tools/host_eeregs.py), in place of the decomp's eeregs.h
 set(HOST_EEREGS ${CMAKE_BINARY_DIR}/gen/host_eeregs.h)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/gen)
@@ -48,7 +55,7 @@ set(GAME_OPTIONS
     # the foundation library's malloc of the game's memory (foundaps2.c): the host's arena at a fixed place
     -Dmalloc=game_malloc -Dfree=game_free)
 # the port's C: the host's headers, and the decomp's through decomp.h (-iquote)
-set(PORT_OPTIONS -std=gnu11 -O2 -flto -Wall -Wno-unused-function -fsigned-char ${HOST_FLOAT})
+set(PORT_OPTIONS -std=gnu11 ${CFJ_PORT_OPT} -flto -Wall -Wno-unused-function -fsigned-char ${HOST_FLOAT})
 if(NINTENDO_3DS OR PSP)
     # newlib's uint32_t is unsigned long there, the same 32 bits as the logs' %u and %X take
     list(APPEND PORT_OPTIONS -Wno-format)
@@ -73,17 +80,17 @@ if(CFJ_STATE_TRACE)
         "LINKER:--wrap=flAllocMemoryS,--wrap=GameTrans,--wrap=SysTrans,--wrap=flBeginRender,--wrap=flEndRender"
         "LINKER:--wrap=flFlip,--wrap=flPS2VSyncCallback,--wrap=state_touch,--wrap=disc_read")
 endif()
-add_link_options(-flto=auto -O2 -ffp-contract=off ${HOST_FLOAT})
+add_link_options(-flto=auto ${CFJ_PORT_OPT} -ffp-contract=off ${HOST_FLOAT})
 if(PSP)
     add_link_options(-O3 -fno-math-errno) # (LTO's code made at the port's level)
 endif()
 # a profile-guided build: generate, a program that counts its branches and calls and writes them at exit to
 # CFJ_PGO_DIR (under GCOV_PREFIX, if set, on another machine); use, one built from the counts in CFJ_PGO_DIR. The
 # counts are named by their objects' paths below the build folder, so a use build in any folder takes them (the
-# decompilation's sources' with its path in them: /decomp, as tools/mister/build.sh has it). The MiSTer's builds use
-# port/mister/pgo by default, the counts of a release's runs (docs/RELEASE.md says how to take new ones): counts
-# from older code are used where they still fit, and code they never reached is built as without them. The floats'
-# rules are the same either way, so the game's state is too (--check's game sums)
+# decompilation's sources' with its path in them: /decomp, as tools/mister/build.sh has it). A MiSTer build uses
+# port/mister/pgo by default while it's there; the tree doesn't keep it, and a release is built without
+# (docs/RELEASE.md). Counts from older code are used where they still fit, and code they never reached is built as
+# without them. The floats' rules are the same either way, so the game's state is too (--check's game sums)
 set(PGO_PROFILE ${PORT}/mister/pgo)
 set(pgo_default "")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^arm" AND EXISTS ${PGO_PROFILE})
@@ -402,6 +409,21 @@ set(CFJ_VERSION "" CACHE STRING "the release's version (0.9.0), for the update c
 if(CFJ_VERSION)
     set(FRONT_DEFINES CFJ_VERSION_STR="${CFJ_VERSION}")
 endif()
+# the release key's public half (tools/mister/update_key.pub), which an update's signature is checked against: the PC's
+# (port/pc/update_install.c) and the MiSTer's (cfj_verify). CFJ_UPDATE_KEY_FILE: another key's file, for tests
+set(CFJ_UPDATE_KEY_FILE ${CMAKE_SOURCE_DIR}/tools/mister/update_key.pub CACHE FILEPATH "the key updates are checked with")
+get_filename_component(key_file "${CFJ_UPDATE_KEY_FILE}" ABSOLUTE)
+if(NOT key_file STREQUAL "${CMAKE_SOURCE_DIR}/tools/mister/update_key.pub")
+    message(WARNING "updates are checked with ${key_file}, not the release key: this build takes only packages signed "
+                    "with that key. Never release it.")
+endif()
+file(STRINGS ${key_file} UPDATE_KEY REGEX "^[0-9a-f]+$")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${key_file})
+string(LENGTH "${UPDATE_KEY}" len)
+if(NOT UPDATE_KEY MATCHES "^[0-9a-f]+$" OR NOT len EQUAL 64)
+    message(FATAL_ERROR "${key_file}: one key, 64 hex digits, on a line of its own")
+endif()
+
 if(WIN32)
     set(FRONT_LIBS winhttp ws2_32)
 else()
@@ -674,18 +696,21 @@ foreach(program ${programs})
                            ${FRONT_SOURCES} ${PORT}/front/menu.c ${PORT}/front/osc.c ${PORT}/pc/pc_front.c
                            ${PORT}/pc/pc_input.c ${PORT}/pc/pc_menu.c
                            ${PORT}/pc/pc_layer_gl.c ${PORT}/pc/update_check.c
+                           ${PORT}/pc/update_install.c
                            ${PORT}/pc/pc_net.c)
             add_executable(${pc} ${pc_sources} ${stubs} ${game_objects} ${host_objects})
             set_source_files_properties(${pc_sources} TARGET_DIRECTORY ${pc}
                                         PROPERTIES COMPILE_OPTIONS "${PORT_OPTIONS}")
-            target_compile_definitions(${pc} PRIVATE ${defines} ${FRONT_DEFINES} CFJ_PC_RENDER="${r}")
+            target_compile_definitions(${pc} PRIVATE ${defines} ${FRONT_DEFINES} CFJ_PC_RENDER="${r}"
+                                       CFJ_UPDATE_KEY="${UPDATE_KEY}")
             if(r STREQUAL exact AND NOT r STREQUAL CFJ_RENDER)
                 # (in an exact folder, as the package has it: pc_start.c finds it there)
                 set_target_properties(${pc} PROPERTIES OUTPUT_NAME cfj_${program}
                                       RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/exact)
             endif()
             target_include_directories(${pc} PRIVATE ${PORT}/game ${PORT}/gs ${PORT}/gpu ${PORT}/snd ${PORT}/front
-                                       ${PORT}/pc ${PORT}/net ${PORT}/sys)
+                                       ${PORT}/pc ${PORT}/net ${PORT}/sys ${PORT}/ext/monocypher
+                                       ${CHDR}/deps/miniz-3.1.2)
             target_link_libraries(${pc} PRIVATE SDL3::SDL3 ${HOST_LIBS} ${FRONT_LIBS} ${NET_LIBS})
             if(WIN32)
                 target_link_options(${pc} PRIVATE -Wl,--disable-dynamicbase -mwindows)
@@ -720,33 +745,16 @@ foreach(program ${programs})
     endforeach()
 endforeach()
 
-# the MiSTer's cfj_verify: a download's signature checked against the release key (tools/mister/update_key.pub) before
-# cfj_setup.sh --update unpacks it. CFJ_UPDATE_KEY_FILE: another key's file, for tests
-set(CFJ_UPDATE_KEY_FILE ${CMAKE_SOURCE_DIR}/tools/mister/update_key.pub CACHE FILEPATH "the key cfj_verify trusts")
+# the MiSTer's cfj_verify: a download's signature checked against the release key before cfj_setup.sh --update unpacks
+# it
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^arm")
-    get_filename_component(key_file "${CFJ_UPDATE_KEY_FILE}" ABSOLUTE)
-    if(NOT key_file STREQUAL "${CMAKE_SOURCE_DIR}/tools/mister/update_key.pub")
-        message(WARNING "cfj_verify trusts ${key_file}, not the release key: this build's MiSTer updater takes only "
-                        "packages signed with that key. Never release it.")
-    endif()
-    file(STRINGS ${key_file} UPDATE_KEY REGEX "^[0-9a-f]+$")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${key_file})
     add_executable(cfj_verify ${PORT}/mister/update_verify.c ${PORT}/ext/monocypher/monocypher.c)
     target_compile_options(cfj_verify PRIVATE -std=gnu11 -O2 -Wall)
     # (Monocypher's own warnings off, as in its library: a profile-guided build finds one that can't happen)
     set_source_files_properties(${PORT}/ext/monocypher/monocypher.c TARGET_DIRECTORY cfj_verify PROPERTIES
                                 COMPILE_OPTIONS -w)
-    target_include_directories(cfj_verify PRIVATE ${PORT}/ext/monocypher ${PORT}/mister)
-    list(LENGTH UPDATE_KEY n)
-    if(n EQUAL 1 AND UPDATE_KEY MATCHES "^[0-9a-f]+$")
-        string(LENGTH "${UPDATE_KEY}" len)
-        if(NOT len EQUAL 64)
-            message(FATAL_ERROR "${key_file}: the key is 64 hex digits")
-        endif()
-        target_compile_definitions(cfj_verify PRIVATE CFJ_UPDATE_KEY="${UPDATE_KEY}")
-    elseif(n GREATER 1)
-        message(FATAL_ERROR "${key_file}: more than one key")
-    endif()
+    target_include_directories(cfj_verify PRIVATE ${PORT}/ext/monocypher ${PORT}/front)
+    target_compile_definitions(cfj_verify PRIVATE CFJ_UPDATE_KEY="${UPDATE_KEY}")
 endif()
 
 # the launcher, cfj: the version cfj.cfg names, or the start screen's choice

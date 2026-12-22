@@ -1,11 +1,11 @@
 #!/bin/sh
-# usage: tools/mister/sign_release.sh SECRET TAG [--upload]   (Git Bash or Linux, on the maintainer's machine, in a
-# checkout of TAG)
-# Signs the MiSTer package CI attached to the GitHub release TAG, once this machine has made the same one:
-# downloads cfj-mister-VERSION.tar.gz, its .sha256 and cfj_setup.sh (gh release download) and checks them against
-# the .sha256; builds the tag here with tools/mister/build.sh; and only when its package is CI's, byte for byte,
-# signs CI's with the release key's secret half (PACKAGE.sig) and checks the signature against
-# tools/mister/update_key.pub. With --upload, and only then, the .sig is attached to the release. The secret is read
+# usage: tools/mister/sign_release.sh SECRET TAG [--upload]   (Git Bash with Docker Desktop and MSYS2, on the
+# maintainer's machine, in a fresh clone of TAG)
+# Signs the packages CI attached to the GitHub release TAG (Windows, Linux, MiSTer), once this machine has made the
+# same ones: downloads them with their .sha256s (gh release download) and checks them; builds the tag here with
+# tools/windows/build.sh, tools/linux/build.sh and tools/mister/build.sh; and only when every package is CI's, byte
+# for byte, signs CI's with the release key's secret half (PACKAGE.sig) and checks the signatures against
+# tools/mister/update_key.pub. With --upload, and only then, the .sigs are attached to the release. The secret is read
 # here and goes nowhere else; the files are kept in a folder of their own, named at the end. CC: the C compiler for
 # the signer (default gcc; on Windows, MSYS2's MinGW gcc, its bin folder first on PATH).
 set -eu
@@ -19,7 +19,7 @@ if [ $# -gt 2 ]; then
     upload=1
 fi
 v=${tag#v}
-name=cfj-mister-$v
+win=cfj-windows-$v.zip lin=cfj-linux-$v.tar.gz mis=cfj-mister-$v.tar.gz
 [ -f "$secret" ] || { echo "sign_release: no secret key at $secret" >&2; exit 1; }
 # (never inside a repository, where a commit could take it)
 if git -C "$(dirname "$secret")" rev-parse --git-dir > /dev/null 2>&1; then
@@ -44,27 +44,33 @@ lib=
 case $(uname -s) in MINGW* | MSYS* | CYGWIN*) lib=-lbcrypt ;; esac
 cc=${CC:-gcc}
 # shellcheck disable=SC2086
-"$cc" -std=gnu11 -O2 -Wall -Wextra -I "$port/port/ext/monocypher" -I "$port/port/mister" \
+"$cc" -std=gnu11 -O2 -Wall -Wextra -I "$port/port/ext/monocypher" -I "$port/port/front" \
     "$port/tools/mister/release_sign.c" "$port/port/ext/monocypher/monocypher.c" -o "$tool" $lib ||
     { echo "sign_release: $cc can't build release_sign (on Windows: PATH=/c/msys64/mingw64/bin:\$PATH)" >&2; exit 1; }
 [ "$("$tool" public "$secret")" = "$public" ] ||
     { echo "sign_release: that secret key isn't tools/mister/update_key.pub's" >&2; exit 1; }
 
+case $secret in /* | [A-Za-z]:*) ;; *) secret=$PWD/$secret ;; esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/cfj-sign.XXXXXX")
-# CI's package
-(cd "$port" && gh release download "$tag" -D "$work/ci" -p "$name.tar.gz" -p "$name.sha256" -p cfj_setup.sh)
-(cd "$work/ci" && sha256sum -c --quiet "$name.sha256") ||
-    { echo "sign_release: CI's files don't match their $name.sha256" >&2; exit 1; }
+# CI's packages
+(cd "$port" && gh release download "$tag" -D "$work/ci" -p "$win" -p "$win.sha256" -p "$lin" -p "$lin.sha256" \
+    -p "$mis" -p "cfj-mister-$v.sha256" -p cfj_setup.sh)
+(cd "$work/ci" && sha256sum -c --quiet "$win.sha256" "$lin.sha256" "cfj-mister-$v.sha256") ||
+    { echo "sign_release: CI's files don't match their .sha256" >&2; exit 1; }
 # this machine's
+sh "$port/tools/windows/build.sh" "$v" "$work/here"
+sh "$port/tools/linux/build.sh" "$v" "$work/here"
 sh "$port/tools/mister/build.sh" "$v" "$work/here"
-for f in "$name.tar.gz" "$name.sha256" cfj_setup.sh; do
+for f in "$work/ci"/*; do
+    f=$(basename "$f")
     cmp -s "$work/ci/$f" "$work/here/$f" ||
         { echo "sign_release: CI's $f isn't the one this checkout builds; nothing signed ($work)" >&2; exit 1; }
 done
 
-"$tool" sign "$secret" "$work/ci/$name.tar.gz"
-"$tool" check "$public" "$work/ci/$name.tar.gz"
+cd "$work/ci"
+"$tool" sign "$secret" "$win" "$lin" "$mis"
+"$tool" check "$public" "$win" "$lin" "$mis"
 if [ -n "$upload" ]; then
-    (cd "$port" && gh release upload "$tag" "$work/ci/$name.tar.gz.sig")
+    (cd "$port" && gh release upload "$tag" "$work/ci/$win.sig" "$work/ci/$lin.sig" "$work/ci/$mis.sig")
 fi
-echo "sign_release: $work/ci/$name.tar.gz.sig"
+echo "sign_release: $work/ci/*.sig"

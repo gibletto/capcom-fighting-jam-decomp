@@ -1,7 +1,8 @@
 /* mister_movie.c  The movie read and decoded ahead of the game by a thread on the second CPU: the file is read once,
    its sound and video taken apart together, and the frames decoded into rows the GPU takes as they are. On the game's
    thread a frame took up to 30 ms. The game waits for a frame that isn't there yet, so it sees the same frames at the
-   same blanks however fast they're made. */
+   same blanks however fast they're made. It wants the first a blank after it opens the movie: so the attract's, the
+   one movie a disc has, is begun before it's asked for, at the start and each time it has played. */
 #define _GNU_SOURCE /* pthread_setname_np */
 
 #include <pthread.h>
@@ -17,7 +18,17 @@
 #define FRAMES 8              /* decoded ahead, the two the game may still be drawing from among them */
 #define FRAMES_KEPT 2
 #define SOUND_KEEP 0x10000u   /* bytes kept below the sound's last read */
-#define SOUND_AHEAD 0x10000u  /* and had ready above it, once the frames are */
+#define SOUND_SOME 0x4000u    /* had ready above it before more frames: the next read or two, never waited for */
+#define SOUND_AHEAD 0x10000u  /* and once the frames are */
+#ifdef CFJ_US
+#define ATTRACT "movie\\all_d1_e.sfd"
+#elif defined(CFJ_EU)
+#define ATTRACT "movie\\all_d1_p.sfd"
+#else
+#define ATTRACT "movie\\all_d1.sfd"
+#endif
+#define ATTRACT_W 320         /* (src/movie.c's frames of it) */
+#define ATTRACT_H 448
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t to_thread = PTHREAD_COND_INITIALIZER, to_game = PTHREAD_COND_INITIALIZER;
@@ -49,6 +60,9 @@ static struct {
 } sound;
 
 static DISC_READER *reader;
+static int attract = -1; /* the attract's movie, its own handle; -1: none */
+static int begun;        /* it plays before the game has asked for it (under lock) */
+static uint32_t first;   /* where frame 0 is in frames: after the last movie's last two, which may still be drawn */
 
 static int read_file(void *user, uint32_t ofst, void *buf, uint32_t size)
 {
@@ -91,10 +105,10 @@ static void play(void)
     mv.ready = d != NULL ? 1 : -1;
     pthread_cond_signal(&to_game);
     while (d != NULL && !mv.stop) {
-        int room = !mv.video_end && mv.made - mv.freed < FRAMES;
+        int room = !mv.video_end && mv.made - mv.freed < (begun ? FRAMES - FRAMES_KEPT : FRAMES);
 
         /* (what the game's thread waits for first: the sound, then the frames) */
-        if (!mv.file_end && sound.base + sound.len < sound.want + (room ? 0 : SOUND_AHEAD)) {
+        if (!mv.file_end && sound.base + sound.len < sound.want + (room ? SOUND_SOME : SOUND_AHEAD)) {
             int end;
 
             pthread_mutex_unlock(&lock);
@@ -103,7 +117,7 @@ static void play(void)
             mv.file_end = end;
             pthread_cond_signal(&to_game);
         } else if (room) {
-            uint32_t *to = frames[mv.made % FRAMES];
+            uint32_t *to = frames[(first + mv.made) % FRAMES];
             int got;
 
             pthread_mutex_unlock(&lock);
@@ -141,7 +155,7 @@ static void *player(void *arg)
     return NULL;
 }
 
-static void ahead_close(void)
+static void stop(void)
 {
     pthread_mutex_lock(&lock);
     if (mv.playing) {
@@ -150,18 +164,21 @@ static void ahead_close(void)
         while (mv.playing) {
             pthread_cond_wait(&to_game, &lock);
         }
-        host_log("movie: %u frames decoded ahead; the game waited for %u, %.1f ms in all, %.1f at most", mv.made,
-                 mv.waits, mv.wait_ns / 1e6, mv.wait_most / 1e6);
+        if (!begun) {
+            host_log("movie: %u frames decoded ahead; the game waited for %u, %.1f ms in all, %.1f at most", mv.made,
+                     mv.waits, mv.wait_ns / 1e6, mv.wait_most / 1e6);
+        }
     }
+    begun = 0;
     pthread_mutex_unlock(&lock);
 }
 
-static int ahead_open(int handle, uint32_t ofst, uint32_t size, int w, int h)
+static void start(int handle, uint32_t ofst, uint32_t size, int w, int h, int early)
 {
     size_t bytes = (size_t)(w + MOVIE_PAD) * (size_t)(h + MOVIE_PAD) * 4;
-    int i, ok;
+    int i;
 
-    ahead_close();
+    stop();
     for (i = 0; i < FRAMES && bytes > frame_bytes; i++) {
         free(frames[i]);
         frames[i] = malloc(bytes);
@@ -171,6 +188,8 @@ static int ahead_open(int handle, uint32_t ofst, uint32_t size, int w, int h)
     }
     frame_bytes = bytes > frame_bytes ? bytes : frame_bytes;
     pthread_mutex_lock(&lock);
+    first = (first + mv.freed + FRAMES_KEPT) % FRAMES;
+    begun = early;
     memset(&mv, 0, sizeof mv);
     mv.handle = handle;
     mv.ofst = ofst;
@@ -180,6 +199,32 @@ static int ahead_open(int handle, uint32_t ofst, uint32_t size, int w, int h)
     mv.playing = 1;
     sound.base = sound.len = 0;
     sound.want = 0;
+    pthread_cond_signal(&to_thread);
+    pthread_mutex_unlock(&lock);
+}
+
+static void begin_attract(void)
+{
+    if (attract >= 0) {
+        start(attract, 0, disc_size(attract), ATTRACT_W, ATTRACT_H, 1);
+    }
+}
+
+static void ahead_close(void)
+{
+    stop();
+    begin_attract();
+}
+
+static int ahead_open(int handle, uint32_t ofst, uint32_t size, int w, int h)
+{
+    int ok;
+
+    if (!begun || ofst != 0 || w != ATTRACT_W || h != ATTRACT_H || !disc_same(handle, attract)) {
+        start(handle, ofst, size, w, h, 0);
+    }
+    pthread_mutex_lock(&lock);
+    begun = 0;
     pthread_cond_signal(&to_thread);
     while (mv.ready == 0) {
         pthread_cond_wait(&to_game, &lock);
@@ -217,7 +262,7 @@ static const uint32_t *ahead_frame(uint32_t no)
         mv.wait_ns += t;
         mv.wait_most = t > mv.wait_most ? t : mv.wait_most;
     }
-    rows = no < mv.made ? frames[no % FRAMES] : NULL;
+    rows = no < mv.made ? frames[(first + no) % FRAMES] : NULL;
     pthread_mutex_unlock(&lock);
     return rows;
 }
@@ -265,5 +310,7 @@ void mister_movie_start(void)
         pthread_setname_np(t, "cfj-movie");
         pthread_detach(t);
         movie_ahead = &ahead;
+        attract = disc_open(ATTRACT);
+        begin_attract();
     }
 }

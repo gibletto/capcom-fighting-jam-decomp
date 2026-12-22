@@ -67,7 +67,7 @@ def build_tools():
     t = work + '/tools'
     os.makedirs(t, exist_ok=True)
     mc = PORT + '/port/ext/monocypher'
-    inc = ['-I', mc, '-I', PORT + '/port/mister']
+    inc = ['-I', mc, '-I', PORT + '/port/front']
     must(['gcc', '-std=gnu11', '-O2', '-Wall', '-Wextra', '-Werror'] + inc +
          [PORT + '/tools/mister/release_sign.c', mc + '/monocypher.c', '-o', t + '/release_sign'])
     keys = {}

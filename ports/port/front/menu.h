@@ -35,6 +35,8 @@ typedef struct {
     const char *note;         /* after the value, dim */
 } MENU_ROW;
 
+enum { MENU_UPDATE_IDLE, MENU_UPDATE_GETTING, MENU_UPDATE_READY, MENU_UPDATE_FAILED };
+
 typedef struct {
     const MENU_ROW *rows;
     int rows_n;
@@ -65,14 +67,19 @@ typedef struct {
     const char *(*mine)(void);
     void (*get)(void);
     void (*remind_off)(void);
+    /* the newer release put in by the game itself; all NULL where it can't be: GET IT opens the page */
+    const char *(*cannot)(void);                      /* why not here, or NULL */
+    void (*install)(void);
+    int (*install_status)(int *percent, const char **why); /* MENU_UPDATE_* */
+    void (*install_stop)(void);                       /* the download stopped, or a failure put away */
 } MENU_HOOKS;
 
 /* the hooks, and the MENU_NEXT_START settings as they start */
 void menu_init(const MENU_HOOKS *hooks);
 int menu_active(void);
 void menu_open(int player);
-/* the note at the start: a newer release is out */
-void menu_open_update(void);
+/* the note at the start: a newer release is out; now: UPDATE NOW picked in it (tests) */
+void menu_open_update(int now);
 void menu_close(void);
 /* the frame, w by h (its pitch w), with the game in it or 0 (black): 640 by 448 or more takes the full look, less
    the half */

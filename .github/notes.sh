@@ -50,10 +50,10 @@ data=$( { [ $arcade = 0 ] || echo "for the arcade version, put MAME's ${q}jam1-d
 saves=$( { [ $ps2 = 0 ] || echo "${q}cfj_memcard1.ps2${q}"; [ $arcade = 0 ] || echo "${q}cfj_backup.bin${q}"; } | list)
 printf '\n## Install\n\n'
 [ $win = 0 ] || cat <<EOF
-- **Windows:** unzip ${q}cfj-windows-$version.zip${q} anywhere and run ${q}cfj.exe${q}. $data. The first start asks for anything it doesn't find. ${q}PLAYING.md${q} has the keys and settings, ${q}NETPLAY.md${q} how to play over a network. Upgrading: copy ${q}cfj.cfg${q} and the saves ($saves) into the new folder.
+- **Windows:** unzip ${q}cfj-windows-$version.zip${q} anywhere and run ${q}cfj.exe${q}. $data. The first start asks for anything it doesn't find. ${q}PLAYING.md${q} has the keys and settings, ${q}NETPLAY.md${q} how to play over a network. Upgrading: from 0.3.0 on the game installs newer releases itself (UPDATE NOW); from an older one, copy ${q}cfj.cfg${q} and the saves ($saves) into the new folder.
 EOF
 [ $lin = 0 ] || cat <<EOF
-- **Linux** (32-bit x86, for a Steam Machine or Steam Deck, or any x86-64 system with Steam's 32-bit libraries): unpack ${q}cfj-linux-$version.tar.gz${q} in your home folder and run ${q}CFJ-i686.AppImage${q}. The data goes beside it, as on Windows. On a Steam Machine, do this in Desktop Mode, then in Steam choose "Add a Non-Steam Game", Browse, and pick the ${q}.AppImage${q} to play it in Game Mode.
+- **Linux** (32-bit x86, for a Steam Machine or Steam Deck, or any x86-64 system with Steam's 32-bit libraries): unpack ${q}cfj-linux-$version.tar.gz${q} in your home folder and run ${q}CFJ-i686.AppImage${q}. The data goes beside it, and upgrading is as on Windows. On a Steam Machine, do this in Desktop Mode, then in Steam choose "Add a Non-Steam Game", Browse, and pick the ${q}.AppImage${q} to play it in Game Mode.
 EOF
 if [ $mis = 1 ]; then
     where=$( { [ $arcade = 0 ] || echo "MAME's ${q}jam1-dvd0.chd${q} (or an ISO of it) and ${q}fghtjam.zip${q} in ${q}games/cfj/arcade/${q}"

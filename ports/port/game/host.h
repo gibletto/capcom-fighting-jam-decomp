@@ -73,6 +73,7 @@ int disc_open(const char *path);
 int disc_read(int handle, uint32_t offset, void *buf, uint32_t size);
 uint32_t disc_size(int handle);
 void disc_close(int handle);
+int disc_same(int a, int b); /* both open, and the same file */
 /* a file of the image to hold in memory (1 when there's room), read by a thread that calls disc_hold_run, which
    returns when it is all there: the steps of 128 KB read; the game's reads from it then cost a copy */
 int disc_hold(const char *path);

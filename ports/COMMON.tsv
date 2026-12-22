@@ -123,8 +123,9 @@ ports/port/pc/pc_menu.h	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_sdl.h		adapte
 ports/port/pc/pc_net.c	gibletto/cvs2-naomi-dc	ports/port/sdl/netplay.c		adapted: its NET_FRONT hooks only (clock, waiting with escape, title, the tell as a message box); no lobby page, room hunt or relaunch yet
 ports/port/pc/pc_net.h	gibletto/cvs2-naomi-dc	ports/port/sdl/netplay.h		adapted: pc_net_connect for net_connect, pc_net_said, pc_net_quit_asked
 ports/port/pc/pc_save.c	gibletto/cvs2-naomi-dc	ports/port/sdl/sdl_save.c		adapted: the saves' writer thread (the memory card, the arcade's backup memory), slots of any size
-ports/port/pc/update_check.c	gibletto/cvs2-naomi-dc	ports/port/sdl/update_check.c		adapted: this game's repo; no install yet
-ports/port/pc/update_check.h	gibletto/cvs2-naomi-dc	ports/port/sdl/update_check.h		adapted: this game's repo; no install yet
+ports/port/pc/update_check.c	gibletto/cvs2-naomi-dc	ports/port/sdl/update_check.c		adapted: this game's repo
+ports/port/pc/update_check.h	gibletto/cvs2-naomi-dc	ports/port/sdl/update_check.h		adapted: this game's repo
+ports/port/pc/update_install.c	gibletto/cvs2-naomi-dc	ports/port/sdl/update_install.c		adapted: this game's packages, its exact folder and its several programs; the restart is pc_start.c's
 ports/port/psp/main_psp.c	gibletto/cvs2-naomi-dc	ports/port/psp/main_psp.c		rewritten here: the four programs' shell over host_main.c and port/front (cfj.cfg, the menu), args.txt's test options
 ports/port/psp/psp_audio.c	gibletto/cvs2-naomi-dc	ports/port/psp/psp_audio.c		rewritten here: snd.c makes the samples, so ours only queues them to the sample rate converter's channel
 ports/port/psp/psp_crash.c	gibletto/cvs2-naomi-dc	ports/port/psp/psp_crash.c		adapted: its way into the kernel's exception handlers through kubridge (the vector, the bus errors' chain, the test fault, giving them back) and its alignment-sanitizer handler; the report here is shorter and writes the held log
@@ -161,8 +162,10 @@ ports/tools/mister/agpl/wrapper/main-mister.patch	gibletto/cvs2-naomi-dc	ports/t
 ports/tools/mister/agpl/wrapper/main-spd-quirk.patch	gibletto/cvs2-naomi-dc	ports/tools/mister/agpl/wrapper/main-spd-quirk.patch		taken as it is: Main's spd_quirk
 ports/tools/mister/agpl/wrapper/main-vrr.patch	gibletto/cvs2-naomi-dc	ports/tools/mister/agpl/wrapper/main-vrr.patch		taken as it is: Main's guard for a pixel clock of 0
 ports/tools/mister/build-hps.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/build-hps.sh		adapted: builds MiSTer_CFJ into build-mister-hps, with upstream's compiler in a pinned image
-ports/tools/mister/build.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/build.sh		adapted: fetches and checks the pinned Pinedra SDK; the game from port/mister/pgo, then build-hps.sh and package.sh
+ports/tools/mister/build.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/build.sh		adapted: fetches and checks the pinned Pinedra SDK; then build-hps.sh and package.sh
 ports/tools/mister/cfj_setup.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/cvs2_setup.sh		adapted: installs from the package and its MANIFEST; MiSTer.ini only checked, its lines printed; no updater
 ports/tools/mister/package.sh	gibletto/cvs2-naomi-dc	ports/tools/mister/package.sh		adapted: CFJ's files, the two programs and their .mgl entries
+ports/tools/mister/release_sign.c	gibletto/cvs2-naomi-dc	ports/tools/maint/update_sign.c		adapted: this port's message (update_sig.h), the MiSTer's packages too
+ports/tools/mister/sign_release.sh	gibletto/cvs2-naomi-dc	ports/tools/maint/sign_release.sh		adapted: signs only packages this machine's own build matches, the MiSTer's too
 ports/tools/ninja_check.sh	gibletto/cvs2-naomi-dc	ports/tools/ninja_check.sh		taken as it is: a build fails on a warning
 ports/tools/psp/build.sh	gibletto/cvs2-naomi-dc	ports/tools/maint/psp_build.sh		adapted: the four programs, CFJ_DECOMP

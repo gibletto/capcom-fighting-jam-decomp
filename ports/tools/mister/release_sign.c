@@ -1,6 +1,7 @@
 /*
- * release_sign.c  The MiSTer packages' release key and signatures, for port/mister/update_verify.c (cfj_verify, which
- * cfj_setup.sh --update runs before it unpacks a download). docs/RELEASE.md has the steps.
+ * release_sign.c  The packages' release key and signatures, for port/mister/update_verify.c (cfj_verify, which
+ * cfj_setup.sh --update runs before it unpacks a download) and port/pc/update_install.c (F1's UPDATE NOW).
+ * docs/RELEASE.md has the steps.
  *
  *     release_sign key SECRET              a new key: its secret seed into the new file SECRET (made only when it
  *                                          isn't there, readable by its owner alone), the public half printed, for
@@ -10,7 +11,7 @@
  *     release_sign check PUBLIC PACKAGE... each package against its .sig and a public key (64 hex digits)
  *
  * Build (Git Bash with MSYS2's gcc, or Linux):
- *     gcc -O2 -I port/ext/monocypher -I port/mister tools/mister/release_sign.c port/ext/monocypher/monocypher.c \
+ *     gcc -O2 -I port/ext/monocypher -I port/front tools/mister/release_sign.c port/ext/monocypher/monocypher.c \
  *         -o release_sign          (Windows: add -lbcrypt)
  *
  * The secret stays with the maintainer: never in a repository, on GitHub or in CI.
@@ -33,6 +34,11 @@
 
 #include "monocypher.h"
 #include "update_sig.h"
+
+/* what a package's signature starts with: the MiSTer's, or the PC's */
+static const char* kind_of(const char* path) {
+    return strncmp(update_base(path), "cfj-mister-", 11) == 0 ? UPDATE_SIG_MISTER : UPDATE_SIG_PC;
+}
 
 static int fresh_bytes(unsigned char* p, size_t n) {
 #ifdef _WIN32
@@ -117,7 +123,7 @@ static int sign(const char* key, char** pkgs, int n) {
         return 1;
     }
     for (i = 0; i < n; i++) {
-        size_t len = update_message(pkgs[i], msg);
+        size_t len = update_message(kind_of(pkgs[i]), pkgs[i], msg);
         FILE* f;
         if (len == 0 || (size_t)snprintf(out, sizeof out, "%s.sig", pkgs[i]) >= sizeof out) {
             fprintf(stderr, "release_sign: %s can't be read, or its name is too long\n", pkgs[i]);
@@ -151,7 +157,7 @@ static int check(const char* pub_hex, char** pkgs, int n) {
         return 2;
     }
     for (i = 0; i < n; i++) {
-        size_t len = update_message(pkgs[i], msg), got = 0;
+        size_t len = update_message(kind_of(pkgs[i]), pkgs[i], msg), got = 0;
         FILE* f;
         snprintf(path, sizeof path, "%s.sig", pkgs[i]);
         if ((f = fopen(path, "rb")) != NULL) {

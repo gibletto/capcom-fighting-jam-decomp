@@ -19,6 +19,7 @@
 #include "pc_menu.h"
 #include "pc_net.h"
 #include "snd.h"
+#include "net_play.h"
 #include "update_check.h"
 
 enum { LAYER_W = 640, LAYER_H = 480, TEST_FRAMES = 10 };
@@ -132,6 +133,7 @@ void front_window(SDL_Window *w, SDL_Renderer *r, int kind)
         front_place(window);
     }
     if (!front_test_run) {
+        update_tidy();
         update_start();
         osc_init();
     }
@@ -331,11 +333,24 @@ int front_event(const SDL_Event *e)
     return 0;
 }
 
+static int updated;
+
 int front_paused(void)
 {
     card_check();
-    if (!front_test_run && !menu_active() && update_note_due()) {
-        menu_open_update();
+    if (!front_test_run && !menu_active() && !net_on() && update_note_due()) {
+        const char *now = getenv("CFJ_UPDATE_NOW"); /* (tests: UPDATE NOW picked) */
+
+        menu_open_update(now != NULL && atoi(now) != 0);
+    }
+    if (!updated && update_status(NULL, NULL) == UPDATE_READY) {
+        SDL_Event quit = { SDL_EVENT_QUIT };
+
+        updated = 1; /* the new one is in: this one closes as ever, saves and all, then starts it */
+        if (!front_relaunch(front_program)) {
+            host_log("update: start the game again to play the new version");
+        }
+        SDL_PushEvent(&quit);
     }
     return menu_active();
 }

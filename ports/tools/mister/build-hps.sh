@@ -27,10 +27,12 @@ cp "$here/agpl/wrapper/cfj_wrapper.cpp" "$here/agpl/wrapper/cfj_joy_shm.h" "$her
 vdate=$(git -C "$src" log -1 --format=%cd --date=format:%y%m%d "$commit")
 
 docker build -q -t "$img" "$(host "$here/hps")" > /dev/null
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(host "$src"):/src" -w /src "$img" \
-	make -f Makefile.cfj VDATE="$vdate" > "$out/hps.log" 2>&1 || {
+# (in the container's own file system: through a share of a Windows folder it's far slower)
+(cd "$src" && tar -cf - --exclude=./.git --exclude=./bin .) | MSYS_NO_PATHCONV=1 docker run --rm -i \
+	-v "$(host "$out"):/out" "$img" sh -c "mkdir -p /src && cd /src && tar -xf - &&
+		make -f Makefile.cfj VDATE=$vdate && cp bin/MiSTer_CFJ /out/" > "$out/hps.log" 2>&1 || {
 	grep -E "error|Error" "$out/hps.log" | head -20
+	tail -n 3 "$out/hps.log"
 	exit 1
 }
-cp "$src/bin/MiSTer_CFJ" "$out/MiSTer_CFJ"
 ls -l "$out/MiSTer_CFJ"

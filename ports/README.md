@@ -66,7 +66,7 @@ Every build is 32-bit, as the game assumes, and needs the decomp's tree around t
 - **PSP:** the pspdev toolchain: `tools/psp/build.sh` (in WSL or Linux) builds the four programs' EBOOTs in
   `build-psp`, and `tools/psp/package.sh` makes `cfj-psp-VERSION.zip`. `docs/PSP.md` covers playing on it.
 - **MiSTer:** `tools/mister/build.sh VERSION OUTDIR` (Docker; Git Bash on Windows) builds the release as CI does:
-  the Pinedra SDK it pins, the game in `tools/mister/Dockerfile`'s toolchain from the profile in `port/mister/pgo`,
+  the Pinedra SDK it pins, the game in `tools/mister/Dockerfile`'s toolchain,
   `MiSTer_CFJ` and the package. By hand: `docker build -t cfj-bullseye-armhf tools/mister`, then CMake with
   `-DCMAKE_TOOLCHAIN_FILE=port/cmake/mister.cmake` in that image. It builds the headless programs, and with
   `-DCFJ_GPU_SDK=DIR` (the Pinedra SDK, its `include/SDL2` and `lib/`) a program for each version
@@ -74,8 +74,7 @@ Every build is 32-bit, as the game assumes, and needs the decomp's tree around t
   SDL2 and OpenGL 1.4 (`port/gpu/gpu_gl1.c`), run with the libraries of the player's install of the core, and the
   sound through its SDL2. `tools/mister/build-hps.sh` builds `MiSTer_CFJ`, the MiSTer main the game starts from
   (`tools/mister/agpl`), and `tools/mister/package.sh VERSION BUILD OUTDIR` makes the package that
-  `tools/mister/cfj_setup.sh` installs. The MiSTer's programs are built profile-guided from `port/mister/pgo` by
-  default (`docs/RELEASE.md`).
+  `tools/mister/cfj_setup.sh` installs.
 
 ## Testing
 

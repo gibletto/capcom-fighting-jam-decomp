@@ -16,6 +16,7 @@
 
 #include "host.h"
 #include "pc_front.h"
+#include "update_check.h"
 
 #ifdef _WIN32
 #define EXE ".exe"
@@ -309,12 +310,21 @@ static void quote(char *out, size_t size, const char *arg)
 void front_end(void)
 {
     char path[1100];
+#ifndef _WIN32
+    char flag[16] = ""; /* the version's, for the launcher */
+#endif
     int i;
 
     if (relaunch < 0) {
         return;
     }
     binary(relaunch, path, sizeof path);
+#if !defined(_WIN32) && defined(CFJ_PC_RENDER) /* (not the launcher, which updates nothing) */
+    if (update_status(NULL, NULL) == UPDATE_READY) {
+        snprintf(path, sizeof path, "%s", update_image()); /* the new AppImage, not the old one's program */
+        snprintf(flag, sizeof flag, "--%s", front_programs[relaunch].name);
+    }
+#endif
     host_log("relaunch: %s", path);
 #ifdef _WIN32
     {
@@ -348,13 +358,16 @@ void front_end(void)
     }
 #else
     {
-        char **args = malloc(sizeof *args * (size_t)(run_argc + 3));
+        char **args = malloc(sizeof *args * (size_t)(run_argc + 4));
         int n = 1;
 
         if (args == NULL) {
             return;
         }
         args[0] = path;
+        if (flag[0] != 0) {
+            args[n++] = flag;
+        }
         for (i = 1; i < run_argc; i++) {
             if (kept_option(i) != NULL) {
                 args[n++] = run_argv[i];

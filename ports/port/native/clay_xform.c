@@ -264,15 +264,17 @@ static void tex_transform(ClayQ *st, const ClayQ *t)
    quadword; tex the texture matrix (or NULL); in_qw a vertex's quadwords */
 static inline __attribute__((always_inline)) int strip(const ClayQ *m, const ClayQ *colour_mat, const ClayQ *fade,
                                                        int textured, const ClayQ *tex, int in_qw, ClayCarry *carry,
-                                                       const ClayView *view, const ClayQ *in, int n, GpuVertex *out)
+                                                       const ClayView *view, const ClayQ *in, int n, ClayTris *out)
 {
-    GpuVertex a = carry->held[0], b = carry->held[1];
+    GpuVertex *v = out->v;
+    uint16_t *x = out->x;
     uint32_t clipf = carry->clip;
     int tm = tame_matrices(m, 8), k, tris = 0;
 
+    v[0] = carry->held[0];
+    v[1] = carry->held[1];
     for (k = 0; k < n; k++, in += in_qw) {
         ClayQ screen, clipped, stq, colour;
-        GpuVertex g;
         uint32_t adc = (uint16_t)in[0].u[3];
         float q;
 
@@ -307,19 +309,18 @@ static inline __attribute__((always_inline)) int strip(const ClayQ *m, const Cla
         }
         ftoi_all(&screen, 16.0f);
         screen.u[3] = adc;
-        if (gpu_vertex(&g, view, textured ? &stq : NULL, &colour, &screen)) {
-            out[0] = a;
-            out[1] = b;
-            out[2] = g;
-            out += 3;
+        if (gpu_vertex(&v[k + 2], view, textured ? &stq : NULL, &colour, &screen)) {
+            x[0] = (uint16_t)k;
+            x[1] = (uint16_t)(k + 1);
+            x[2] = (uint16_t)(k + 2);
+            x += 3;
             tris++;
         }
-        a = b;
-        b = g;
     }
-    carry->held[0] = a;
-    carry->held[1] = b;
+    carry->held[0] = v[n];
+    carry->held[1] = v[n + 1];
     carry->clip = clipf;
+    out->nv = n + 2;
     return tris;
 }
 
@@ -519,8 +520,9 @@ static int clip_plane(uint32_t *clipf, const ClayQ *in, ClayQ *out, int n, float
 
 /* the triangle of the stage (clip-space position, colour and ST of each of the last three vertices, the oldest
    first) cut against z-, z+, x-, x+, y- and y+, and what's left drawn as a fan through the matrix fan: its
-   triangles to out; their count */
-static int clip_triangle(uint32_t *clipf, const ClayQ *stage, const ClayQ *fan, const ClayView *view, GpuVertex *out)
+   vertices after out's, its triangles' corners to x; their count */
+static int clip_triangle(uint32_t *clipf, const ClayQ *stage, const ClayQ *fan, const ClayView *view, ClayTris *out,
+                         uint16_t *x)
 {
     static const struct {
         float s;
@@ -531,8 +533,7 @@ static int clip_triangle(uint32_t *clipf, const ClayQ *stage, const ClayQ *fan, 
         { 1.0f, 0, 0x40, 0x01 },   { -1.0f, 1, 0x200, 0x08 }, { 1.0f, 1, 0x100, 0x04 },
     };
     ClayQ a[30], b[30], *in = a, *o = b, *t;
-    GpuVertex first = { 0 }, prev = { 0 }, g;
-    int n = 3, k, f, tris = 0;
+    int n = 3, k, f, tris = 0, first = out->nv;
 
     for (k = 0; k < 3; k++) {
         in[3 * k] = stage[8 - 3 * k];
@@ -566,17 +567,15 @@ static int clip_triangle(uint32_t *clipf, const ClayQ *stage, const ClayQ *fan, 
         scale_clean(&screen, q, 4);
         scale(&st, q, 3);
         ftoi_all(&screen, 16.0f);
-        if (gpu_vertex(&g, view, &st, &colour, &screen) && k >= 2) {
-            out[3 * tris] = first;
-            out[3 * tris + 1] = prev;
-            out[3 * tris + 2] = g;
+        if (gpu_vertex(&out->v[first + k], view, &st, &colour, &screen) && k >= 2) {
+            x[0] = (uint16_t)first;
+            x[1] = (uint16_t)(first + k - 1);
+            x[2] = (uint16_t)(first + k);
+            x += 3;
             tris++;
         }
-        if (k == 0) {
-            first = g;
-        }
-        prev = g;
     }
+    out->nv = first + n;
     return tris;
 }
 
@@ -587,18 +586,21 @@ static int clip_triangle(uint32_t *clipf, const ClayQ *stage, const ClayQ *fan, 
 static inline __attribute__((always_inline)) int strip_clipper(const ClayQ *m, const ClayQ *light, const ClayQ *tex,
                                                                const ClayQ *fan, const ClayQ *fog, ClayCarry *carry,
                                                                const ClayView *view, const ClayQ *in, int n,
-                                                               GpuVertex *out)
+                                                               ClayTris *out)
 {
     static const uint32_t planes_out[6] = { 0xFDF7DF, 0xFEFBEF, 0xFF7DF7, 0xFFBEFB, 0xFFDF7D, 0xFFEFBE };
-    static GpuVertex strip_tris[3 * 1024];
+    static uint16_t strip_x[3 * 1024];
     ClayQ *s = carry->clip_stage;
-    GpuVertex a = carry->held[0], b = carry->held[1], *st_out = strip_tris;
+    GpuVertex *v = out->v;
+    uint16_t *x = strip_x;
     uint32_t clipf = carry->clip;
     int tm = tame_matrices(m, 8), k, fans = 0, tris = 0;
 
+    v[0] = carry->held[0];
+    v[1] = carry->held[1];
+    out->nv = n + 2; /* (the fans' vertices after the strip's) */
     for (k = 0; k < n; k++, in += 3) {
         ClayQ screen, clipped, colour = in[1], st = in[2], stq, old5 = s[5], old2 = s[2];
-        GpuVertex g;
         uint32_t adc = (uint16_t)in[0].u[3];
         float q, w;
 
@@ -641,7 +643,7 @@ static inline __attribute__((always_inline)) int strip_clipper(const ClayQ *m, c
                 out_whole |= fcor(clipf, planes_out[j]);
             }
             if (!out_whole) {
-                fans += clip_triangle(&clipf, s, fan, view, &out[3 * fans]);
+                fans += clip_triangle(&clipf, s, fan, view, out, &out->x[3 * fans]);
             }
             adc = 0x8000;
         }
@@ -656,19 +658,17 @@ static inline __attribute__((always_inline)) int strip_clipper(const ClayQ *m, c
             adc = (uint16_t)(adc + (uint16_t)ftoi(f, 16.0f));
         }
         screen.u[3] = adc;
-        if (gpu_vertex(&g, view, &stq, &colour, &screen)) {
-            st_out[0] = a;
-            st_out[1] = b;
-            st_out[2] = g;
-            st_out += 3;
+        if (gpu_vertex(&v[k + 2], view, &stq, &colour, &screen)) {
+            x[0] = (uint16_t)k;
+            x[1] = (uint16_t)(k + 1);
+            x[2] = (uint16_t)(k + 2);
+            x += 3;
             tris++;
         }
-        a = b;
-        b = g;
     }
-    memcpy(&out[3 * fans], strip_tris, (size_t)tris * 3 * sizeof out[0]);
-    carry->held[0] = a;
-    carry->held[1] = b;
+    memcpy(&out->x[3 * fans], strip_x, (size_t)tris * 3 * sizeof strip_x[0]);
+    carry->held[0] = v[n];
+    carry->held[1] = v[n + 1];
     carry->clip = clipf;
     return fans + tris;
 }
@@ -720,7 +720,12 @@ int clay_xform_in_qw(int prog)
 
 int clay_xform_room(int prog, int n)
 {
-    /* (a clipper's triangle cut by six planes is a fan of seven at most) */
+    /* (a clipper's triangle cut by six planes is a fan of nine vertices at most) */
+    return programs[prog].kind == CLIPPER ? 10 * n + 2 : n + 2;
+}
+
+int clay_xform_corners(int prog, int n)
+{
     return programs[prog].kind == CLIPPER ? 3 * 8 * n : 3 * n;
 }
 
@@ -733,14 +738,13 @@ void clay_xform_header(int prog, ClayCarry *c, const ClayQ *in, const ClayQ *gif
     }
 }
 
-int clay_xform_strip(int prog, ClayCarry *c, const ClayView *view, const ClayQ *m, const ClayQ *in, int n,
-                     const ClayQ *giftag, GpuVertex *out)
+static int strip_run(int prog, ClayCarry *c, const ClayView *view, const ClayQ *m, const ClayQ *in, int n,
+                     ClayTris *out)
 {
     const ClayQ *mm = programs[prog].faded ? &m[1] : m, *fade = programs[prog].faded ? &m[0] : NULL;
     const ClayQ *tex = programs[prog].tex ? &m[programs[prog].tex] : NULL;
     ClayQ colour;
 
-    (void)giftag;
     switch (programs[prog].kind) {
     case MATERIAL:
         programs[prog].material(&colour, m, &c->material);
@@ -766,4 +770,11 @@ int clay_xform_strip(int prog, ClayCarry *c, const ClayView *view, const ClayQ *
         return fade != NULL ? strip(mm, NULL, fade, 0, NULL, 2, c, view, in, n, out)
                             : strip(mm, NULL, NULL, 0, NULL, 2, c, view, in, n, out);
     }
+}
+
+void clay_xform_strip(int prog, ClayCarry *c, const ClayView *view, const ClayQ *m, const ClayQ *in, int n,
+                      const ClayQ *giftag, ClayTris *out)
+{
+    (void)giftag;
+    out->nt = strip_run(prog, c, view, m, in, n, out);
 }

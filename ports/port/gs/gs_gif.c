@@ -872,6 +872,13 @@ static void clut_loaded(void)
 
 /* ---- the registers and the vertex queue ---- */
 
+static void draw_state(GSDrawState *st);
+
+void gs_draw_state_now(GSDrawState *st)
+{
+    draw_state(st);
+}
+
 static void draw_state(GSDrawState *st)
 {
     uint32_t attr = GS_BITS(gs.prmodecont, 0, 1) ? (uint32_t)gs.prim : (uint32_t)gs.prmode;
@@ -2428,6 +2435,14 @@ static const uint32_t *dma_ptr(uint32_t addr)
     return (const uint32_t *)(uintptr_t)(addr & 0x0FFFFFF0);
 }
 
+int (*gs_vif1_walk)(const uint32_t *w, int n);
+
+/* VIF1's n words at w: to VIF1, or walked on the host */
+static int vif1(const uint32_t *w, int n)
+{
+    return gs_vif1_walk != NULL && gs_native != NULL ? gs_vif1_walk(w, n) : vif_words(w, n);
+}
+
 /* the qwc quadwords at p to the channel */
 static int dma_out(int channel, const uint32_t *p, int qwc)
 {
@@ -2438,7 +2453,7 @@ static int dma_out(int channel, const uint32_t *p, int qwc)
         gs_gif(p, qwc);
         return 0;
     }
-    return vif_words(p, qwc * 4);
+    return vif1(p, qwc * 4);
 }
 
 static void dma_chain(int channel, const void *tagp, int tte, int tie)
@@ -2460,7 +2475,7 @@ static void dma_chain(int channel, const void *tagp, int tte, int tie)
         gs_prof.tags++;
         if (tte && channel == 1 && tag[2] == GS_MARK && gs_mark != NULL) {
             gs_mark(tag[3]);
-        } else if (tte && channel == 1 && !gs_sends_off && vif_words(tag + 2, 2) < 0) {
+        } else if (tte && channel == 1 && !gs_sends_off && vif1(tag + 2, 2) < 0) {
             return;
         }
         switch (id) {

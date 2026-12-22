@@ -182,6 +182,8 @@ struct SFD_DEC {
     plm_video_t *video;
     plm_frame_t *frame; /* the last decoded */
     int ended;          /* the demuxer's at the file's end */
+    void (*sound)(void *user, const uint8_t *p, uint32_t n); /* takes the sound's packets (NULL: they're dropped) */
+    void *sound_user;
 };
 
 struct SFD_AUDIO {
@@ -247,8 +249,15 @@ static int demux_one(SFD_DEC *d)
     }
     if (p->type == PLM_DEMUX_PACKET_VIDEO_1) {
         plm_buffer_write(d->vbuf, p->data, p->length);
+    } else if (p->type == AUDIO_STREAM && d->sound != NULL) {
+        d->sound(d->sound_user, p->data, (uint32_t)p->length);
     }
     return p->type;
+}
+
+int sfd_dec_demux(SFD_DEC *d)
+{
+    return demux_one(d);
 }
 
 static void load_video(plm_buffer_t *buf, void *user)
@@ -256,15 +265,19 @@ static void load_video(plm_buffer_t *buf, void *user)
     SFD_DEC *d = user;
     int t;
 
-    (void)buf;
     do {
         t = demux_one(d);
     } while (t != -1 && t != PLM_DEMUX_PACKET_VIDEO_1);
+    if (t == -1) {
+        /* (again: the buffer takes its end from its length now, and sfd_dec_demux may have come to the file's before) */
+        plm_buffer_signal_end(buf);
+    }
 }
 
-SFD_DEC *sfd_dec_open(SFD_READ read, void *user, uint32_t size)
+static SFD_DEC *dec_open(SFD_READ read, void *user, uint32_t size,
+                         void (*sound)(void *user, const uint8_t *p, uint32_t n), void *sound_user)
 {
-    SFD_DEC *d = arena_alloc(sizeof *d);
+    SFD_DEC *d = any_alloc(sizeof *d);
 
     if (d == NULL) {
         return NULL;
@@ -273,6 +286,8 @@ SFD_DEC *sfd_dec_open(SFD_READ read, void *user, uint32_t size)
     d->src.read = read;
     d->src.user = user;
     d->src.size = size;
+    d->sound = sound;
+    d->sound_user = sound_user;
     d->in = plm_buffer_create_with_capacity(CHUNK * 2);
     plm_buffer_set_load_callback(d->in, load_in, &d->src);
     d->demux = plm_demux_create(d->in, 0);
@@ -286,6 +301,22 @@ SFD_DEC *sfd_dec_open(SFD_READ read, void *user, uint32_t size)
     return d;
 }
 
+SFD_DEC *sfd_dec_open(SFD_READ read, void *user, uint32_t size)
+{
+    return dec_open(read, user, size, NULL, NULL);
+}
+
+SFD_DEC *sfd_dec_open_host(SFD_READ read, void *user, uint32_t size,
+                           void (*sound)(void *user, const uint8_t *p, uint32_t n), void *sound_user)
+{
+    SFD_DEC *d;
+
+    outside = 1;
+    d = dec_open(read, user, size, sound, sound_user);
+    outside = 0;
+    return d;
+}
+
 void sfd_dec_close(SFD_DEC *d)
 {
     if (d == NULL) {
@@ -295,7 +326,7 @@ void sfd_dec_close(SFD_DEC *d)
     plm_buffer_destroy(d->vbuf);
     plm_demux_destroy(d->demux);
     plm_buffer_destroy(d->in);
-    arena_free(d);
+    any_free(d);
 }
 
 void sfd_dec_info(const SFD_DEC *d, int *w, int *h, uint32_t *rate_num, uint32_t *rate_den)
@@ -381,10 +412,35 @@ static inline void row16(uint32_t *o, const uint8_t *yr, const uint8_t *crr, con
 }
 #endif
 
+/* cols (16 at most) of a row's pixels, from its luma and its chroma's rows */
+static inline void row_px(uint32_t *o, const uint8_t *yr, const uint8_t *crr, const uint8_t *cbr, int cols)
+{
+    int x;
+
+#if defined(__ARM_NEON)
+    if (cols == 16) {
+        row16(o, yr, crr, cbr);
+        return;
+    }
+#endif
+    for (x = 0; x < cols; x += 2) {
+        /* BT.601, as pl_mpeg's own conversion: a pair of pixels shares its chroma */
+        int cr = crr[x >> 1] - 128, cb = cbr[x >> 1] - 128;
+        int r = (cr * 104597) >> 16, g = (cb * 25674 + cr * 53278) >> 16, b = (cb * 132201) >> 16;
+        int yy = ((yr[x] - 16) * 76309) >> 16;
+
+        o[x] = clamp8(yy + r) | clamp8(yy - g) << 8 | clamp8(yy + b) << 16 | 0x80u << 24;
+        if (x + 1 < cols) {
+            yy = ((yr[x + 1] - 16) * 76309) >> 16;
+            o[x + 1] = clamp8(yy + r) | clamp8(yy - g) << 8 | clamp8(yy + b) << 16 | 0x80u << 24;
+        }
+    }
+}
+
 void sfd_dec_blocks(const SFD_DEC *d, uint32_t *out, int w, int h)
 {
     const plm_frame_t *f = d->frame;
-    int fw, fh, bx, by, x, y;
+    int fw, fh, bx, by, y;
 
     if (f == NULL || (int)f->width < w || (int)f->height < h) {
         memset(out, 0, (size_t)w * h * 4); /* (what no frame's pixel covers) */
@@ -411,26 +467,38 @@ void sfd_dec_blocks(const SFD_DEC *d, uint32_t *out, int w, int h)
                 yr = f->y.data + (size_t)py * f->y.width + bx * 16;
                 crr = f->cr.data + (size_t)(py >> 1) * f->cr.width + bx * 8;
                 cbr = f->cb.data + (size_t)(py >> 1) * f->cb.width + bx * 8;
-#if defined(__ARM_NEON)
-                if (cols == 16) {
-                    row16(o, yr, crr, cbr);
-                    continue;
-                }
-#endif
-                for (x = 0; x < cols; x += 2) {
-                    /* BT.601, as pl_mpeg's own conversion: a pair of pixels shares its chroma */
-                    int cr = crr[x >> 1] - 128, cb = cbr[x >> 1] - 128;
-                    int r = (cr * 104597) >> 16, g = (cb * 25674 + cr * 53278) >> 16, b = (cb * 132201) >> 16;
-                    int yy = ((yr[x] - 16) * 76309) >> 16;
-
-                    o[x] = clamp8(yy + r) | clamp8(yy - g) << 8 | clamp8(yy + b) << 16 | 0x80u << 24;
-                    if (x + 1 < cols) {
-                        yy = ((yr[x + 1] - 16) * 76309) >> 16;
-                        o[x + 1] = clamp8(yy + r) | clamp8(yy - g) << 8 | clamp8(yy + b) << 16 | 0x80u << 24;
-                    }
-                }
+                row_px(o, yr, crr, cbr, cols);
             }
         }
+    }
+}
+
+void sfd_dec_rows(const SFD_DEC *d, uint32_t *out, int w, int h, int pad)
+{
+    const plm_frame_t *f = d->frame;
+    int fw = f != NULL ? (int)f->width : 0, fh = f != NULL ? (int)f->height : 0, row = w + pad, x, y;
+
+    fw = fw < w ? fw : w;
+    for (y = 0; y < h; y++) {
+        uint32_t *o = out + (size_t)y * (size_t)row;
+
+        if (y >= fh) {
+            memset(o, 0, (size_t)row * 4);
+            continue;
+        }
+        for (x = 0; x < fw; x += 16) {
+            row_px(o + x, f->y.data + (size_t)y * f->y.width + x, f->cr.data + (size_t)(y >> 1) * f->cr.width + x / 2,
+                   f->cb.data + (size_t)(y >> 1) * f->cb.width + x / 2, fw - x < 16 ? fw - x : 16);
+        }
+        for (x = fw; x < w; x++) {
+            o[x] = 0;
+        }
+        for (x = w; x < row; x++) {
+            o[x] = o[w - 1];
+        }
+    }
+    for (y = h; y < h + pad; y++) {
+        memcpy(out + (size_t)y * (size_t)row, out + (size_t)(h - 1) * (size_t)row, (size_t)row * 4);
     }
 }
 

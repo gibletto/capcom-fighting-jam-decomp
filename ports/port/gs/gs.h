@@ -191,11 +191,15 @@ extern void (*gs_mark)(uint32_t at);
    (the rows that go on from the GS_CMD_TEX before it) */
 #define GS_TEX_CUT 0x10000u
 #define GS_TEX_ON 0x20000u
+/* and a movie's frame, drawn from its rows where they are (native.h's native_tex_frame) */
+#define GS_TEX_FRAME 0x40000u
 #define GS_CMD_BIND 0x07000000u
 #define GS_CMD_KIND 0xFF000000u
 #define GS_CMD_ARG 0x00FFFFFFu
 /* runs n words of them, after what was sent before (through the pipe when it's on) */
 void gs_commands(const uint32_t *w, size_t n);
+/* the FINISH writes found since it was last asked (for the GS interrupt at a chain's end) */
+int gs_finish_taken(void);
 /* sends VIF1 or the GIF qwc quadwords at p (normal mode) */
 void gs_dma_normal(int channel, const void *p, int qwc);
 /* GIF data, path 1 to 3: qwc quadwords; the GIF keeps its place between calls (an IMAGE may span DIRECTs) */
@@ -319,6 +323,10 @@ extern const GSNative *gs_native;
    (native_queue_unseen), so the registers stay as the last frame drawn left them, in order with its sends */
 extern int gs_nodraw;
 extern int gs_sends_off;
+/* native_clay.c's walk of VIF1's words, in place of VIF1 and VU1 when set (the native renderer's) */
+extern int (*gs_vif1_walk)(const uint32_t *w, int n);
+/* the primitives' state as the registers have it now */
+void gs_draw_state_now(GSDrawState *st);
 void gs_replay_nodraw(int on);
 /* counts the register writes that change a primitive's state (all but the vertex's own; for the native side, only
    those that change it, a TEX0's CLUT load too) */

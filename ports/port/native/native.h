@@ -76,6 +76,13 @@ void flPS2NativeTextureWritten(unsigned int th);
    to draw from until sent whole. */
 void native_tex_sent(native_u32 id, int lv, native_u32 psm, native_u32 tbp, int tw, int th, int x, int y, int rw,
                      int rh, const void *src, native_u64 key, int carry);
+/* a movie's frame, w by h of 32-bit texels, texture id's only level: drawn from rows as they are (each of w and
+   NATIVE_FRAME_PAD texels, NATIVE_FRAME_PAD rows more after the last), which stay as they are until the next is sent */
+#define NATIVE_FRAME_PAD 8
+void native_tex_frame(native_u32 id, native_u32 tbp, int w, int h, const void *rows, native_u64 key);
+/* a Sofdec frame's buffmt when it's such rows (cri_host.c's, with movie_ahead): in the 8 bits an enum has on the
+   3DS */
+#define NATIVE_SFD_ROWS 0x80
 /* the next TEX0 written names texture tex and palette pal (ids as above; 0: none) */
 void native_tex_bind(native_u32 tex, native_u32 pal);
 /* whether the host's copy of id's level 0, as the queue leaves it, has the texels key names (a send's key, 0:
@@ -120,11 +127,10 @@ const uint32_t *native_queue_run(uint32_t at, size_t *n);
 /* an unseen frame's run, n words at w: only what leaves memory as a seen frame's run would, handed to run in pieces
    (the textures sent, and the transfers to VRAM with their registers); nothing drawn */
 void native_queue_unseen(const uint32_t *w, size_t n, void (*run)(const uint32_t *w, size_t n));
-/* native_direct.c's: the direct path's commands, a register written as an A+D would, and its markers taken from
-   gs_commands */
-void native_direct_commands(const uint32_t *w, size_t n);
-void native_direct_reg(int reg, uint64_t v);
-void native_direct_start(void);
+/* native_clay.c's: a VU1 program, the game's Vu1Code_ array (its name less that), for the walk; and the walk in
+   place of VIF1 and VU1 */
+void native_clay_program(const char *name, const void *blob, uint32_t size);
+void native_clay_start(void);
 #endif
 
 #endif

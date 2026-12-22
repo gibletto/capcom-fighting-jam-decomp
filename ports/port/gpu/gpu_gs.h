@@ -80,7 +80,8 @@ typedef struct {
     int clear;            /* GPU_CLEAR_ bits */
     uint32_t clear_rgba;  /* a clear's colour (the frame's, alpha 128 as 1) */
     float clear_z;        /* and Z, 0 to 1 as a vertex's */
-    int first, count;     /* its vertices, a triangle list */
+    int first, count;     /* its vertices: a triangle list, or, with nx, those its corners name */
+    int x0, nx;           /* its triangles' corners in the pass's x (nx 0: none, its vertices the list) */
     uint32_t key;
     float blend_const;    /* FIX / 128, for GPU_F_CONST */
     int sx0, sy0, sx1, sy1; /* the scissor, ends excluded */
@@ -103,6 +104,8 @@ typedef struct {
     int w, h;
     const GpuVertex *v;
     int nv;
+    const uint16_t *x; /* corners, each a vertex of v's (GpuApi's corners: else none) */
+    int nx;
     const GpuDraw *d;
     int nd;
 } GpuPass;
@@ -126,6 +129,8 @@ typedef struct {
     /* or NULL (passes drawn before the next starts): until the passes given that drew from image im are drawn, as
        its texels where they are are about to change (a back end that draws beside the CPU) */
     void (*image_wait)(GpuImage *im);
+    /* it takes draws whose triangles share vertices (GpuDraw's nx); without, each is given as a triangle list */
+    int corners;
 } GpuApi;
 
 /* the batches drawn by back end api from now on */

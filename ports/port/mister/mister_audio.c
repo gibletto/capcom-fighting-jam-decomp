@@ -4,13 +4,14 @@
    game's thread only copies. The frames' timer and the core's clock drift apart, so the callback stretches the
    samples by up to 0.5% to hold the ring there; where it runs dry (a pause, a slow frame), what's left fades out,
    silence fills in until it holds three frames again, and they fade in. A frame rate away from the game's own
-   (cfj.cfg's rate, or a screen the swap waits for at another) is measured by the game's thread over two seconds of
-   frames on time, and the taking goes at that pace, so the sound keeps up, its pitch with the speed.
+   (cfj.cfg's rate, or a screen the swap waits for at another) is measured by the game's thread, over 64 frames'
+   lengths at a time, and the taking goes at that pace, so the sound keeps up, its pitch with the speed.
    The game's slow frames (a fight's set-up, a load) mostly come in silence, so once the sound has been silent for a
    few frames the game's thread pads the ring with more silence, sixteen frames deep, and the next sound's start the
    callback finds with only silence before it: that silence is skipped down to six frames, and the stretch brings the
    ring back to three from there. */
 #include <SDL.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -196,30 +197,50 @@ void mister_audio_volume(int percent)
     __atomic_store_n(&volume, percent < 0 ? 0 : percent > 100 ? 100 : percent, __ATOMIC_RELAXED);
 }
 
-/* the frames' pace: two seconds of them, each on time (a late one or a pause starts the count again) */
+static int by_length(const void *a, const void *b)
+{
+    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
+
+    return x < y ? -1 : x > y;
+}
+
+/* the frames' pace: the middle half of 64 frames' lengths, so that neither the late ones nor the short ones that catch
+   up after them count (counting those kept the ring near empty) */
 static void measure(void)
 {
-    static uint64_t from, last;
-    static unsigned frames;
+    static uint64_t last;
+    static uint32_t length[64]; /* us */
+    static int n;
     struct timespec t;
     uint64_t now;
 
     clock_gettime(CLOCK_MONOTONIC, &t);
-    now = (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
-    if (last == 0 || now - last > 25000000u) {
-        from = now, frames = 0;
-    } else if (++frames, now - from >= 2000000000u) {
-        double r = frames * 1e9 / (now - from) * frame_samples() / SND_RATE, was = pace_ppm / 1e6;
+    now = (uint64_t)t.tv_sec * 1000000u + (uint64_t)t.tv_nsec / 1000u;
+    if (last != 0 && now - last < 100000) {
+        length[n++] = (uint32_t)(now - last);
+    }
+    last = now;
+    if (n == 64) {
+        uint32_t sum = 0;
+        double r, was = pace_ppm / 1e6;
+        int i;
 
+        qsort(length, 64, sizeof length[0], by_length);
+        for (i = 16; i < 48; i++) {
+            sum += length[i];
+        }
+        n = 0;
+        if (length[47] - length[16] > 600) {
+            return; /* (a load's frames: too uneven to tell) */
+        }
+        r = 32e6 / sum * frame_samples() / SND_RATE;
         r = r < 0.94 ? 0.94 : r > 1.03 ? 1.03 : r;
         r = was + (r - was) * 0.5;
         if ((uint32_t)(r * 1e6) / 2000 != pace_ppm / 2000) {
             host_log("audio: the frames' pace %.4f of the sound's", r);
         }
         __atomic_store_n(&pace_ppm, (uint32_t)(r * 1e6), __ATOMIC_RELAXED);
-        from = now, frames = 0;
     }
-    last = now;
 }
 
 /* n samples into the ring (s NULL: silence), if it has the room */
@@ -300,8 +321,8 @@ void mister_audio_close(void)
     if (out != 0) {
         SDL_CloseAudioDevice(out);
         host_log("audio: %u frames played, %u ran dry, %u dropped; %u sounds after the padding (%.1f frames padded), "
-                 "at most %.1f frames queued at one", played, dry, dropped, starts, padded / frame_samples(),
-                 kept_most / frame_samples());
+                 "at most %.1f frames queued at one; the pace %.4f at the end, %.1f frames queued", played, dry, dropped,
+                 starts, padded / frame_samples(), kept_most / frame_samples(), pace_ppm / 1e6, level);
         out = 0;
     }
 }

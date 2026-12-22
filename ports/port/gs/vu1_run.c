@@ -413,13 +413,14 @@ static GpuVertex clay_vertex(const GSVertex *v, const ClayView *view, int textur
 
 int clay_draw_strip(const GSVertex *v, int n, const unsigned char *kick, const GSDrawState *st)
 {
-    static GpuVertex out[3 * 8 * 1024];
+    static GpuVertex out_v[10 * 1024 + 2];
+    static uint16_t out_x[3 * 8 * 1024];
+    ClayTris t = { out_v, out_x, 0, 0 };
     unsigned got = atomic_load_explicit(&clay_got, memory_order_relaxed), j, put;
     ClayStrip *c = NULL;
     const GSSetup *s;
     ClayView view;
-    GpuVertex *t;
-    int i, count, textured, kicked = 0;
+    int i, textured, kicked = 0;
 
     put = atomic_load_explicit(&clay_put, memory_order_acquire);
     for (j = got; j != put && j - got < 64; j++) {
@@ -451,23 +452,24 @@ int clay_draw_strip(const GSVertex *v, int n, const unsigned char *kick, const G
     s = native_clay_setup(st, &view);
     c->carry.held[0] = clay_vertex(&v[0], &view, c->textured);
     c->carry.held[1] = clay_vertex(&v[1], &view, c->textured);
-    count = clay_xform_strip(c->prog, &c->carry, &view, c->m, c->in, c->n, &c->tag, out);
+    clay_xform_strip(c->prog, &c->carry, &view, c->m, c->in, c->n, &c->tag, &t);
     textured = c->textured;
     clay_strip_free(c);
-    if (count < kicked) {
+    if (t.nt < kicked) {
         clay_short++;
         return 0;
     }
-    t = &out[3 * (count - kicked)]; /* (a clipper's fans before: the GIF path's, drawn as ever) */
+    t.x += 3 * (t.nt - kicked); /* (a clipper's fans before: the GIF path's, drawn as ever) */
     if (textured && s->tme && s->fst) {
         /* (UV, which the packet doesn't write: as the GS has it) */
-        for (i = 0; i < 3 * kicked; i++) {
-            t[i].s = (float)v[0].u / 16.0f;
-            t[i].t = (float)v[0].v / 16.0f;
-            t[i].q = 1.0f;
+        for (i = 0; i < t.nv; i++) {
+            t.v[i].s = (float)v[0].u / 16.0f;
+            t.v[i].t = (float)v[0].v / 16.0f;
+            t.v[i].q = 1.0f;
         }
     }
-    native_clay_strip(st, &view, t, kicked);
+    t.nt = kicked;
+    native_clay_strip(st, &view, &t);
     clay_drawn++;
     return 1;
 }
@@ -479,7 +481,9 @@ int clay_draw_strip(const GSVertex *v, int n, const unsigned char *kick, const G
 static int clay_run(Known *k, VU1Env *e, uint32_t addr)
 {
     static ClayQ in[3 * 1024];
-    static GpuVertex got[3 * 8 * 1024], want[3 * 8 * 1024], v[1024 + 2];
+    static GpuVertex got_v[10 * 1024 + 2], want[3 * 8 * 1024], v[1024 + 2];
+    static uint16_t got_x[3 * 8 * 1024];
+    ClayTris got = { got_v, got_x, 0, 0 };
     static unsigned char kick[1024 + 2];
     const VF *mem = e->mem;
     VF tag = mem[(e->top + 1) & 0x3FF];
@@ -568,13 +572,16 @@ static int clay_run(Known *k, VU1Env *e, uint32_t addr)
     }
     k->clay_c.clip = clip0;
     memcpy(k->clay_c.clip_stage, stage0, sizeof stage0);
-    count = clay_xform_strip(k->clay, &k->clay_c, &clay_view, k->clay_m, in, (int)n, (const ClayQ *)&tag, got);
+    clay_xform_strip(k->clay, &k->clay_c, &clay_view, k->clay_m, in, (int)n, (const ClayQ *)&tag, &got);
+    count = got.nt;
     clay_tris += (uint32_t)want_t;
     for (i = 0; i < count && i < want_t; i++) {
         for (r = 0; r < 3; r++) {
-            if (memcmp(&got[3 * i + r], &want[3 * i + r], sizeof(GpuVertex))) {
+            const GpuVertex *g = &got.v[got.x[3 * i + r]];
+
+            if (memcmp(g, &want[3 * i + r], sizeof(GpuVertex))) {
                 bad++;
-                far += !clay_near(&got[3 * i + r], &want[3 * i + r]);
+                far += !clay_near(g, &want[3 * i + r]);
                 break;
             }
         }

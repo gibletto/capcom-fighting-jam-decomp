@@ -29,5 +29,9 @@ compression.h, session/game_session.h):
   dropped the next input).
 - gekko_newest_input: the newest frame a remote player's inputs are in for, read only (the port counts short stops
   in the other side's input with it).
+- saves_ahead (GekkoConfig, limited saving's): a save each so many frames as they are played, kept in as many slots as
+  full saving has. Once both sides' inputs up to it are in and as guessed, it is the last saved frame (and the health
+  check's, on its frame): a session with no misprediction runs nothing again, and a rollback goes back less far. A
+  rollback then saves the newest confirmed frame it runs, not the first mispredicted.
 - include/private/gekko_types.h: the 32-bit types are int and unsigned int, which newlib's int32_t (long) isn't.
 Built with NDEBUG, so an unknown message type is dropped rather than stopping the game.

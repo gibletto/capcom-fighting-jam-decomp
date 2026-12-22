@@ -49,6 +49,8 @@
 #include "menu.h"
 #include "mister_audio.h"
 #include "mister_frames.h"
+#include "mister_hold.h"
+#include "mister_movie.h"
 #include "mister_log.h"
 #include "menu_font.h"
 #include "mister_menu.h"
@@ -675,7 +677,6 @@ int main(int argc, char **argv)
         prof_frames((unsigned)atoi(s));
     }
     front_test_run = frames_given;
-    gs_threads = 1;
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--data") && i + 1 < argc) {
             data = argv[i + 1];
@@ -754,6 +755,11 @@ int main(int argc, char **argv)
         host_gs_pipe = 0;
     }
     host_start(); /* (draws nothing: the GL is opened after it) */
+    mister_hold_start();
+    /* (a session's movie, and a test's that loads or sums states, is the state's own; CFJ_MOVIE_AHEAD=0: a test's) */
+    if (!net_on() && getenv("CFJ_MISPREDICT") == NULL && ((s = getenv("CFJ_MOVIE_AHEAD")) == NULL || atoi(s) != 0)) {
+        mister_movie_start();
+    }
     gl_open();
     host_log("window: %dx%d, SDL's %s video", window_w, window_h, SDL_GetCurrentVideoDriver());
     mister_audio_open(mister_menu_volume());
@@ -858,6 +864,7 @@ int main(int argc, char **argv)
     mister_watch_end();
     mister_audio_close();
     mister_frames_close();
+    disc_hold_report();
     host_end();
     mister_save_flush();
     gpu_gl1_report();

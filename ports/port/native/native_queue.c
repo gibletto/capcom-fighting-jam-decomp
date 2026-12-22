@@ -241,6 +241,14 @@ void native_tex_sent(native_u32 id, int lv, native_u32 psm, native_u32 tbp, int 
     }
 }
 
+void native_tex_frame(native_u32 id, native_u32 tbp, int w, int h, const void *rows, native_u64 key)
+{
+    native_tex_sent(id, (int)GS_TEX_FRAME, GS_PSMCT32, tbp, w, h, 0, 0, w, h, rows, key, 0);
+    if (id >= 1 && id <= TEX_IDS) {
+        tex_has[id - 1] = key;
+    }
+}
+
 int native_tex_has(native_u32 id, native_u64 key)
 {
     return key != 0 && id >= 1 && id <= TEX_IDS && tex_has[id - 1] == key;
@@ -377,6 +385,7 @@ void native_queue_unseen(const uint32_t *w, size_t n, void (*run)(const uint32_t
     }
 }
 
+#ifndef CFJ_NO_GS
 /* VIF1's: the marker of the run at at (in an unseen frame's send, native_queue_unseen's part of it) */
 static void mark(uint32_t at)
 {
@@ -392,6 +401,7 @@ static void mark(uint32_t at)
         gs_commands(w, n);
     }
 }
+#endif
 
 void native_queue_state(void)
 {
@@ -402,7 +412,9 @@ void native_queue_state(void)
     state_add(&open_at, sizeof open_at, "native queue run");
     state_add(&marks_bytes, sizeof marks_bytes, "native markers used");
     state_on_load(queue_loaded);
+#ifndef CFJ_NO_GS /* (native_direct.c's) */
     gs_mark = mark;
+#endif
 }
 
 void native_queue_report(void)

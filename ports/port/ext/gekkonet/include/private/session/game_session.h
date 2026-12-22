@@ -95,6 +95,10 @@ namespace Gekko {
 
 		void HandleSavingConfirmedFrame();
 
+		void TakeSavesAhead();
+
+		void SaveAhead(Frame frame, bool busy);
+
 		void HandleRunahead();
 
 		void RewindRunahead();
@@ -129,6 +133,9 @@ namespace Gekko {
 		bool _started;
 
 		Frame _last_saved_frame;
+
+		// limited saving's saves past the confirmed one, oldest first
+		std::vector<Frame> _saves_ahead;
 
         Frame _last_sent_healthcheck;
 

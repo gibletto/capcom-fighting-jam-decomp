@@ -28,10 +28,13 @@
  *                                        the frames shown on a guess at the other side's input
  *   CFJ_NET_POLL_THREAD=1                the polls between frames on a thread of their own (Linux; on CPU
  *                                        CFJ_NET_POLL_CPU), the session behind a lock
- *   CFJ_NET_LIMITED=0|1                  or cfj.cfg's net_saving = full or limited. Full saves every frame, the
- *                                        default where saves go through the undo log (state_log_on); limited
- *                                        saves only frames with both inputs known, and rollback replays from the
- *                                        last one. If either side wants limited saving, both use it
+ *   CFJ_NET_LIMITED=0|1                  or cfj.cfg's net_saving = full or limited. Limited, the default, saves
+ *                                        only frames with both inputs known, and rollback replays from the last
+ *                                        one; full saves every frame. If either side wants limited saving, both
+ *                                        use it
+ *   CFJ_NET_SAVES_AHEAD=N                limited saving's saves of frames as they're played, one each N (4; 0 for
+ *                                        none): one whose inputs come as guessed is the next to go back to, so
+ *                                        nothing runs again only to save a confirmed frame
  *
  * Both sides start the game as a new machine finds it (no memory card, no backup memory, the clock's fixed date),
  * and run the same program of the same build. Each side plays with its own pad 1, the host as player 1; in a test
@@ -139,6 +142,7 @@ static int auto_first;      /* the first pick from the session's own ping is don
 static const char* test_delays; /* CFJ_NET_TEST_DELAYS=d,d,...: each round's pick, in place of the ping's */
 static int limited;         /* GekkoNet's limited saving, as both sides agreed */
 static int want_limited;    /* this side's wish */
+static int saves_ahead;     /* limited saving's saves of frames as they're played, each so many (this side's own) */
 static int lockstep;        /* no rollback: each frame waits for the other side's input (a prediction window of 0) */
 static double ping_ms = -1;
 static int finding;         /* joining "lan": the first host on this network that answers */
@@ -1268,15 +1272,16 @@ int net_start(const NET_FRONT* f) {
         }
     }
     shared.window = (uint8_t)window, shared.delay = (uint8_t)delay, shared.rate = own_rate();
-    /* full saving where a save is cheap (the undo log's mark), limited where it copies the whole state: one save a
-       frame, not one for each frame played on a guess. cfj.cfg's net_saving = full or limited decides otherwise */
+    /* limited saving unless cfj.cfg's net_saving says full: only the last confirmed frame is saved, one save a frame,
+       not one for each frame played on a guess, which cost more than running a frame again on the MiSTer */
     e = config_get("net_saving");
-    want_limited = !state_log_on();
-    if (e != NULL && (strcmp(e, "full") == 0 || strcmp(e, "limited") == 0)) {
-        want_limited = strcmp(e, "limited") == 0;
-    }
+    want_limited = e == NULL || strcmp(e, "full") != 0;
     if ((e = getenv("CFJ_NET_LIMITED")) != NULL) {
         want_limited = atoi(e) != 0;
+    }
+    saves_ahead = 4;
+    if ((e = getenv("CFJ_NET_SAVES_AHEAD")) != NULL) {
+        saves_ahead = number(e, 0, 8, saves_ahead);
     }
     if ((e = getenv("CFJ_NET_LAG")) != NULL) {
         sscanf(e, "%lf,%lf,%lf", &lag, &jitter, &loss);
@@ -1536,6 +1541,7 @@ static int start_session(void) {
     c.max_input_prediction_window = (unsigned char)window;
     limited = shared.limited || lockstep;   /* delay-based: GekkoNet asks for the health checks' frames alone */
     c.limited_saving = limited;
+    c.saves_ahead = limited && !lockstep ? (unsigned char)saves_ahead : 0;
     if (lockstep) {
         c.state_size = 16;
     }

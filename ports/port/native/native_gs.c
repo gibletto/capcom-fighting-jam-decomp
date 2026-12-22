@@ -29,6 +29,7 @@
 #define TARGETS_MAX 8
 #define TILE GS_TILE
 
+#ifndef CFJ_NO_GS
 /* a transfer's buffer (bw 0: none) */
 typedef struct {
     uint32_t bp, bw, psm;
@@ -92,6 +93,7 @@ typedef struct {
 
 #define HELD_MAX 32
 #define HELD_BYTES_MOST (256 * 1024) /* (a texture of more isn't held) */
+#endif
 
 typedef struct {
     GpuTarget g;
@@ -116,11 +118,13 @@ static const char *const odd_names[ODD_N] = {
 };
 static unsigned odd[ODD_N];
 
+static uint32_t send_count; /* the transfers and textures sent: a version's low half */
+
+#ifndef CFJ_NO_GS
 static Surface surfaces[SURFACES_MAX];
 static struct {
     int surface; /* the transfer's surface, or -1 */
     int sub;     /* the byte of a 24-bit pixel it's at */
-    uint32_t count;
 } trx;
 
 static Image images[SURFACES_MAX];
@@ -141,6 +145,9 @@ static int held_most = HELD_MAX;      /* CFJ_HELD: the most held at once (0: non
 static unsigned held_clock, stat_held, stat_held_taken, stat_held_settled;
 static int16_t at_bp[16384]; /* the surface at each block, plus 1 */
 static int16_t cover[16384]; /* the surface each block is in, plus 1 */
+static unsigned place_pass = ~0u; /* the last pass that sampled an image in place */
+#endif
+
 static uint32_t epoch;
 static Target targets[TARGETS_MAX];
 static uint32_t setup_gen = ~0u;
@@ -151,9 +158,10 @@ static int setup_missing;
 static Target *setup_colour, *setup_depth;
 static uint8_t *scratch;
 static size_t scratch_size;
-static unsigned stat_up_bytes, stat_ups, stat_trx_bytes, stat_breaks, stat_past, stat_in_place, stat_place_rows,
-    stat_place_off;
-static unsigned place_pass = ~0u; /* the last pass that sampled an image in place */
+static unsigned stat_up_bytes, stat_ups, stat_breaks;
+#ifndef CFJ_NO_GS
+static unsigned stat_trx_bytes, stat_past, stat_in_place, stat_place_rows, stat_place_off;
+#endif
 
 /* the palettes rows the passes take, by their colours (a row is added for colours not there yet) */
 #define ROWS_MAX 256
@@ -194,6 +202,7 @@ typedef struct {
     int rows;         /* a first send whole in the pipe's pieces (GS_TEX_CUT): the rows from the top in so far */
     int sent;         /* the last send has changed the version (once, whatever its pieces) */
     int same;         /* the last send's key said its texels were the copy's (for all its pieces) */
+    const uint32_t *frame; /* a movie's: its texels are these rows (native_tex_frame), not a copy */
 } HostRec;
 
 typedef struct {
@@ -212,7 +221,10 @@ static int16_t host_cover[16384];
 static uint32_t host_bound[2]; /* the texture and palette the last TEX0 named */
 static uint8_t host_arena[HOST_ARENA];
 static HostTex host_texs[HOST_IDS];
-static int host_on = 1, host_check; /* CFJ_HOST_TEX=0: off; CFJ_HOST_CHECK: each palette checked against the CLUT's */
+static int host_on = 1; /* CFJ_HOST_TEX=0: off */
+#ifndef CFJ_NO_GS
+static int host_check; /* CFJ_HOST_CHECK: each palette checked against the CLUT's */
+#endif
 static unsigned stat_host_sends, stat_host_same, stat_host_draws, stat_host_surface, stat_host_lost,
     stat_host_pal_bad, stat_host_levels, stat_host_freed, stat_host_full;
 enum {
@@ -255,6 +267,7 @@ static int kept_bits(uint32_t psm)
     }
 }
 
+#ifndef CFJ_NO_GS
 static uint32_t surface_bytes(int w, int h, int bits)
 {
     return (uint32_t)(((uint64_t)w * (uint64_t)h * (uint64_t)bits + 7) / 8);
@@ -416,7 +429,7 @@ static void surface_written(int k, int x, int y, int w, int h)
     Image *im = &images[k];
     Surface *s = &surfaces[k];
 
-    s->ver = (uint64_t)epoch << 32 | ++trx.count;
+    s->ver = (uint64_t)epoch << 32 | ++send_count;
     if (im->bp != s->bp || im->bw != s->bw || kept_bits(im->psm) != kept_bits(s->psm)) {
         return; /* (its image is another's: made again when drawn) */
     }
@@ -582,7 +595,7 @@ static void n_trx_start(void)
                     trx.surface = k;
                     trx.sub = 0;
                     surface_written(k, 0, 0, w, h);
-                    f->ver = (uint64_t)epoch << 32 | ++trx.count;
+                    f->ver = (uint64_t)epoch << 32 | ++send_count;
                     f->key = trx_key;
                     f->key_ver = f->ver;
                     f->key_at = e->key_at;
@@ -637,7 +650,7 @@ static void trx_next(int w, int h)
             if (trx.surface >= 0) {
                 Surface *f = &surfaces[trx.surface];
 
-                f->ver = (uint64_t)epoch << 32 | ++trx.count;
+                f->ver = (uint64_t)epoch << 32 | ++send_count;
                 if (trx_key != 0 && GS_BITS(gs.trxpos, 32, 11) == 0 && GS_BITS(gs.trxpos, 48, 11) == 0 &&
                     w == f->w && h == f->h) {
                     f->key = trx_key;
@@ -760,6 +773,7 @@ static const uint8_t *n_pixels(uint32_t bp, uint32_t psm, int *w, int *h)
     *h = surfaces[k].h;
     return gs_mem + surfaces[k].bp * 256;
 }
+#endif
 
 /* ---- textures ---- */
 
@@ -777,6 +791,7 @@ static uint32_t expand16(const GSSetup *s, uint32_t c)
     return r | (g << 8) | (b << 16) | (a << 24);
 }
 
+#ifndef CFJ_NO_GS
 /* the n colours of primitive s's CLUT (gs_draw.c's palette), from the CLUT buffer */
 static void clut_colours(const GSSetup *s, int n, uint32_t *pal)
 {
@@ -793,6 +808,7 @@ static void clut_colours(const GSSetup *s, int n, uint32_t *pal)
         }
     }
 }
+#endif
 
 static void host_colours(const GSSetup *s, int pal_id, int n, uint32_t *pal);
 
@@ -828,6 +844,7 @@ static int palette_row(const GSSetup *s, int pal_id)
     memset(pal + n, 0, (size_t)(256 - n) * sizeof pal[0]);
     if (pal_id != 0) {
         host_colours(s, pal_id, n, pal);
+#ifndef CFJ_NO_GS
         if (host_check) {
             uint32_t clut[256];
 
@@ -836,6 +853,7 @@ static int palette_row(const GSSetup *s, int pal_id)
         }
     } else {
         clut_colours(s, n, pal);
+#endif
     }
     h = 2166136261u ^ (uint32_t)n; /* (its colours hashed, a word at a time, as the row is made) */
     for (i = 0; i < n; i++) {
@@ -860,6 +878,13 @@ static int palette_row(const GSSetup *s, int pal_id)
     return row_last = i;
 }
 
+/* a page's pixels each way for a format of bits a pixel */
+static void page_size(int bits, int *w, int *h)
+{
+    *w = bits >= 16 ? 64 : 128;
+    *h = bits == 32 ? 32 : bits == 4 ? 128 : 64;
+}
+
 static uint8_t *scratch_room(size_t n)
 {
     if (n > scratch_size) {
@@ -873,6 +898,7 @@ static uint8_t *scratch_room(size_t n)
     return scratch;
 }
 
+#ifndef CFJ_NO_GS
 /* ---- what the GS has past a surface's pixels: the bytes the other surfaces put there ---- */
 
 /* each kept format's page: its pixels by the 4-bit units of the page they lie in, x | y << 8 | the unit's place in
@@ -898,13 +924,6 @@ static int map_kind(uint32_t psm)
     default:
         return -1;
     }
-}
-
-/* a page's pixels each way for a format of bits a pixel */
-static void page_size(int bits, int *w, int *h)
-{
-    *w = bits >= 16 ? 64 : 128;
-    *h = bits == 32 ? 32 : bits == 4 ? 128 : 64;
 }
 
 static const uint32_t *map_of(int kind)
@@ -997,6 +1016,7 @@ static uint32_t memory_texel(uint32_t bp, uint32_t bw, uint32_t psm, int x, int 
     }
     return v;
 }
+#endif
 
 /* n texels of a surface from pixel at on (base its memory), as primitive t reads them, to o */
 static void texels(uint8_t *o, const uint8_t *base, size_t at, int n, const GSSetup *t)
@@ -1038,6 +1058,7 @@ static void texels(uint8_t *o, const uint8_t *base, size_t at, int n, const GSSe
     }
 }
 
+#ifndef CFJ_NO_GS
 /* rows y0 to y1 - 1, columns x0 to x1 - 1, of image im taken from surface f, as primitive t reads them. Where the
    surface is its buffer's width, a column past it is the buffer's row a row of pages down, as the GS addresses it;
    a texel past the surface's rows is the GS's memory there */
@@ -1177,6 +1198,7 @@ static int in_place(const Image *im, const Surface *f, const GSSetup *s)
     stat_place_rows += im->h > f->h; /* (its rows past the surface's are the memory after it) */
     return 1;
 }
+#endif
 
 /* ---- the host's textures, by the game's handles ---- */
 
@@ -1293,7 +1315,7 @@ static int host_has(const HostRec *r, int x, int y, int rw, int rh, const uint8_
 static void n_tex(const uint32_t *w, const uint8_t *data)
 {
     uint32_t id = w[0], psm = w[5] & 0xFF, tbp = w[5] >> 8, blocks, b, cut = w[1] & GS_TEX_CUT, on = w[1] & GS_TEX_ON;
-    int lv = (int)(w[1] & ~(GS_TEX_CUT | GS_TEX_ON)), x = (int)(w[2] & 0xFFFF), y = (int)(w[2] >> 16), rw = (int)(w[3] & 0xFFFF);
+    int lv = (int)(w[1] & ~(GS_TEX_CUT | GS_TEX_ON | GS_TEX_FRAME)), x = (int)(w[2] & 0xFFFF), y = (int)(w[2] >> 16), rw = (int)(w[3] & 0xFFFF);
     int rh = (int)(w[3] >> 16), tw = (int)(w[4] & 0xFFFF), th = (int)(w[4] >> 16);
     uint64_t key = w[6] | (uint64_t)w[7] << 32;
     const uint8_t *src = data != NULL ? data : (const uint8_t *)(uintptr_t)(w[8] | (uint64_t)w[9] << 32);
@@ -1342,6 +1364,20 @@ static void n_tex(const uint32_t *w, const uint8_t *data)
     }
     r->tbp = tbp;
     r->clobbered = 0;
+    if ((w[1] & GS_TEX_FRAME) != 0) {
+        r->frame = (const uint32_t *)src;
+        r->key = key;
+        r->ver = (uint64_t)epoch << 32 | ++send_count;
+        r->size = 0; /* (its copy's room given up) */
+        r->has = 1;
+        t->whole = 1;
+        return;
+    }
+    if (r->frame != NULL) {
+        r->frame = NULL;
+        r->has = 0;
+        r->same = 0;
+    }
     if (r->same) {
         stat_host_same++; /* (the same texels again) */
         return;
@@ -1352,7 +1388,7 @@ static void n_tex(const uint32_t *w, const uint8_t *data)
         return;
     }
     if (!r->sent) {
-        r->ver = (uint64_t)epoch << 32 | ++trx.count;
+        r->ver = (uint64_t)epoch << 32 | ++send_count;
         r->sent = 1;
     }
     if (src != NULL && cut && !r->has && x == 0 && rw == tw && (on ? r->rows > 0 && y == r->rows : y == 0) &&
@@ -1440,6 +1476,16 @@ static void host_up(const HostRec *r, HostTex *t, const GSSetup *s, int x0, int 
     x1 = x1 > t->iw ? t->iw : x1;
     y1 = y1 > t->ih ? t->ih : y1;
     if (x1 <= x0 || y1 <= y0) {
+        return;
+    }
+    if (r->frame != NULL) {
+        w = r->w + NATIVE_FRAME_PAD;
+        y1 = r->h + NATIVE_FRAME_PAD;
+        prof_in(PROF_IMAGES);
+        gpu_api->image_upload(t->im, 0, 0, w, y1, r->frame, w * 4);
+        prof_out(PROF_IMAGES);
+        stat_up_bytes += (unsigned)(w * y1 * 4);
+        stat_ups++;
         return;
     }
     w = x1 - x0;
@@ -1551,7 +1597,7 @@ static GpuImage *host_texture(GSSetup *s, int w, int h, uint32_t texa, int indic
             rows_sent = rows_n;
         }
     } else {
-        s->tex32 = (const uint32_t *)(host_arena + r->at);
+        s->tex32 = r->frame != NULL ? r->frame : (const uint32_t *)(host_arena + r->at);
     }
     stat_host_draws++;
     return t->im;
@@ -1560,10 +1606,13 @@ static GpuImage *host_texture(GSSetup *s, int w, int h, uint32_t texa, int indic
 /* primitive s's texture: its surface's image, up to date; NULL when there's none */
 static GpuImage *texture(GSSetup *s)
 {
-    int k = surface_at(s->tbp), n = 1 << s->tw, m = 1 << s->th, w, h, indices;
+    int n = 1 << s->tw, m = 1 << s->th, w, h, indices;
     uint32_t texa = 0;
+#ifndef CFJ_NO_GS
+    int k = surface_at(s->tbp);
     const Surface *f;
     Image *im;
+#endif
 
     switch (s->tpsm) {
     case GS_PSMCT32:
@@ -1596,6 +1645,10 @@ static GpuImage *texture(GSSetup *s)
         }
         stat_host_surface++;
     }
+#ifdef CFJ_NO_GS /* (the host's copies are all there is) */
+    odd[ODD_NO_SURFACE]++;
+    return NULL;
+#else
     if (k < 0 || surfaces[k].bw != s->tbw || kept_bits(surfaces[k].psm) != kept_bits(s->tpsm)) {
         odd[ODD_NO_SURFACE]++;
         return NULL;
@@ -1680,6 +1733,7 @@ static GpuImage *texture(GSSetup *s)
         s->tex32 = (const uint32_t *)(gs_mem + f->bp * 256);
     }
     return im->im;
+#endif
 }
 
 /* ---- targets ---- */
@@ -1797,7 +1851,9 @@ static void n_kick(int type, const GSVertex *v, const GSDrawState *st)
     gpu_draw_prim(type, &setup, v, setup_texture);
 }
 
+#ifndef CFJ_NO_GS
 static int clay_draw = -1; /* CFJ_CLAY_DRAW */
+#endif
 
 /* a strip's n vertices, the triangles ending at those i (from 2 on) that kick[i] says: as n_kick takes each in
    turn (nothing but vertices comes between them, so the setup, the targets and the pass are the first's) */
@@ -1806,12 +1862,17 @@ static void n_strip(const GSVertex *v, int n, const unsigned char *kick, const G
     static unsigned char drawn[1024];
     int i;
 
+#ifndef CFJ_NO_GS
     if (clay_draw < 0) {
         const char *e = getenv("CFJ_CLAY_DRAW");
 
         clay_draw = e != NULL && *e == '1';
     }
-    if ((clay_draw && clay_draw_strip(v, n, kick, st)) || gs_nodraw) {
+    if (clay_draw && clay_draw_strip(v, n, kick, st)) {
+        return;
+    }
+#endif
+    if (gs_nodraw) {
         return;
     }
     if (n > (int)sizeof drawn) {
@@ -1862,13 +1923,13 @@ const GSSetup *native_clay_setup(const GSDrawState *st, ClayView *view)
 }
 
 /* a strip packet's triangles made by its program's kernel: as n_strip takes the packet */
-void native_clay_strip(const GSDrawState *st, const ClayView *view, const GpuVertex *t, int n)
+void native_clay_strip(const GSDrawState *st, const ClayView *view, const ClayTris *t)
 {
     static unsigned char *drawn;
     static int drawn_n, views_bad;
     ClayView want;
 
-    if (gs_nodraw || n <= 0) {
+    if (gs_nodraw || t->nt <= 0) {
         return;
     }
     native_clay_setup(st, &want);
@@ -1876,14 +1937,14 @@ void native_clay_strip(const GSDrawState *st, const ClayView *view, const GpuVer
         host_log("native: a clay strip's view (%d %d %d %06X) isn't the setup's (%d %d %d %06X)", view->ofx,
                  view->ofy, view->scale, view->zmax, want.ofx, want.ofy, want.scale, want.zmax);
     }
-    if (n > drawn_n) {
-        drawn_n = n * 2;
+    if (t->nt > drawn_n) {
+        drawn_n = t->nt * 2;
         drawn = realloc(drawn, (size_t)drawn_n);
         if (drawn == NULL) {
             host_fatal("native: out of memory");
         }
     }
-    if (!gpu_draw_triangle_boxes(&setup, t, n, setup_missing, drawn)) {
+    if (!gpu_draw_triangle_boxes(&setup, t->v, t->nv, t->x, t->nt, setup_missing, drawn)) {
         return;
     }
     if (setup_colour == NULL) {
@@ -1893,7 +1954,7 @@ void native_clay_strip(const GSDrawState *st, const ClayView *view, const GpuVer
         }
     }
     gpu_draw_pass(&setup_colour->g, setup_depth != NULL ? &setup_depth->g : NULL);
-    gpu_draw_triangles(&setup, t, n, drawn, setup_texture);
+    gpu_draw_triangles(&setup, t->v, t->nv, t->x, t->nt, drawn, setup_texture);
 }
 
 static void n_flush(void)
@@ -1903,6 +1964,7 @@ static void n_flush(void)
     }
 }
 
+#ifndef CFJ_NO_GS
 static uint64_t n_version(uint32_t bp)
 {
     int k = surface_at(bp);
@@ -1916,9 +1978,24 @@ static void n_key(uint64_t key)
     setup_changes++;
     next_key = key;
 }
+#endif
 
-static const GSNative native = { n_kick, n_trx_start, n_trx_data, n_pixel, n_flush, n_version, n_key, n_strip,
-                                 n_pixels, settle_all, n_tex, n_bind };
+static const GSNative native = {
+    .kick = n_kick,
+    .strip = n_strip,
+    .flush = n_flush,
+    .tex = n_tex,
+    .bind = n_bind,
+#ifndef CFJ_NO_GS
+    .trx_start = n_trx_start,
+    .trx_data = n_trx_data,
+    .pixel = n_pixel,
+    .pixels = n_pixels,
+    .version = n_version,
+    .key = n_key,
+    .settle = settle_all,
+#endif
+};
 
 /* ---- the state ---- */
 
@@ -1932,6 +2009,7 @@ static void loaded(void)
     setup_changes++;
     row_last = -1;
     rows_made++;
+#ifndef CFJ_NO_GS
     /* The keys' versions go back with the game's state, so a key that came at the state's vsync or after may come
        again with other texels: the images, kept and held texels of those given up. The rest are the same in both
        (the surfaces' images by their versions, which never come twice). A rollback then uploads only what it
@@ -1968,6 +2046,7 @@ static void loaded(void)
         }
         images[k].whole = 1;
     }
+#endif
     /* A host copy whose key came from the frames the load went back from has texels the game's state hasn't: none
        to draw from (nor a part sent to melt into) until it's sent whole again. */
     last = flPS2NativeVerLast();
@@ -1980,20 +2059,19 @@ static void loaded(void)
 
 void gpu_gs_state(void)
 {
-    trx.surface = -1;
     epoch = 1;
     state_on_load(loaded); /* (none of the native side in the state: gs_state) */
+#ifndef CFJ_NO_GS
+    trx.surface = -1;
     host_on = getenv("CFJ_HOST_TEX") == NULL || atoi(getenv("CFJ_HOST_TEX")) != 0;
     host_check = getenv("CFJ_HOST_CHECK") != NULL;
     if (getenv("CFJ_HELD") != NULL) {
         held_most = atoi(getenv("CFJ_HELD"));
         held_most = held_most < 0 ? 0 : held_most > HELD_MAX ? HELD_MAX : held_most;
     }
+#endif
     gs_native = &native;
     native_queue_state();
-#ifdef CFJ_DIRECT
-    native_direct_start();
-#endif
 }
 
 /* ---- gpu_gs.h's calls ---- */
@@ -2007,10 +2085,12 @@ void gpu_gs_start(const GpuApi *a)
     }
     if (gpu_api == &gpu_null_api) { /* (its images are nothing: forgotten) */
         memset(targets, 0, sizeof targets);
+#ifndef CFJ_NO_GS
         for (k = 0; k < SURFACES_MAX; k++) {
             images[k].im = NULL;
         }
         memset(kept, 0, sizeof kept);
+#endif
         for (k = 0; k < HOST_IDS; k++) {
             host_texs[k].im = NULL;
         }
@@ -2108,7 +2188,13 @@ int gpu_gs_shot(const char *path)
 
 void gpu_gs_report(void)
 {
-    int i, live = 0;
+    int i;
+#ifdef CFJ_NO_GS
+
+    host_log("native: %u primitives, %u draws in %u passes (%u ended for a texture written while sampled); %u KB up "
+             "in %u uploads", gpu_stat_prims, gpu_stat_draws, gpu_stat_passes, stat_breaks, stat_up_bytes / 1024, stat_ups);
+#else
+    int live = 0;
 
     for (i = 0; i < SURFACES_MAX; i++) {
         live += surfaces[i].bw != 0;
@@ -2126,6 +2212,7 @@ void gpu_gs_report(void)
         host_log("native: %u images drawn in place (%u with rows past their surfaces), %u of them copied from a "
                  "write while sampled on", stat_in_place, stat_place_rows, stat_place_off);
     }
+#endif
     host_log("native: palette rows: %u made from their colours, %u from their keys", stat_rows_new, stat_rows_keyed);
     for (i = 0; i < ODD_N; i++) {
         if (odd[i] != 0) {

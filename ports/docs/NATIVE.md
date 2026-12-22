@@ -124,6 +124,8 @@ fog, palette row) and vertices.
 
 - **Draws join.** A primitive with the last draw's setup, texture and pass adds its vertices to it. A strip's
   vertices and boxes are made once, and its flat or alpha-tested triangles join the last draw.
+  A vertex that several of a strip's triangles name is in the draw once, from the kernel to `glDrawRangeElements`
+  (`GpuDraw`'s corners); a back end that takes only triangle lists is given those.
 - **Clears are ops.** flClear and the frame's start clear, and the game's full-screen sprites that only clear, are
   clear ops (colour, Z or both, in a box). A Z clear that a covering one follows before any Z test is dropped, and a
   draw's Z writes that a Z clear covers before any Z test are given up. An alpha-tested draw that can write no
@@ -184,10 +186,17 @@ native renderer's (`cfj_headless_PROGRAM_direct`):
 - **D2.** The native queue's runs go straight to `native_direct.c`: the registers the primitives draw with, written
   as an A+D would, and the primitives to the renderer. Transfers and CLUT loads are passed over: textures and
   palettes reach it as the host's copies (7).
-- **D3.** Clays: a walk of the frame's DMA chain reading the clay heap where it lies (no UNPACK copies), the
-  program known from its MPG's source, the material's A+D written to the registers, the strips through the hosts'
-  transforms (`port/native/clay_xform.c`) as GPU triangles.
-- **D4.** The MiSTer's program links the direct path in place of the GS side.
+- **D3.** Clays (`port/native/native_clay.c`): VIF1's words walked on the host
+  in place of VIF1 and VU1. The walk keeps the cycle, the double buffer and a copy of VU1's data memory (UNPACK
+  V4-32 copied in), knows the program from the Vu1Code_ array its MPG's code comes from, and passes the BIND marks
+  on. At MSCAL it keeps the matrices; at each MSCNT a material's A+D go to the registers and a strip's triangles come
+  from the program's kernel (`port/native/clay_xform.c`), drawn as the GS path draws the packet
+  (`native_clay_strip`). The kernels' carry runs on across the clays as VU1's registers would.
+- **D4.** The MiSTer's program draws by the direct path, and so does the PC's test of it. Both are built with
+  `CFJ_NO_GS` and link none of the GS side: `port/gs` but for `gs_setup.c` (the registers' reading), the renderer's
+  VRAM surfaces (6) and the options that go with them (`--gs-prof`, `--gs-dump`, `--vu1`, `--gs-pipe` and the like).
+  `native_direct.c` is what stands in for it: the registers, the DMA chains' walk and the frame's few calls. A
+  clay's packet is run where the walk unpacked it, not from a copy.
 
 Follow-ups, after D4 unless the device's numbers show their cost negligible:
 

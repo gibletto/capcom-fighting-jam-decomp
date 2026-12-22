@@ -100,7 +100,7 @@ ports/port/front/osc.c	gibletto/cvs2-naomi-dc	ports/port/sdl/osc.c		adapted: thi
 ports/port/front/osc.h	gibletto/cvs2-naomi-dc	ports/port/sdl/osc.h		adapted: this game's fight
 ports/port/mister/cfj-pinedra.sh	gibletto/cvs2-naomi-dc	ports/port/mister/cvs2-pinedra.sh		adapted: starts cfj_mister_us or cfj_mister_arcade with the Pinedra driver's settings; the ARM's clock left alone
 ports/port/mister/main_mister.c	gibletto/cvs2-naomi-dc	ports/port/mister/main_mister.c		not taken: this port's own main_mister.c (its GPU back end, the wrapper's pads, mister_menu.c)
-ports/port/mister/mister_audio.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_audio.c		not taken: this port's own mister_audio.c, from pc_audio.c
+ports/port/mister/mister_audio.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_audio.c		not taken: this port's own mister_audio.c, from pc_audio.c; how it measures the frames' pace adapted
 ports/port/mister/mister_log.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_log.c		not taken yet: the MiSTer's front, with the MiSTer, renamed
 ports/port/mister/mister_net.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_net.c		not taken yet: the MiSTer's front, with the MiSTer, renamed
 ports/port/mister/mister_save.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_save.c		not taken yet: the MiSTer's front, with the MiSTer, renamed

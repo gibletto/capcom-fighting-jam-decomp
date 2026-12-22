@@ -41,6 +41,7 @@
 #include "gs_pipe.h"
 #include "host.h"
 #include "mcard.h"
+#include "native.h"
 #include "prof.h"
 #include "snd.h"
 #include "state.h"
@@ -436,7 +437,9 @@ static void set_pads(void)
 /* --shot: the vsyncs whose picture is written out */
 static unsigned shots[64];
 static int shot_count;
+#ifndef CFJ_NO_GS
 static int gs_dump; /* --gs-dump: the GS's memory too, at the shots */
+#endif
 int host_gs_pipe;
 int (*host_gs_spawn)(void (*fn)(void));
 
@@ -453,6 +456,7 @@ static void add_shots(const char *text)
     }
 }
 
+#ifndef CFJ_NO_GS
 /* --gs-prof: the GS's costs, a line a vsync */
 static FILE *gs_prof_file;
 static uint64_t gs_prof_last; /* the last line's time: a line's frame_us is the whole turn since, the game's too */
@@ -491,6 +495,7 @@ static void gs_prof_line(void)
         gs_prof_write(&l, sizeof l);
     }
 }
+#endif
 
 int host_replay; /* frames run again after a load (--state-test, netplay): nothing logged or shot */
 int host_draw_skip;
@@ -515,9 +520,11 @@ static void vsync(void)
         return;
     }
     trace_steps();
+#ifndef CFJ_NO_GS
     if (gs_prof_file != NULL) {
         gs_prof_line();
     }
+#endif
     for (i = 0; i < shot_count; i++) {
         if (shots[i] == host_vsyncs) {
             char name[64];
@@ -526,6 +533,7 @@ static void vsync(void)
             if (!gs_host_shot(name)) {
                 host_log("vsync %u: no picture to shoot", host_vsyncs);
             }
+#ifndef CFJ_NO_GS
             if (gs_dump) {
                 FILE *f;
 
@@ -537,6 +545,7 @@ static void vsync(void)
                     fclose(f);
                 }
             }
+#endif
         }
     }
     if (state_dumps[0] != 0 && !host_replay) {
@@ -549,10 +558,15 @@ static void vsync(void)
         }
     }
     if (check_every != 0 && host_vsyncs % check_every == 0) {
+        uint64_t gs_sum = 0;
+
+#ifndef CFJ_NO_GS
         /* and the GS's memory: what's drawn */
         gs_draw_sync();
+        gs_sum = fnv(0xCBF29CE484222325ull, gs_mem, GS_MEM_SIZE);
+#endif
         host_log("vsync %u: state %016llX gs %016llX sum %08X game %08X", host_vsyncs,
-                 (unsigned long long)host_checksum(), (unsigned long long)fnv(0xCBF29CE484222325ull, gs_mem, GS_MEM_SIZE),
+                 (unsigned long long)host_checksum(), (unsigned long long)gs_sum,
                  (unsigned)state_sum_now(), (unsigned)state_sum_listed(memory()));
     }
 }
@@ -765,6 +779,7 @@ int host_option(int argc, char **argv, int *i)
         host_backup_path = argv[++*i];
     } else if (!strcmp(argv[*i], "--memcard") && *i + 1 < argc) {
         host_memcard_path = argv[++*i];
+#ifndef CFJ_NO_GS
     } else if (!strcmp(argv[*i], "--gs-prof") && *i + 1 < argc) {
         gs_prof_file = fopen(argv[++*i], "w");
         gs_clock = host_clock_ns;
@@ -798,6 +813,7 @@ int host_option(int argc, char **argv, int *i)
         gs_vu1_mode = !strcmp(argv[*i], "interp") ? GS_VU1_INTERP : !strcmp(argv[*i], "check") ? GS_VU1_CHECK : GS_VU1_C;
     } else if (!strcmp(argv[*i], "--crtc") && *i + 1 < argc) {
         gs_crtc_merge = !strcmp(argv[++*i], "merge");
+#endif
     } else if (!strcmp(argv[*i], "--state-test") && *i + 1 < argc) {
         state_test = atoi(argv[++*i]);
     } else if (!strcmp(argv[*i], "--shot") && *i + 1 < argc) {
@@ -873,7 +889,10 @@ void host_start(void)
 #endif
     for (i = 0; i < cut_count; i++) {
         if (!strncmp(cut_table[i].name, "Vu1Code_", 8)) {
+#ifndef CFJ_NO_GS
             gs_vu1_program(cut_table[i].name + 8, cut_table[i].data, cut_table[i].size);
+#endif
+            native_clay_program(cut_table[i].name + 8, cut_table[i].data, cut_table[i].size);
         }
     }
     if (prof_wanted) {
@@ -975,11 +994,13 @@ void host_end(void)
     gs_pipe_stop();
     snd_end();
     mcard_flush();
+#ifndef CFJ_NO_GS
     gs_vu1_report();
     gs_trx_report();
     if (host_gs_pipe) {
         gs_pipe_images();
     }
+#endif
     if (state_test > 0) {
         host_log("state test: %u loads, %u frames that differed", test_loads, test_bad);
     }

@@ -274,7 +274,7 @@ typedef struct {
    are as they were */
 typedef struct {
     GpuImage *depth;
-    int v0, nv, d0, nd;
+    int v0, nv, x0, nx, d0, nd;
 } KeptPass;
 
 typedef struct {
@@ -284,11 +284,12 @@ typedef struct {
 
 typedef struct {
     GpuVertex *v;
+    uint16_t *x;
     GpuDraw *d;
     KeptPass *p;
     KeptTex *t;
     uint32_t (*pal)[256];
-    int nv, nd, np, nt, npal, room_v, room_d, room_p, room_t, room_pal;
+    int nv, nx, nd, np, nt, npal, room_v, room_x, room_d, room_p, room_t, room_pal;
     unsigned serial; /* the textures' marks for it */
     int whole;       /* it began with a clear of the picture's colour */
     int ok;          /* all kept, the textures as they were */
@@ -396,6 +397,7 @@ static unsigned stat_tile_draws, stat_tiles_made, stat_tiles_wrapped; /* draws f
 static uint64_t stat_tile_texels;                                    /* the texels made */
 static unsigned stat_uploads_same; /* uploads into CLUT images that changed no index */
 static unsigned stat_quads; /* sprites drawn by their four corners */
+static uint64_t stat_corners, stat_corners_shared; /* the triangles' corners, and those that name a vertex again */
 static unsigned stat_unlit;   /* draws none of whose pixels the alpha test lets through: not drawn */
 static uint64_t stat_unlit_pixels;
 static uint64_t ns_pass, ns_upload, ns_download;
@@ -448,8 +450,7 @@ static GLuint white, scratch;     /* a white texel for the second unit; the pixe
 static int scratch_w, scratch_h;
 static Vert *verts;
 static int verts_room;
-static uint16_t *corners_index; /* (sprites drawn with shared corners) its room, in quads */
-static int corners_room;
+static uint16_t *corners_index; /* (sprites by their corners) its room is corner_room */
 static const uint32_t (*pal_rows)[256];
 static int pal_n;
 static uint32_t *expand_buf;
@@ -943,6 +944,29 @@ static int shared_corners(const GpuPass *p, const GpuDraw *d)
     return 1;
 }
 
+/* a triangle off_centres moves, which gives its corners places of their own */
+static int off_centre(const GpuVertex *v)
+{
+    return !sprites_only || ((v[0].x == v[1].x || v[0].x == v[2].x || v[1].x == v[2].x) &&
+                             (v[0].y == v[1].y || v[0].y == v[2].y || v[1].y == v[2].y));
+}
+
+/* room for the quads' corners, n of them */
+static int corner_room;
+
+static void corners_fit(int n)
+{
+    if (n <= corner_room) {
+        return;
+    }
+    free(corners_index);
+    corner_room = n + 1024;
+    corners_index = malloc(sizeof *corners_index * (size_t)corner_room);
+    if (corners_index == NULL) {
+        host_fatal("gpu: no room for %d corners", n);
+    }
+}
+
 static void arrays(const Vert *v)
 {
     gl.VertexPointer(4, GL_FLOAT, sizeof(Vert), &v->x);
@@ -1211,6 +1235,7 @@ static void image_free(GpuImage *im)
         if (wins[i] == im) {
             wins[i] = wins[--nwins];
             free(im->kept.v);
+            free(im->kept.x);
             free(im->kept.d);
             free(im->kept.p);
             free(im->kept.t);
@@ -1588,8 +1613,10 @@ static void tops_unsampled(const GpuPass *p, const GpuDraw *d, int fst, float ss
     int i, j, k;
 
     *top_s = *top_t = 1;
-    for (i = 0; i + 2 < d->count; i += 3) {
-        const GpuVertex *u = &p->v[d->first + i];
+    for (i = 0; i + 2 < (d->nx > 0 ? d->nx : d->count); i += 3) {
+        const uint16_t *x = &p->x[d->x0 + i];
+        const GpuVertex u[3] = { p->v[d->nx > 0 ? x[0] : d->first + i], p->v[d->nx > 0 ? x[1] : d->first + i + 1],
+                                 p->v[d->nx > 0 ? x[2] : d->first + i + 2] };
         float x0, y0, val[2][3], x1, y1, x2, y2, den;
 
         if (!((u[0].x == u[1].x || u[0].x == u[2].x || u[1].x == u[2].x) &&
@@ -2215,6 +2242,16 @@ static void pass_draw(const GpuPass *p)
         }
         if (quads) {
             off_centres_quads(o, quads, tme);
+        } else if (d->nx > 0) { /* (the triangles it moves have their three vertices to themselves, in a row) */
+            const uint16_t *x = p->x + d->x0;
+
+            for (i = 0; i < d->nx; i += 3, x += 3) {
+                if (x[1] == x[0] + 1 && x[2] == x[0] + 2 && off_centre(&p->v[x[0]])) {
+                    off_centres(verts + x[0], 3, tme);
+                }
+            }
+            stat_corners += (unsigned)d->nx;
+            stat_corners_shared += (unsigned)(d->nx - d->count);
         } else {
             off_centres(o, n, tme);
         }
@@ -2226,14 +2263,7 @@ static void pass_draw(const GpuPass *p)
         if (quads) { /* (the driver makes each corner once, its triangles' as before) */
             uint16_t *x;
 
-            if (quads > corners_room) {
-                free(corners_index);
-                corners_room = quads + 256;
-                corners_index = malloc(sizeof *corners_index * 6 * (size_t)corners_room);
-                if (corners_index == NULL) {
-                    host_fatal("gpu: no room for %d sprites' corners", quads);
-                }
-            }
+            corners_fit(quads * 6);
             for (i = 0, x = corners_index; i < quads; i++, x += 6) {
                 uint16_t b = (uint16_t)(d->first + i * 4);
 
@@ -2244,13 +2274,18 @@ static void pass_draw(const GpuPass *p)
                 x[4] = (uint16_t)(b + 2);
                 x[5] = (uint16_t)(b + 3);
             }
-            if (gl.DrawRangeElements != NULL) {
-                gl.DrawRangeElements(GL_TRIANGLES, (GLuint)d->first, (GLuint)(d->first + n - 1), quads * 6,
-                                     GL_UNSIGNED_SHORT, corners_index);
-            } else {
-                gl.DrawElements(GL_TRIANGLES, quads * 6, GL_UNSIGNED_SHORT, corners_index);
-            }
             stat_quads += (unsigned)quads;
+        }
+        if (quads || d->nx > 0) {
+            const uint16_t *x = quads ? corners_index : p->x + d->x0;
+            int nx = quads ? d->count : d->nx;
+
+            if (gl.DrawRangeElements != NULL) {
+                gl.DrawRangeElements(GL_TRIANGLES, (GLuint)d->first, (GLuint)(d->first + n - 1), nx,
+                                     GL_UNSIGNED_SHORT, x);
+            } else {
+                gl.DrawElements(GL_TRIANGLES, nx, GL_UNSIGNED_SHORT, x);
+            }
         } else {
             gl.DrawArrays(GL_TRIANGLES, d->first, d->count);
         }
@@ -2279,7 +2314,7 @@ static void *room_for(void *p, int *room, int want, size_t size)
 /* f to hold a new frame */
 static void frame_begin(Frame *f)
 {
-    f->nv = f->nd = f->np = f->nt = f->npal = 0;
+    f->nv = f->nx = f->nd = f->np = f->nt = f->npal = 0;
     f->serial = ++frame_serial;
     f->ok = 1;
     f->whole = 0;
@@ -2313,15 +2348,22 @@ static void frame_keep(Frame *f, const GpuPass *p)
     f->d = room_for(f->d, &f->room_d, f->nd + p->nd, sizeof *f->d);
     f->p = room_for(f->p, &f->room_p, f->np + 1, sizeof *f->p);
     memcpy(f->v + f->nv, p->v, sizeof *p->v * (size_t)p->nv);
+    if (p->nx > 0) {
+        f->x = room_for(f->x, &f->room_x, f->nx + p->nx, sizeof *f->x);
+        memcpy(f->x + f->nx, p->x, sizeof *p->x * (size_t)p->nx);
+    }
     memcpy(f->d + f->nd, p->d, sizeof *p->d * (size_t)p->nd);
     stat_kept_bytes += sizeof *p->v * (size_t)p->nv + sizeof *p->d * (size_t)p->nd;
     f->p[f->np].depth = p->depth;
     f->p[f->np].v0 = f->nv;
     f->p[f->np].nv = p->nv;
+    f->p[f->np].x0 = f->nx;
+    f->p[f->np].nx = p->nx;
     f->p[f->np].d0 = f->nd;
     f->p[f->np].nd = p->nd;
     f->np++;
     f->nv += p->nv;
+    f->nx += p->nx;
     f->nd += p->nd;
     if (p->depth != NULL) {
         kept_tex(f, p->depth, 0);
@@ -2391,6 +2433,8 @@ static void frame_again(GpuImage *im)
         q.h = im->h;
         q.v = f->v + f->p[i].v0;
         q.nv = f->p[i].nv;
+        q.x = f->x + f->p[i].x0;
+        q.nx = f->p[i].nx;
         q.d = f->d + f->p[i].d0;
         q.nd = f->p[i].nd;
         pass_draw(&q);
@@ -2460,7 +2504,9 @@ static void flush(void)
 {
 }
 
-static const GpuApi gl1_api = { image_new, image_free, image_upload, image_download, palettes, pass, flush };
+static GpuApi gl1_api = { .image_new = image_new, .image_free = image_free, .image_upload = image_upload,
+                          .image_download = image_download, .palettes = palettes, .pass = pass, .flush = flush,
+                          .corners = 1 };
 
 /* ---- the start, the picture ---- */
 
@@ -2673,6 +2719,8 @@ int gpu_gl1_start(void *(*proc)(const char *name))
     if (getenv("CFJ_OFF_ALL") != NULL) {
         sprites_only = 0;
     }
+    /* (CFJ_GL1_SHARE=0, a test's: each triangle's own; and CFJ_OFF_ALL's move, which each needs them for) */
+    gl1_api.corners = sprites_only && (getenv("CFJ_GL1_SHARE") == NULL || atoi(getenv("CFJ_GL1_SHARE")) != 0);
     window_vertices = strstr(ext, "GL_PND_window_vertices") != NULL && gl.WindowOriginPND != NULL;
     direct = window_vertices; /* (the MiSTer's: its driver's fast path) */
     if (getenv("CFJ_GL1_DIRECT") != NULL) {
@@ -3154,7 +3202,8 @@ void gpu_gl1_report(void)
              "uploads into CLUT images changing no index",
              stat_tile_draws, stat_tiles_wrapped, stat_tiles_made,
              stat_tiles_made ? (double)stat_tile_texels / stat_tiles_made : 0.0, stat_uploads_same);
-    host_log("gpu: %u sprites drawn by their four corners", stat_quads);
+    host_log("gpu: %u sprites drawn by their four corners; %llu of the strips' %llu corners shared", stat_quads,
+             (unsigned long long)stat_corners_shared, (unsigned long long)stat_corners);
     if (stat_clut_colours != 0) {
         host_log("gpu: %u CLUT images given colours, not indices, once indices were written into part of them",
                  stat_clut_colours);

@@ -61,11 +61,15 @@ void gpu_draw_setup_changed(void);
    i (from 2 on) that drawn[i] says, each in the pass and inside gpu_draw_box: the draw's state worked out once and
    each vertex converted once */
 void gpu_draw_strip(const GSSetup *s, const GSVertex *v, int n, const unsigned char *drawn, GpuImage *texture);
-/* n triangles t (three vertices each, as gpu_draw.c makes a GS vertex the GPU's; with gpu_scale and the setup's
-   offset): drawn[i] whether triangle i draws, as gpu_draw_strip_boxes says of a strip's; whether any does */
-int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *t, int n, int no_texture, unsigned char *drawn);
-/* a strip's n triangles t, as gpu_draw_triangle_boxes takes them, drawn as gpu_draw_strip draws the strip's */
-void gpu_draw_triangles(const GSSetup *s, const GpuVertex *t, int n, const unsigned char *drawn, GpuImage *texture);
+/* n triangles (three corners each in x, among the nv vertices v, as gpu_draw.c makes a GS vertex the GPU's; with
+   gpu_scale and the setup's offset): drawn[i] whether triangle i draws, as gpu_draw_strip_boxes says of a strip's;
+   whether any does */
+int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *v, int nv, const uint16_t *x, int n, int no_texture,
+                            unsigned char *drawn);
+/* a strip's n triangles, as gpu_draw_triangle_boxes takes them, drawn as gpu_draw_strip draws the strip's: a vertex
+   that several of them name in the draw once */
+void gpu_draw_triangles(const GSSetup *s, const GpuVertex *v, int nv, const uint16_t *x, int n,
+                        const unsigned char *drawn, GpuImage *texture);
 /* the pass being made handed to the back end */
 void gpu_draw_end_pass(void);
 /* image im freed once no draw being made uses it */

@@ -304,8 +304,10 @@ void host_test_sum_parts(void)
 static void hash_line(void)
 {
     GSState regs = gs;
-    uint64_t h;
-    int b, w, ht;
+    int w, ht;
+#ifndef CFJ_NO_GS
+    int b;
+#endif
 
     gs_draw_sync();
     fprintf(hash_file, "%u S%08X Z%08X", host_vsyncs, (unsigned)state_sum_now(), (unsigned)state_sum_zones());
@@ -316,11 +318,12 @@ static void hash_line(void)
     }
     regs.clut_gen = 0; /* (a count of the host's) */
     fprintf(hash_file, " R%016llX", (unsigned long long)hash(HASH0, &regs, sizeof regs));
+#ifndef CFJ_NO_GS
     fprintf(hash_file, " V%016llX", (unsigned long long)hash(HASH0, gs_vu1_data, sizeof gs_vu1_data));
     for (b = 0; b < GS_MEM_SIZE / 65536; b++) {
-        h = hash(HASH0, gs_mem + (size_t)b * 65536, 65536);
-        fprintf(hash_file, " %016llX", (unsigned long long)h);
+        fprintf(hash_file, " %016llX", (unsigned long long)hash(HASH0, gs_mem + (size_t)b * 65536, 65536));
     }
+#endif
     fputc('\n', hash_file);
 }
 

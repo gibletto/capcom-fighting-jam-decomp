@@ -35,16 +35,21 @@ static int have_image;         /* an image (in a file or a CHD), else a folder *
 #ifdef PSP
 /* newlib's file offsets are 32 bits there: the image's file is read through the kernel's 64-bit ones */
 static SceUID image_fd = -1;
-#else
-static FILE *image;            /* the image's file, or NULL */
 #endif
-static chd_file *chd;          /* the image's CHD, or NULL */
 static uint32_t sector_size;   /* 2048, or 2352 (the data at 16) */
 
-/* the CHD's hunks last decompressed, by number modulo HUNKS */
+/* the image open to one reader: the game's, and the background's of its own (disc_hold_run) */
 #define HUNKS 32
-static uint8_t *hunks;
-static uint32_t hunk_bytes, hunk_held[HUNKS];
+typedef struct {
+    FILE *file;                /* the image's file, or NULL */
+    chd_file *chd;             /* or its CHD, and the hunks last decompressed, by number modulo HUNKS */
+    uint8_t *hunks;
+    uint32_t hunk_held[HUNKS];
+} IMAGE;
+
+static IMAGE image;
+static uint32_t hunk_bytes;
+static char image_path[600];
 static char folder[512];
 static DISC_FILE disc_files[MAX_FILES];
 static int disc_count;
@@ -93,9 +98,9 @@ static void canon(char *out, size_t n, const char *in)
 }
 
 /* n bytes of the image from at: 1 when all are there */
-static int image_read(uint64_t at, uint8_t *buf, uint32_t n)
+static int image_read(IMAGE *im, uint64_t at, uint8_t *buf, uint32_t n)
 {
-    if (chd == NULL) {
+    if (im->chd == NULL) {
 #ifdef PSP
         /* (PPSSPP takes an absolute offset past 2 GB as a negative one: those are reached in two steps) */
         if (at < 0x80000000u ? sceIoLseek(image_fd, (SceOff)at, PSP_SEEK_SET) != (SceOff)at
@@ -105,24 +110,26 @@ static int image_read(uint64_t at, uint8_t *buf, uint32_t n)
         }
         return sceIoRead(image_fd, buf, n) == (int)n;
 #else
-        state_touch(buf, n); /* (a read into a page the undo log holds read-only would fail) */
-        return fseeko(image, (off_t)at, SEEK_SET) == 0 && fread(buf, 1, n, image) == n;
+        if (im == &image) {
+            state_touch(buf, n); /* (a read into a page the undo log holds read-only would fail) */
+        }
+        return fseeko(im->file, (off_t)at, SEEK_SET) == 0 && fread(buf, 1, n, im->file) == n;
 #endif
     }
     while (n > 0) {
         uint32_t k = (uint32_t)(at / hunk_bytes), in = (uint32_t)(at % hunk_bytes);
         uint32_t m = hunk_bytes - in < n ? hunk_bytes - in : n;
-        uint8_t *h = hunks + (size_t)(k % HUNKS) * hunk_bytes;
+        uint8_t *h = im->hunks + (size_t)(k % HUNKS) * hunk_bytes;
 
-        if (hunk_held[k % HUNKS] != k + 1) {
-            chd_error e = chd_read(chd, k, h);
+        if (im->hunk_held[k % HUNKS] != k + 1) {
+            chd_error e = chd_read(im->chd, k, h);
 
             if (e != CHDERR_NONE) {
-                hunk_held[k % HUNKS] = 0;
+                im->hunk_held[k % HUNKS] = 0;
                 host_log("the CHD's hunk %u: %s", k, chd_error_string(e));
                 return 0;
             }
-            hunk_held[k % HUNKS] = k + 1;
+            im->hunk_held[k % HUNKS] = k + 1;
         }
         memcpy(buf, h + in, m);
         buf += m, at += m, n -= m;
@@ -130,13 +137,13 @@ static int image_read(uint64_t at, uint8_t *buf, uint32_t n)
     return 1;
 }
 
-static int read_sector(uint32_t lba, uint8_t *buf)
+static int read_sector(IMAGE *im, uint32_t lba, uint8_t *buf)
 {
-    return image_read((uint64_t)lba * sector_size + (sector_size == 2352 ? 16 : 0), buf, 2048);
+    return image_read(im, (uint64_t)lba * sector_size + (sector_size == 2352 ? 16 : 0), buf, 2048);
 }
 
 /* the CHD has a piece of metadata tagged so */
-static int chd_meta(uint32_t tag)
+static int chd_meta(chd_file *chd, uint32_t tag)
 {
     char text[256];
     uint32_t len, got;
@@ -147,8 +154,9 @@ static int chd_meta(uint32_t tag)
 
 /* path's CHD, if it is one: a DVD's or a hard disk's (MAME's arcade DVD), whose hunks hold the image's bytes in
    order. 0 for another file; -1 for a CHD that can't be read so */
-static int open_chd(const char *path)
+static int open_chd(IMAGE *im, const char *path)
 {
+    chd_file *chd;
     const chd_header *h;
     chd_error e;
     FILE *f = fopen(path, "rb");
@@ -165,25 +173,26 @@ static int open_chd(const char *path)
     e = chd_open(path, CHD_OPEN_READ, NULL, &chd);
     if (e != CHDERR_NONE) {
         host_log("%s: a CHD that can't be read (%s)", path, chd_error_string(e));
-        chd = NULL;
         return -1;
     }
     h = chd_get_header(chd);
-    if (chd_meta(CDROM_TRACK_METADATA_TAG) || chd_meta(CDROM_TRACK_METADATA2_TAG) || chd_meta(CDROM_OLD_METADATA_TAG) ||
-        h->hunkbytes == 0 || h->hunkbytes > (1u << 20)) {
+    if (chd_meta(chd, CDROM_TRACK_METADATA_TAG) || chd_meta(chd, CDROM_TRACK_METADATA2_TAG) ||
+        chd_meta(chd, CDROM_OLD_METADATA_TAG) || h->hunkbytes == 0 || h->hunkbytes > (1u << 20)) {
         host_log("%s: a CD's CHD (or of %u-byte hunks); a DVD's or a hard disk's is read", path, h->hunkbytes);
         chd_close(chd);
-        chd = NULL;
         return -1;
     }
     hunk_bytes = h->hunkbytes;
-    hunks = malloc((size_t)hunk_bytes * HUNKS);
-    if (hunks == NULL) {
+    im->hunks = malloc((size_t)hunk_bytes * HUNKS);
+    if (im->hunks == NULL) {
         chd_close(chd);
-        chd = NULL;
         return -1;
     }
-    memset(hunk_held, 0, sizeof hunk_held);
+    im->chd = chd;
+    memset(im->hunk_held, 0, sizeof im->hunk_held);
+    if (im != &image) {
+        return 1;
+    }
     host_log("%s: a CHD of %u-byte hunks, %llu bytes", path, hunk_bytes, (unsigned long long)h->logicalbytes);
     return 1;
 }
@@ -196,7 +205,7 @@ static void walk(uint32_t lba, uint32_t size, const char *path, int depth)
     for (done = 0; done < size; done += 2048) {
         uint32_t i = 0;
 
-        if (!read_sector(lba + done / 2048, sec)) {
+        if (!read_sector(&image, lba + done / 2048, sec)) {
             return;
         }
         while (i < 2048 && sec[i] != 0) {
@@ -236,7 +245,7 @@ static int open_image(const char *path)
 {
     uint8_t pvd[2048];
 
-    int c = open_chd(path);
+    int c = open_chd(&image, path);
 
     if (c < 0) {
         return 0;
@@ -246,13 +255,14 @@ static int open_image(const char *path)
         return 0;
     }
 #else
-    if (c == 0 && (image = fopen(path, "rb")) == NULL) {
+    if (c == 0 && (image.file = fopen(path, "rb")) == NULL) {
         return 0;
     }
 #endif
     have_image = 1;
+    snprintf(image_path, sizeof image_path, "%s", path);
     for (sector_size = 2048; sector_size <= 2352; sector_size += 304) {
-        if (read_sector(16, pvd) && !memcmp(pvd + 1, "CD001", 5)) {
+        if (read_sector(&image, 16, pvd) && !memcmp(pvd + 1, "CD001", 5)) {
             const uint8_t *root = pvd + 156;
 
             walk(root[2] | root[3] << 8 | root[4] << 16 | (uint32_t)root[5] << 24,
@@ -360,10 +370,173 @@ uint32_t disc_size(int h)
     return h >= 0 && h < MAX_OPEN && opened[h].used ? opened[h].size : 0;
 }
 
+/* size bytes of the image's file f from offset: those read */
+static uint32_t image_file_read(IMAGE *im, const DISC_FILE *f, uint32_t offset, uint8_t *dst, uint32_t size)
+{
+    uint32_t done = 0;
+
+    if (sector_size == 2048) {
+        return image_read(im, (uint64_t)f->lba * 2048 + offset, dst, size) ? size : 0;
+    }
+    while (done < size) {
+        uint8_t sec[2048];
+        uint32_t at = offset + done;
+        uint32_t in = at % 2048;
+        uint32_t n = 2048 - in < size - done ? 2048 - in : size - done;
+
+        if (!read_sector(im, f->lba + at / 2048, sec)) {
+            break;
+        }
+        memcpy(dst + done, sec + in, n);
+        done += n;
+    }
+    return done;
+}
+
+/* A file held in memory, read by a thread of the front end's (disc_hold, disc_hold_run) while the game plays: the
+   game's reads of what's there are copies, the rest it reads itself as without. The game sees the same bytes at the
+   same frame either way */
+#define HOLD_STEP (128u << 10)
+
+static struct {
+    char path[64];
+    uint8_t *bytes;
+    uint32_t size, steps;
+    uint8_t *got;              /* each step's bytes are there (set by the thread, after them) */
+    uint32_t next;             /* the step to read next: moved to where the game reads first */
+    uint32_t copied, missed;   /* the game's reads (KB) */
+} held;
+
+/* offset..offset+size of the file at path copied from memory: 0 when it isn't all there */
+static int hold_copy(const char *path, uint32_t offset, uint8_t *dst, uint32_t size)
+{
+    uint32_t k, last;
+
+    if (held.bytes == NULL || size == 0 || strcmp(path, held.path) != 0) {
+        return 0;
+    }
+    last = (offset + size - 1) / HOLD_STEP;
+    for (k = offset / HOLD_STEP; k <= last; k++) {
+        if (!__atomic_load_n(&held.got[k], __ATOMIC_ACQUIRE)) {
+            __atomic_store_n(&held.next, last + 1, __ATOMIC_RELAXED); /* (what follows is likely asked for next) */
+            held.missed += size >> 10;
+            return 0;
+        }
+    }
+    state_touch(dst, size); /* (one call, not a fault a page) */
+    memcpy(dst, held.bytes + offset, size);
+    held.copied += size >> 10;
+    return 1;
+}
+
+int disc_hold(const char *path)
+{
+    int i;
+
+    canon(held.path, sizeof held.path, path);
+    for (i = 0; have_image && i < disc_count; i++) {
+        if (!strcmp(disc_files[i].path, held.path)) {
+            held.size = disc_files[i].size;
+            held.steps = (held.size + HOLD_STEP - 1) / HOLD_STEP;
+            held.got = calloc(held.steps, 1);
+            held.bytes = held.got != NULL ? malloc(held.size) : NULL;
+            return held.bytes != NULL;
+        }
+    }
+    return 0;
+}
+
+uint32_t disc_hold_run(void)
+{
+    IMAGE im;
+    const DISC_FILE *f = disc_files;
+    uint32_t left = held.steps, k, n;
+    int c;
+
+    memset(&im, 0, sizeof im);
+    while (strcmp(f->path, held.path) != 0) {
+        f++;
+    }
+    c = open_chd(&im, image_path);
+    if (c < 0 || (c == 0 && (im.file = fopen(image_path, "rb")) == NULL)) {
+        return 0;
+    }
+    while (left > 0) {
+        k = __atomic_load_n(&held.next, __ATOMIC_RELAXED) % held.steps;
+        while (held.got[k]) {
+            k = (k + 1) % held.steps;
+        }
+        __atomic_store_n(&held.next, k + 1, __ATOMIC_RELAXED);
+        n = held.size - k * HOLD_STEP < HOLD_STEP ? held.size - k * HOLD_STEP : HOLD_STEP;
+        if (image_file_read(&im, f, k * HOLD_STEP, held.bytes + (size_t)k * HOLD_STEP, n) != n) {
+            break; /* (the game's own reads say what's wrong) */
+        }
+        __atomic_store_n(&held.got[k], 1, __ATOMIC_RELEASE);
+        left--;
+    }
+    if (im.chd != NULL) {
+        chd_close(im.chd);
+        free(im.hunks);
+    } else {
+        fclose(im.file);
+    }
+    return held.steps - left;
+}
+
+void disc_hold_report(void)
+{
+    if (held.bytes != NULL) {
+        host_log("disc: %u KB of the game's reads from memory, %u KB from the disc before they were there", held.copied,
+                 held.missed);
+    }
+}
+
+#ifndef PSP
+struct DISC_READER {
+    IMAGE im;
+    FILE *file;                /* a folder's file, and its place in folder_files */
+    int kept;
+};
+
+DISC_READER *disc_reader_open(void)
+{
+    DISC_READER *r = calloc(1, sizeof *r);
+
+    if (r != NULL && have_image && open_chd(&r->im, image_path) == 0) {
+        r->im.file = fopen(image_path, "rb");
+    }
+    return r;
+}
+
+int disc_reader_read(DISC_READER *r, int h, uint32_t offset, void *buf, uint32_t size)
+{
+    if (r == NULL || h < 0 || h >= MAX_OPEN || !opened[h].used || offset >= opened[h].size) {
+        return 0;
+    }
+    if (size > opened[h].size - offset) {
+        size = opened[h].size - offset;
+    }
+    if (opened[h].kept >= 0) {
+        if (r->file == NULL || r->kept != opened[h].kept) {
+            if (r->file != NULL) {
+                fclose(r->file);
+            }
+            r->kept = opened[h].kept;
+            r->file = fopen(folder_files[r->kept].path, "rb");
+        }
+        return r->file != NULL && fseeko(r->file, (off_t)offset, SEEK_SET) == 0 ? (int)fread(buf, 1, size, r->file)
+                                                                                : 0;
+    }
+    if (r->im.chd == NULL && r->im.file == NULL) {
+        return 0;
+    }
+    return (int)image_file_read(&r->im, opened[h].file, offset, buf, size);
+}
+#endif
+
 static int read_at(int h, uint32_t offset, void *buf, uint32_t size)
 {
     uint8_t *dst = buf;
-    uint32_t done = 0;
 
     if (h < 0 || h >= MAX_OPEN || !opened[h].used || offset >= opened[h].size) {
         return 0;
@@ -389,22 +562,10 @@ static int read_at(int h, uint32_t offset, void *buf, uint32_t size)
         return (int)fread(dst, 1, size, f);
 #endif
     }
-    if (sector_size == 2048) {
-        return image_read((uint64_t)opened[h].file->lba * 2048 + offset, dst, size) ? (int)size : 0;
+    if (hold_copy(opened[h].file->path, offset, dst, size)) {
+        return (int)size;
     }
-    while (done < size) {
-        uint8_t sec[2048];
-        uint32_t at = offset + done;
-        uint32_t in = at % 2048;
-        uint32_t n = 2048 - in < size - done ? 2048 - in : size - done;
-
-        if (!read_sector(opened[h].file->lba + at / 2048, sec)) {
-            break;
-        }
-        memcpy(dst + done, sec + in, n);
-        done += n;
-    }
-    return (int)done;
+    return (int)image_file_read(&image, opened[h].file, offset, dst, size);
 }
 
 int disc_read(int h, uint32_t offset, void *buf, uint32_t size)

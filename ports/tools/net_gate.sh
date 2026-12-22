@@ -94,8 +94,9 @@ compare)
     [ -f "$a" ] && [ -f "$b" ] || { echo "compare: no $a or $b"; exit 1; }
     # each frame's last checksum on each side (a frame run again logs again), the frames both have compared but a
     # session's last 8 (its end may leave them shown on a guess no correction came for)
-    awk 'NR == FNR { if ($2 != "00000000") a[$1] = $2; if ($1 + 0 > la) la = $1 + 0; next }
-         $2 != "00000000" { b[$1] = $2 }
+    # (each 16th frame's, the health checks': a save ahead that a guess made wrong isn't always taken again)
+    awk 'NR == FNR { if ($2 != "00000000" && $1 % 16 == 0) a[$1] = $2; if ($1 + 0 > la) la = $1 + 0; next }
+         $2 != "00000000" && $1 % 16 == 0 { b[$1] = $2 }
          { if ($1 + 0 > lb) lb = $1 + 0 }
          END { last = (la < lb ? la : lb) - 8
                for (f in b) if ((f in a) && f + 0 <= last) {

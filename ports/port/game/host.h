@@ -73,6 +73,15 @@ int disc_open(const char *path);
 int disc_read(int handle, uint32_t offset, void *buf, uint32_t size);
 uint32_t disc_size(int handle);
 void disc_close(int handle);
+/* a file of the image to hold in memory (1 when there's room), read by a thread that calls disc_hold_run, which
+   returns when it is all there: the steps of 128 KB read; the game's reads from it then cost a copy */
+int disc_hold(const char *path);
+uint32_t disc_hold_run(void);
+void disc_hold_report(void);
+/* the disc for a thread of the front end's: its own reader, that reads files the game's thread has open */
+typedef struct DISC_READER DISC_READER;
+DISC_READER *disc_reader_open(void);
+int disc_reader_read(DISC_READER *r, int handle, uint32_t offset, void *buf, uint32_t size);
 /* a file of the security card: its bytes (malloc'd) and size, or NULL */
 uint8_t *card_file(const char *name, uint32_t *size);
 /* the card's pages let go where memory is short (the game reads its files at its start), to be read again from its

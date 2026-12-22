@@ -70,6 +70,7 @@ typedef struct GekkoConfig {
     unsigned int input_size;
     unsigned int state_size;
     bool limited_saving;
+    unsigned char saves_ahead; // limited saving: a save each so many frames as they are played, 0 for none
     bool desync_detection;
     unsigned int check_distance;
 } GekkoConfig;

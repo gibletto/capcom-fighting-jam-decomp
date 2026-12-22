@@ -92,6 +92,8 @@ typedef struct {
 /* the main read circuit's picture (circuit 2's, or 1's if 2 is off): where it's read from. The primitives kept are
    drawn first, and what the CPU wrote since is given to the renderer. 0 when nothing is shown */
 int gs_display_area(const GSCrtc *crtc, GSArea *a);
+/* the same from the registers alone (gs_setup.c) */
+int gs_crtc_area(const GSCrtc *crtc, GSArea *a);
 /* gs_host.c: the read circuits' registers, as the game last wrote them */
 void gs_host_crtc(GSCrtc *crtc);
 

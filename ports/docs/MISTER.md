@@ -172,9 +172,9 @@ The game runs at 59.94 frames a second, the PlayStation 2's own rate for these v
 refreshes at the same rate, so no frame is repeated or dropped. To change it, set `rate` in `cfj.cfg`, any rate from
 57 to 61; the sound keeps up, its pitch with the speed.
 
-A frame has 16.7 ms. In a fight the game's own work takes about 6.3 ms of it at the ARM's default 1000 MHz (7.4 ms at
-800), and Pinedra's driver, alongside it, about 3.7 ms (4.2 ms). Measured over 4000 frames of the US version, to
-a fight and through it.
+A frame has 16.7 ms. The game's own work takes about 5.5 ms of it in a fight and 6.2 ms on the character select, at the
+ARM's default 1000 MHz with the sound on (measured on the arcade version). Netplay adds the frames it runs again:
+about 8.7 ms a frame against a PC at 125 ms ping, where about one frame in fifty came late.
 
 The game waits for the screen before each frame (vsync). HDMI follows the game's rate only with `vsync_adjust=1` or
 `vsync_adjust=2` in MiSTer.ini's `[CFJ Pinedra]` section (MiSTer's own setting: see its documentation); without that,

@@ -198,6 +198,11 @@ int sceGsSetDefLoadImage(sceGsLoadImage *lp, short dbp, short dbw, short dpsm, s
 
 int sceGsExecLoadImage(sceGsLoadImage *lp, long128 *srcaddr)
 {
+#ifdef CFJ_NO_GS /* (the foundation library's clear of VRAM: there's none) */
+    (void)lp;
+    (void)srcaddr;
+    return 0;
+#else
     const uint64_t *q = (const uint64_t *)lp;
     uint32_t psm = (uint32_t)(q[2] >> 56) & 0x3F;
     uint32_t w = (uint32_t)q[6] & 0xFFF, h = (uint32_t)(q[6] >> 32) & 0xFFF;
@@ -217,8 +222,10 @@ int sceGsExecLoadImage(sceGsLoadImage *lp, long128 *srcaddr)
     gs_gif(tag, 1);
     gs_gif((const uint32_t *)srcaddr, (int)qwc);
     return 0;
+#endif
 }
 
+#ifndef CFJ_NO_GS
 /* with gs_pipe: the registers as they were at the vertical blank the GS side's thread is up to */
 static GSCrtc crtc_sent;
 
@@ -226,6 +233,7 @@ static void crtc_job(void *data, size_t n)
 {
     memcpy(&crtc_sent, data, n);
 }
+#endif
 
 static void crtc_read(GSCrtc *crtc)
 {
@@ -239,12 +247,32 @@ static void crtc_read(GSCrtc *crtc)
 
 void gs_host_crtc(GSCrtc *crtc)
 {
+#ifndef CFJ_NO_GS
     if (gs_pipe_here()) {
         *crtc = crtc_sent;
-    } else {
-        crtc_read(crtc);
+        return;
     }
+#endif
+    crtc_read(crtc);
 }
+
+#ifdef CFJ_NO_GS /* (the picture is the renderer's: gs_host_shot_hook) */
+
+void gs_host_vsync(void)
+{
+}
+
+int gs_host_picture(uint32_t *pic, int max_w, int max_h, int *w, int *h)
+{
+    (void)pic;
+    (void)max_w;
+    (void)max_h;
+    (void)w;
+    (void)h;
+    return 0;
+}
+
+#else
 
 void gs_host_vsync(void)
 {
@@ -290,6 +318,8 @@ int gs_host_picture(uint32_t *pic, int max_w, int max_h, int *w, int *h)
     gs_host_crtc(&crtc);
     return gs_display(pic, max_w, max_h, w, h, &crtc) && *w > 0 && *h > 0;
 }
+
+#endif
 
 /* pic (w by h, 0xRRGGBB) as a 24-bit BMP */
 int host_write_bmp(const char *path, const uint32_t *pic, int w, int h)
@@ -342,6 +372,7 @@ int gs_host_shot(const char *path)
     static uint32_t *pic; /* (made at the first shot: 4 MB) */
     int w, h;
 
+#ifndef CFJ_NO_GS
     if (gs_pipe_away()) {
         Picture p;
 
@@ -349,6 +380,7 @@ int gs_host_shot(const char *path)
         gs_pipe_call(picture_job, &p);
         return p.ok;
     }
+#endif
     if (gs_host_shot_hook != NULL) {
         return gs_host_shot_hook(path);
     }

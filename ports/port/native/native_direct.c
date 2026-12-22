@@ -1,13 +1,26 @@
-/* native_direct.c  The direct path's commands (NATIVE.md 12): the native queue's runs written straight into the
-   registers the primitives draw with, and the primitives handed to the native renderer (gs_native), with no GS
-   memory behind them. A texture's and a palette's texels reach the renderer as the host's copies (GS_CMD_TEX,
-   GS_CMD_BIND), so the transfers to VRAM and the CLUT loads the same runs make are passed over: their registers, data
-   and keys change nothing a primitive draws with. */
+/* native_direct.c  The direct path (NATIVE.md 12): what stands in for port/gs in a program without it (CFJ_NO_GS), with
+   no GS memory, GIF, VIF1 or VU1. The native queue's runs are written straight into the registers the primitives draw
+   with, and the primitives handed to the native renderer (gs_native). A texture's and a palette's texels reach the
+   renderer as the host's copies (GS_CMD_TEX, GS_CMD_BIND), so the transfers to VRAM and the CLUT loads the same runs
+   make are passed over: their registers, data and keys change nothing a primitive draws with. The game's DMA chains
+   are walked for the queue's markers and the clays' packets (native_clay.c). */
 #include <string.h>
 
 #include "gs.h"
+#include "gs_gpu.h"
 #include "host.h"
 #include "native.h"
+#include "../sys/prof.h"
+
+GSState gs;
+const GSNative *gs_native;
+uint32_t gs_setup_gen;
+int gs_nodraw, gs_sends_off;
+void (*gs_mark)(uint32_t at);
+int (*gs_vif1_walk)(const uint32_t *w, int n);
+uint32_t gs_dma_last_tag;
+static int finish; /* FINISH written since gs_finish_taken last asked */
+static unsigned bad_sends;
 
 static float as_float(uint32_t bits)
 {
@@ -22,7 +35,7 @@ static uint64_t words64(const uint32_t *w)
     return w[0] | (uint64_t)w[1] << 32;
 }
 
-static void draw_state(GSDrawState *st)
+void gs_draw_state_now(GSDrawState *st)
 {
     uint32_t attr = GS_BITS(gs.prmodecont, 0, 1) ? (uint32_t)gs.prim : (uint32_t)gs.prmode;
 
@@ -65,7 +78,7 @@ static void vertex(int kick)
         return;
     }
     if (kick) {
-        draw_state(&st);
+        gs_draw_state_now(&st);
         gs_native->kick(type, gs.queue, &st);
     }
     switch (type) {
@@ -148,7 +161,7 @@ static uint64_t *state_reg(int reg)
 
 /* a register written as an A+D would: the renderer's setup made again only when a write changes it
    (gs_setup_gen) */
-void native_direct_reg(int reg, uint64_t v)
+static void direct_reg(int reg, uint64_t v)
 {
     uint64_t *r;
 
@@ -237,14 +250,14 @@ static void quad_run(const uint32_t *q)
     GSDrawState st;
     int i;
 
-    native_direct_reg(GS_PRIM, words64(q));
-    native_direct_reg(GS_TEX0_1, words64(q + 2));
-    native_direct_reg(GS_RGBAQ, words64(q + 4));
+    direct_reg(GS_PRIM, words64(q));
+    direct_reg(GS_TEX0_1, words64(q + 2));
+    direct_reg(GS_RGBAQ, words64(q + 4));
     q += 6;
     if (GS_BITS(gs.prim, 0, 3) != GS_TRISTRIP) {
         for (i = 0; i < 4; i++) {
-            native_direct_reg(GS_ST, words64(q + i * 4));
-            native_direct_reg(GS_XYZ2, words64(q + i * 4 + 2));
+            direct_reg(GS_ST, words64(q + i * 4));
+            direct_reg(GS_XYZ2, words64(q + i * 4 + 2));
         }
         return;
     }
@@ -256,7 +269,7 @@ static void quad_run(const uint32_t *q)
         gs.vtx.z = q[3];
         v[i] = gs.vtx;
     }
-    draw_state(&st);
+    gs_draw_state_now(&st);
     gs_native->strip(v, 4, kick, &st);
     gs.queue[0] = v[2];
     gs.queue[1] = v[3];
@@ -272,25 +285,25 @@ static void prim_run(const uint32_t *w, uint32_t n)
     GSDrawState st;
     int k = 0, need, type;
 
-    native_direct_reg(GS_PRIM, w[0]);
+    direct_reg(GS_PRIM, w[0]);
     type = (int)GS_BITS(gs.prim, 0, 3);
     need = type == GS_TRI ? 3 : type == GS_SPRITE || type == GS_LINE ? 2 : 0;
     for (w++; w < end; w += 2) {
         uint32_t flags = *w++;
 
         if (flags & GS_V_RGBAQ) {
-            native_direct_reg(GS_RGBAQ, words64(w));
+            direct_reg(GS_RGBAQ, words64(w));
             w += 2;
         }
         if (flags & GS_V_ST) {
-            native_direct_reg(GS_ST, words64(w));
+            direct_reg(GS_ST, words64(w));
             w += 2;
         }
         if (flags & GS_V_UV) {
-            native_direct_reg(GS_UV, *w++);
+            direct_reg(GS_UV, *w++);
         }
         if (need == 0) {
-            native_direct_reg(GS_XYZ2, words64(w));
+            direct_reg(GS_XYZ2, words64(w));
             continue;
         }
         gs.vtx.x = w[0] & 0xFFFF;
@@ -307,13 +320,13 @@ static void prim_run(const uint32_t *w, uint32_t n)
     if (k != need) {
         host_fatal("direct: a primitive command of %d vertices for type %d", k, type);
     }
-    draw_state(&st);
+    gs_draw_state_now(&st);
     gs_native->kick(type, v, &st);
     memcpy(gs.queue, v, (size_t)need * sizeof v[0]);
     gs.queue_n = 0;
 }
 
-void native_direct_commands(const uint32_t *w, size_t n)
+void gs_commands(const uint32_t *w, size_t n)
 {
     while (n > 0) {
         uint32_t arg = w[0] & GS_CMD_ARG;
@@ -346,7 +359,7 @@ void native_direct_commands(const uint32_t *w, size_t n)
             break;
         default:
             for (r = w + 1; r < w + 1 + arg; r += 3) {
-                native_direct_reg((int)r[0], r[1] | (uint64_t)r[2] << 32);
+                direct_reg((int)r[0], r[1] | (uint64_t)r[2] << 32);
             }
             len = 1 + arg;
             break;
@@ -356,7 +369,7 @@ void native_direct_commands(const uint32_t *w, size_t n)
     }
 }
 
-/* VIF1's: the marker of the run at at (in an unseen frame's send, native_queue_unseen's part of it) */
+/* the marker of the run at at (in an unseen frame's send, native_queue_unseen's part of it) */
 static void mark(uint32_t at)
 {
     size_t n;
@@ -366,13 +379,161 @@ static void mark(uint32_t at)
         return;
     }
     if (gs_sends_off) {
-        native_queue_unseen(w, n, native_direct_commands);
+        native_queue_unseen(w, n, gs_commands);
     } else {
-        native_direct_commands(w, n);
+        gs_commands(w, n);
     }
 }
 
-void native_direct_start(void)
+/* ---- the game's sends ---- */
+
+void gs_write_reg(int reg, uint64_t v)
 {
+    if (reg == GS_FINISH) {
+        finish = 1;
+    } else if (!gs_sends_off) { /* (an unseen frame's: none) */
+        direct_reg(reg, v);
+    }
+}
+
+int gs_finish_taken(void)
+{
+    int f = finish;
+
+    finish = 0;
+    return f;
+}
+
+static const uint32_t *dma_ptr(uint32_t addr)
+{
+    return (const uint32_t *)(uintptr_t)(addr & 0x0FFFFFF0);
+}
+
+/* qwc quadwords at p for the channel: VIF1's clays. (Nothing of the native modules' goes to the GIF.) */
+static void send(int channel, const uint32_t *p, int qwc)
+{
+    if (qwc == 0) {
+        return;
+    }
+    if (channel == 1) {
+        gs_vif1_walk(p, qwc * 4);
+    } else if (bad_sends++ < 8) {
+        host_log("native: %d quadwords sent to the GIF, not taken", qwc);
+    }
+}
+
+static void dma_chain(int channel, const void *tagp, int tte, int tie)
+{
+    const uint32_t *tag = tagp;
+    const uint32_t *stack[2];
+    int sp = 0, guard;
+
+    for (guard = 0; guard < 1000000; guard++) {
+        uint32_t qwc = tag[0] & 0xFFFF, id = (tag[0] >> 28) & 7;
+        const uint32_t *data = tag + 4, *next = NULL; /* NULL: the last tag */
+
+        gs_dma_last_tag = tag[0];
+        if (tte && channel == 1) {
+            if (tag[2] == GS_MARK) {
+                gs_mark(tag[3]);
+            } else if (!gs_sends_off) {
+                gs_vif1_walk(tag + 2, 2);
+            }
+        }
+        switch (id) {
+        case 0: /* refe */
+            data = dma_ptr(tag[1]);
+            break;
+        case 1: /* cnt */
+            next = tag + 4 + qwc * 4;
+            break;
+        case 2: /* next */
+            next = dma_ptr(tag[1]);
+            break;
+        case 3: /* ref */
+        case 4: /* refs */
+            data = dma_ptr(tag[1]);
+            next = tag + 4;
+            break;
+        case 5: /* call */
+            if (sp == 2) {
+                host_log("native: a DMA chain's calls more than 2 deep");
+                return;
+            }
+            stack[sp++] = tag + 4 + qwc * 4;
+            next = dma_ptr(tag[1]);
+            break;
+        case 6: /* ret */
+            next = sp > 0 ? stack[--sp] : NULL;
+            break;
+        default: /* end */
+            break;
+        }
+        if (!gs_sends_off) {
+            send(channel, data, (int)qwc);
+        }
+        if (next == NULL || (tag[0] >> 31 && tie)) {
+            return;
+        }
+        tag = next;
+    }
+    host_log("native: a DMA chain runs on and on");
+}
+
+void gs_dma_chain(int channel, const void *tagp, int tte, int tie)
+{
+    prof_in(PROF_BUILD);
+    dma_chain(channel, tagp, tte, tie);
+    prof_out(PROF_BUILD);
+}
+
+void gs_dma_normal(int channel, const void *p, int qwc)
+{
+    send(channel, p, qwc);
+}
+
+void gs_read_back(void *dst, int qwc)
+{
+    (void)dst;
+    if (bad_sends++ < 8) {
+        host_log("native: %d quadwords of VRAM read back, not had", qwc);
+    }
+}
+
+/* ---- the frame ---- */
+
+void gs_reset(void)
+{
+    memset(&gs, 0, sizeof gs);
+    gs.prmodecont = 1;
+    finish = 0;
+}
+
+void gs_draw_flush(void)
+{
+    gs_native->flush();
+}
+
+void gs_draw_sync(void)
+{
+    gs_native->flush();
+}
+
+int gs_display_area(const GSCrtc *crtc, GSArea *a)
+{
+    gs_draw_flush();
+    return gs_crtc_area(crtc, a);
+}
+
+void gs_replay_nodraw(int on)
+{
+    gs_nodraw = gs_sends_off = on;
+}
+
+/* (nothing here is in the state: a frame sets the registers it draws with before it draws) */
+void gs_state(void)
+{
+    gpu_gs_state();
     gs_mark = mark;
+    native_clay_start();
 }

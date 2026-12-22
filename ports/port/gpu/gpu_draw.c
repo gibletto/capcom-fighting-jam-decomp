@@ -79,6 +79,11 @@ static const char *const odd_names[GPU_ODD_N] = {
 
 static GpuVertex *verts;
 static int nverts, verts_max;
+/* the corners of the pass's triangles that aren't sprites', each a vertex: 16 bits, so a draw begun past
+   VERTS_SHARED vertices (a strip's room below 65536) is a list, without */
+#define VERTS_SHARED 32768
+static uint16_t *corners;
+static int ncorners, corners_max;
 static GpuDraw *draws;
 static int ndraws, draws_max;
 /* draws begun, and passes ended: while it's unchanged, the last draw is the one it was */
@@ -119,6 +124,53 @@ void gpu_draw_image_gone(GpuImage *im)
     gone[ngone++] = im;
 }
 
+/* pass p's draws with corners made triangle lists, for a back end that takes no others (a draw given up keeps what
+   it was, for the record) */
+static void expand(GpuPass *p)
+{
+    static GpuVertex *v;
+    static GpuDraw *d;
+    static int v_max, d_max;
+    int i, k, n = 0;
+
+    for (k = 0; k < p->nd; k++) {
+        n += p->d[k].nx + p->d[k].count + p->d[k].z_dropped + p->d[k].unlit;
+    }
+    if (n > v_max || p->nd > d_max) {
+        v_max = n * 2;
+        d_max = p->nd * 2;
+        v = realloc(v, sizeof *v * (size_t)v_max);
+        d = realloc(d, sizeof *d * (size_t)d_max);
+        if (v == NULL || d == NULL) {
+            host_fatal("gpu: out of memory");
+        }
+    }
+    for (k = n = 0; k < p->nd; k++) {
+        const GpuDraw *o = &p->d[k];
+        int kept = o->z_dropped ? o->z_dropped - 1 : o->unlit ? o->unlit - 1 : o->count;
+
+        d[k] = *o;
+        d[k].first = n;
+        d[k].nx = d[k].x0 = 0;
+        if (o->nx == 0) {
+            memcpy(&v[n], &p->v[o->first], sizeof *v * (size_t)kept);
+            n += kept;
+            continue;
+        }
+        for (i = 0; i < o->nx; i++) {
+            v[n + i] = p->v[p->x[o->x0 + i]];
+        }
+        n += o->nx;
+        d[k].count = o->unlit ? 0 : o->nx;
+        d[k].unlit = o->unlit ? o->nx + 1 : 0;
+    }
+    p->v = v;
+    p->nv = n;
+    p->d = d;
+    p->x = NULL;
+    p->nx = 0;
+}
+
 void gpu_draw_end_pass(void)
 {
     GpuPass p;
@@ -131,8 +183,13 @@ void gpu_draw_end_pass(void)
         p.h = GPU_TARGET_H * gpu_scale;
         p.v = verts;
         p.nv = nverts;
+        p.x = corners;
+        p.nx = ncorners;
         p.d = draws;
         p.nd = ndraws;
+        if (ncorners > 0 && !gpu_api->corners) {
+            expand(&p);
+        }
         prof_in(PROF_PASS);
         gpu_api->pass(&p);
         prof_out(PROF_PASS);
@@ -140,6 +197,7 @@ void gpu_draw_end_pass(void)
         gpu_stat_draws += (unsigned)ndraws;
     }
     nverts = 0;
+    ncorners = 0;
     ndraws = 0;
     draws_begun++;
     z_clear_at = -1;
@@ -201,6 +259,43 @@ static GpuVertex *more_verts(int n)
     return verts + nverts - n;
 }
 
+static uint16_t *more_corners(int n)
+{
+    if (ncorners + n > corners_max) {
+        corners_max = (ncorners + n) * 2;
+        corners = realloc(corners, sizeof *corners * (size_t)corners_max);
+        if (corners == NULL) {
+            host_fatal("gpu: out of memory");
+        }
+    }
+    ncorners += n;
+    return corners + ncorners - n;
+}
+
+/* room for a triangle's three vertices, and its corners, those, for a draw with corners */
+static GpuVertex *more_triangle(int shared)
+{
+    if (shared) {
+        uint16_t *x = more_corners(3);
+
+        x[0] = (uint16_t)nverts;
+        x[1] = (uint16_t)(nverts + 1);
+        x[2] = (uint16_t)(nverts + 2);
+    }
+    return more_verts(3);
+}
+
+/* the last draw's vertices and corners up to the lists' ends */
+static void draw_grown(void)
+{
+    GpuDraw *d = &draws[ndraws - 1];
+
+    d->count = nverts - d->first;
+    if (d->nx > 0) {
+        d->nx = ncorners - d->x0;
+    }
+}
+
 /* the last primitive's draw, kept for the next while nothing it's made from changes: its setup (as its caller says,
    gpu_draw_setup_changed), texture, pass and target's kept bits. A primitive after it with the same then only adds
    its vertices to that draw, and its odd cases as the first's (FBMSK's as the second's, with the kept bits it left) */
@@ -222,7 +317,8 @@ static int same_joins(int type, const GSSetup *s, const GpuImage *texture)
 {
     return same.valid && s == same.s && texture == same.texture && pass_colour == same.colour &&
            (type == GS_SPRITE) == same.sprite && draws_begun == same.begun && pass_colour->kept == same.kept &&
-           draws[ndraws - 1].first + draws[ndraws - 1].count == nverts;
+           draws[ndraws - 1].first + draws[ndraws - 1].count == nverts &&
+           (type == GS_SPRITE || (draws[ndraws - 1].nx > 0) == (nverts < VERTS_SHARED));
 }
 
 void gpu_draw_setup_changed(void)
@@ -236,11 +332,13 @@ static void add_draw(const GpuDraw *d)
     GpuDraw *last = ndraws > 0 ? &draws[ndraws - 1] : NULL;
 
     if (last != NULL && d->kind == GPU_DRAW_TRIANGLES && last->first + last->count == d->first &&
+        (last->nx > 0) == (d->nx > 0) && (d->nx == 0 || last->x0 + last->nx == d->x0) &&
         last->kind == d->kind && last->flags == d->flags &&
         last->key == d->key &&
         last->blend_const == d->blend_const && last->sx0 == d->sx0 && last->sy0 == d->sy0 && last->sx1 == d->sx1 &&
         last->sy1 == d->sy1 && last->texture == d->texture && memcmp(&last->c, &d->c, sizeof d->c) == 0) {
         last->count += d->count;
+        last->nx += d->nx;
         return;
     }
     if (ndraws == draws_max) {
@@ -711,7 +809,7 @@ static GpuVertex *prim_verts(int type, const GSSetup *s, const GSVertex *v, cons
         o[5].t = t1;
         *count = 6;
     } else {
-        o = more_verts(3);
+        o = more_triangle(nverts < VERTS_SHARED);
         if (given != NULL) {
             memcpy(o, given, sizeof *o * 3);
             untextured(s, o, 3);
@@ -739,7 +837,7 @@ static void draw_prim(int type, const GSSetup *s, const GSVertex *v, const GpuVe
 
     if (same_joins(type, s, texture)) {
         prim_verts(type, s, v, given, same.zscale, &n);
-        draws[ndraws - 1].count += n;
+        draw_grown();
         for (i = 0; i < GPU_ODD_N; i++) {
             gpu_odd[i] += same.odd[i];
         }
@@ -798,7 +896,9 @@ static void draw_prim(int type, const GSSetup *s, const GSVertex *v, const GpuVe
     zscale = is32(s->zpsm) ? (s->zpsm == GS_PSMZ24 ? 1.0f / 16777216.0f : (float)(1.0 / 4294967296.0))
                            : 1.0f / 65536.0f;
     d.first = nverts;
+    d.x0 = ncorners;
     o = prim_verts(type, s, v, given, zscale, &d.count);
+    d.nx = ncorners - d.x0;
     /* the alpha test: the passing pixels, then what the failing ones write */
     if (s->ate && s->atst != 1) {
         int zw = (key & GPU_KEY_ZWRITE) != 0;
@@ -862,19 +962,6 @@ void gpu_draw_prim(int type, const GSSetup *s, const GSVertex *v, GpuImage *text
     draw_prim(type, s, v, NULL, texture);
 }
 
-/* whether n vertices' colours differ (flat shading takes a triangle's last one's: the same, it's as smooth) */
-static int colours_differ(const GSVertex *v, int n)
-{
-    int i;
-
-    for (i = 1; i < n; i++) {
-        if (v[i].r != v[0].r || v[i].g != v[0].g || v[i].b != v[0].b || v[i].a != v[0].a) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
 /* a strip's joined triangles, their odd cases each the same as odd's */
 static void add_odd(const unsigned *odd, unsigned n)
 {
@@ -885,100 +972,20 @@ static void add_odd(const unsigned *odd, unsigned n)
     }
 }
 
-void gpu_draw_strip(const GSSetup *s, const GSVertex *v, int n, const unsigned char *drawn, GpuImage *texture)
-{
-    static GpuVertex cv[STRIP_MAX];
-    unsigned odd[GPU_ODD_N], joined = 0;
-    float zscale;
-    int i, k, first, made;
-    GpuVertex *o;
-
-    for (first = 2; first < n && !drawn[first]; first++) {
-    }
-    if (first >= n) {
-        return;
-    }
-    if (n > STRIP_MAX) {
-        for (i = first; i < n; i++) {
-            if (drawn[i]) {
-                gpu_draw_prim(GS_TRISTRIP, s, &v[i - 2], texture);
-            }
-        }
-        return;
-    }
-    zscale = is32(s->zpsm) ? (s->zpsm == GS_PSMZ24 ? 1.0f / 16777216.0f : (float)(1.0 / 4294967296.0))
-                           : 1.0f / 65536.0f;
-    if ((!s->iip && colours_differ(v, n)) || (s->ate && s->atst != 1)) {
-        /* flat colours that differ, or two draws a triangle: each as gpu_draw_prim takes it, those that join the
-           last's draw with their vertices converted once each (a flat one's colours its last's) */
-        made = first - 2;
-        for (i = first; i < n; i++) {
-            if (!drawn[i]) {
-                continue;
-            }
-            if (!same_joins(GS_TRISTRIP, s, texture)) {
-                add_odd(same.odd, joined);
-                stat_strip_joined += joined;
-                joined = 0;
-                gpu_draw_prim(GS_TRISTRIP, s, &v[i - 2], texture);
-                stat_strip_each++;
-                continue;
-            }
-            made = made < i - 2 ? i - 2 : made;
-            vertices(s, &v[made], i + 1 - made, zscale, &cv[made]);
-            made = i + 1;
-            o = more_verts(3);
-            o[0] = cv[i - 2];
-            o[1] = cv[i - 1];
-            o[2] = cv[i];
-            if (!s->iip) {
-                o[0].rgba = o[1].rgba = o[2].rgba;
-            }
-            draws[ndraws - 1].count += 3;
-            joined++;
-        }
-        add_odd(same.odd, joined);
-        stat_strip_joined += joined;
-        return;
-    }
-    /* the first as ever, its odd cases counted again for each after it; the rest join its draw, as add_draw joins
-       them, their vertices converted once each */
-    memcpy(odd, gpu_odd, sizeof odd);
-    gpu_draw_prim(GS_TRISTRIP, s, &v[first - 2], texture);
-    stat_strip_each++;
-    for (k = 0; k < GPU_ODD_N; k++) {
-        odd[k] = gpu_odd[k] - odd[k];
-    }
-    cv[first - 2] = verts[nverts - 3];
-    cv[first - 1] = verts[nverts - 2];
-    cv[first] = verts[nverts - 1];
-    made = first + 1;
-    for (i = first + 1; i < n; i++) {
-        if (drawn[i]) {
-            made = made < i - 2 ? i - 2 : made;
-            vertices(s, &v[made], i + 1 - made, zscale, &cv[made]);
-            made = i + 1;
-            o = more_verts(3);
-            o[0] = cv[i - 2];
-            o[1] = cv[i - 1];
-            o[2] = cv[i];
-            draws[ndraws - 1].count += 3;
-            joined++;
-        }
-    }
-    add_odd(odd, joined);
-    stat_strip_joined += joined;
-}
-
 /* a GPU vertex's X (or Y) as the pixel gpu_draw_box rounds it to: its fixed-point coordinate less the offset made
    again (exactly: the vertex's is that times gpu_scale over 16, half a pixel on) */
 static int pixel_of(float x)
 {
-    return ((int)((x - 0.5f) * 16.0f) / gpu_scale + 15) >> 4;
+    int fixed = (int)((x - 0.5f) * 16.0f);
+
+    return ((gpu_scale == 1 ? fixed : fixed / gpu_scale) + 15) >> 4; /* (no divide the MiSTer's CPU makes by hand) */
 }
 
-int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *t, int n, int no_texture, unsigned char *drawn)
+int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *v, int nv, const uint16_t *x, int n, int no_texture,
+                            unsigned char *drawn)
 {
+    static int (*at)[2];
+    static int at_max;
     int i, j, any = 0, sx1, sy1;
 
     memset(drawn, 0, (size_t)n);
@@ -1000,16 +1007,27 @@ int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *t, int n, int no_
     gpu_odd[GPU_ODD_DITHER] += (unsigned)n * (s->dthe != 0);
     sx1 = s->scax1 + 1 < (int)s->fbw * 64 ? s->scax1 + 1 : (int)s->fbw * 64;
     sy1 = s->scay1 + 1;
-    for (i = 0; i < n; i++, t += 3) {
-        int x0 = pixel_of(t[0].x), x1 = x0, y0 = pixel_of(t[0].y), y1 = y0;
+    if (nv > at_max) {
+        at_max = nv * 2;
+        at = realloc(at, sizeof *at * (size_t)at_max);
+        if (at == NULL) {
+            host_fatal("gpu: out of memory");
+        }
+    }
+    for (i = 0; i < nv; i++) {
+        at[i][0] = pixel_of(v[i].x);
+        at[i][1] = pixel_of(v[i].y);
+    }
+    for (i = 0; i < n; i++, x += 3) {
+        int x0 = at[x[0]][0], x1 = x0, y0 = at[x[0]][1], y1 = y0;
 
         for (j = 1; j < 3; j++) {
-            int x = pixel_of(t[j].x), y = pixel_of(t[j].y);
+            int px = at[x[j]][0], py = at[x[j]][1];
 
-            x0 = x < x0 ? x : x0;
-            x1 = x > x1 ? x : x1;
-            y0 = y < y0 ? y : y0;
-            y1 = y > y1 ? y : y1;
+            x0 = px < x0 ? px : x0;
+            x1 = px > x1 ? px : x1;
+            y0 = py < y0 ? py : y0;
+            y1 = py > y1 ? py : y1;
         }
         x0 = x0 < s->scax0 ? s->scax0 : x0;
         y0 = y0 < s->scay0 ? s->scay0 : y0;
@@ -1036,62 +1054,119 @@ static int rgba_differ(const GpuVertex *v, int n)
     return 0;
 }
 
-void gpu_draw_triangles(const GSSetup *s, const GpuVertex *t, int n, const unsigned char *drawn, GpuImage *texture)
+/* a triangle whose edges run along both axes, as a sprite's half does: a back end may move its corners alone, so it
+   keeps them to itself */
+static int square_corner(const GpuVertex *a, const GpuVertex *b, const GpuVertex *c)
 {
+    return (a->x == b->x || a->x == c->x || b->x == c->x) && (a->y == b->y || a->y == c->y || b->y == c->y);
+}
+
+void gpu_draw_triangles(const GSSetup *s, const GpuVertex *v, int nv, const uint16_t *x, int n,
+                        const unsigned char *drawn, GpuImage *texture)
+{
+    static int *number; /* each vertex's in the pass (below the draw's first, or -1: not in the draw yet) */
+    static int number_max;
+    int i, k, first, flat = !s->iip && rgba_differ(v, nv), each = flat || (s->ate && s->atst != 1);
     unsigned odd[GPU_ODD_N], joined = 0;
-    int i, k, first;
-    GpuVertex *o;
+    GpuVertex *o, t[3];
 
     for (first = 0; first < n && !drawn[first]; first++) {
     }
     if (first >= n) {
         return;
     }
-    if ((!s->iip && rgba_differ(t, 3 * n)) || (s->ate && s->atst != 1)) {
-        /* as gpu_draw_strip's: each as gpu_draw_prim takes it, those joining the last's draw added as they are */
-        for (i = first; i < n; i++) {
-            if (!drawn[i]) {
-                continue;
-            }
-            if (!same_joins(GS_TRISTRIP, s, texture)) {
+    if (nv > number_max) {
+        number_max = nv * 2;
+        number = realloc(number, sizeof *number * (size_t)number_max);
+        if (number == NULL) {
+            host_fatal("gpu: out of memory");
+        }
+    }
+    memset(number, -1, sizeof *number * (size_t)nv);
+    memcpy(odd, gpu_odd, sizeof odd);
+    for (i = first, x += 3 * first; i < n; i++, x += 3) {
+        if (!drawn[i]) {
+            continue;
+        }
+        /* the first as gpu_draw_prim takes it, the rest joining its draw; or, when flat colours differ or a triangle
+           may be two draws, each as gpu_draw_prim takes it unless it joins the last's */
+        if (i == first || (each && !same_joins(GS_TRISTRIP, s, texture))) {
+            if (each) {
                 add_odd(same.odd, joined);
                 stat_strip_joined += joined;
                 joined = 0;
-                draw_prim(GS_TRISTRIP, s, NULL, &t[3 * i], texture);
-                stat_strip_each++;
-                continue;
             }
-            o = more_verts(3);
-            memcpy(o, &t[3 * i], sizeof *o * 3);
+            for (k = 0; k < 3; k++) {
+                t[k] = v[x[k]];
+            }
+            draw_prim(GS_TRISTRIP, s, NULL, t, texture);
+            stat_strip_each++;
+            if (!each) {
+                for (k = 0; k < GPU_ODD_N; k++) {
+                    odd[k] = gpu_odd[k] - odd[k];
+                }
+            }
+            if (!flat && !square_corner(&t[0], &t[1], &t[2])) {
+                for (k = 0; k < 3; k++) {
+                    number[x[k]] = nverts - 3 + k;
+                }
+            }
+            continue;
+        }
+        if (flat || draws[ndraws - 1].nx == 0 || square_corner(&v[x[0]], &v[x[1]], &v[x[2]])) {
+            o = more_triangle(draws[ndraws - 1].nx > 0);
+            for (k = 0; k < 3; k++) {
+                o[k] = v[x[k]];
+            }
             untextured(s, o, 3);
             if (!s->iip) {
                 o[0].rgba = o[1].rgba = o[2].rgba;
             }
-            draws[ndraws - 1].count += 3;
-            joined++;
+        } else {
+            uint16_t *at = more_corners(3);
+
+            for (k = 0; k < 3; k++) {
+                if (number[x[k]] < draws[ndraws - 1].first) {
+                    number[x[k]] = nverts;
+                    o = more_verts(1);
+                    *o = v[x[k]];
+                    untextured(s, o, 1);
+                }
+                at[k] = (uint16_t)number[x[k]];
+            }
         }
-        add_odd(same.odd, joined);
-        stat_strip_joined += joined;
+        draw_grown();
+        joined++;
+    }
+    add_odd(each ? same.odd : odd, joined);
+    stat_strip_joined += joined;
+}
+
+void gpu_draw_strip(const GSSetup *s, const GSVertex *v, int n, const unsigned char *drawn, GpuImage *texture)
+{
+    static GpuVertex made[STRIP_MAX];
+    static uint16_t x[3 * STRIP_MAX];
+    float zscale = is32(s->zpsm) ? (s->zpsm == GS_PSMZ24 ? 1.0f / 16777216.0f : (float)(1.0 / 4294967296.0))
+                                 : 1.0f / 65536.0f;
+    int i, k;
+
+    if (n > STRIP_MAX) {
+        for (i = 2; i < n; i++) {
+            if (drawn[i]) {
+                gpu_draw_prim(GS_TRISTRIP, s, &v[i - 2], texture);
+            }
+        }
         return;
     }
-    /* the first as gpu_draw_prim takes it, the rest joining its draw */
-    memcpy(odd, gpu_odd, sizeof odd);
-    draw_prim(GS_TRISTRIP, s, NULL, &t[3 * first], texture);
-    stat_strip_each++;
-    for (k = 0; k < GPU_ODD_N; k++) {
-        odd[k] = gpu_odd[k] - odd[k];
-    }
-    for (i = first + 1; i < n; i++) {
-        if (drawn[i]) {
-            o = more_verts(3);
-            memcpy(o, &t[3 * i], sizeof *o * 3);
-            untextured(s, o, 3);
-            draws[ndraws - 1].count += 3;
-            joined++;
+    for (i = 0; i + 2 < n; i++) {
+        for (k = 0; k < 3; k++) {
+            x[3 * i + k] = (uint16_t)(i + k);
         }
     }
-    add_odd(odd, joined);
-    stat_strip_joined += joined;
+    if (n > 2) {
+        vertices(s, v, n, zscale, made);
+        gpu_draw_triangles(s, made, n, x, n - 2, &drawn[2], texture);
+    }
 }
 
 void gpu_draw_report(void)

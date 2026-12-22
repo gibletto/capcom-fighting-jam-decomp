@@ -30,6 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../native/clay_xform.h"
 #include "gpu_draw.h"
 #include "host.h"
 
@@ -686,4 +687,20 @@ void gpu_gs_report(void)
     host_log("gpu: %u primitives, %u draws in %u passes; %u texture tiles and %u pages up, %u pages back",
              gpu_stat_prims, gpu_stat_draws, gpu_stat_passes, stat_tiles, stat_up_pages, stat_back_pages);
     gpu_draw_report();
+}
+
+/* ---- the clays' kernels, which draw with the native renderer alone (native_gs.c) ---- */
+
+const GSSetup *native_clay_setup(const GSDrawState *st, ClayView *view)
+{
+    (void)st;
+    (void)view;
+    host_fatal("the clays' kernels draw with the native renderer");
+}
+
+void native_clay_strip(const GSDrawState *st, const ClayView *view, const ClayTris *t)
+{
+    (void)st;
+    (void)view;
+    (void)t;
 }

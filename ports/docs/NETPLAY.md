@@ -70,9 +70,10 @@ In `cfj.cfg`, the same on both sides or each side's own:
   number from 0 to 10 fixes it. In rollback each side keeps its own.
 - `net_delay_most`: the most `auto` picks (2, or 3 on a display of 120 Hz or more).
 - `net_prediction`: how many frames a side plays ahead of the other's input (8).
-- `net_saving`: `full` saves every frame, so a correction goes back only as far as the wrong guess. `limited`
-  saves only the frames with both sides' input known, and goes back to the last of them. The default is full where
-  a save is cheap (Windows, Linux, the MiSTer) and limited elsewhere. If either side asks for limited, both use it.
+- `net_saving`: `limited`, the default, saves the last frame with both sides' input known, and every fourth frame
+  as it's played, which becomes the one to go back to if its inputs come as guessed. So nothing runs again only to
+  save, and a correction goes back a few frames more than it must. `full` saves every frame, so a correction goes
+  back only as far as the wrong guess. If either side asks for limited, both use it.
 - `net_mode = delay`: delay-based play, with no rollback (F1's NETPLAY PLAY sets it too). Both sides then wait for
   each other's input every frame. It suits steady, short connections only.
 - `net_port`: the host's port (7000), and the joining side's own (any, by default).

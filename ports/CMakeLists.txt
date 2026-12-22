@@ -102,7 +102,25 @@ if(CFJ_PGO STREQUAL generate)
     add_link_options(${gen})
 elseif(CFJ_PGO STREQUAL use)
     if(NOT pgo_dir)
-        set(pgo_dir ${PGO_PROFILE})
+        # (the counts are the US program's: each other one's objects, of the same sources, take them by their own names)
+        set(pgo_dir ${CMAKE_BINARY_DIR}/pgo_use)
+        file(GLOB counts RELATIVE ${PGO_PROFILE} CONFIGURE_DEPENDS ${PGO_PROFILE}/*.gcda)
+        set(hashes)
+        foreach(count ${counts})
+            file(SHA256 ${PGO_PROFILE}/${count} hash)
+            string(APPEND hashes ${hash})
+            configure_file(${PGO_PROFILE}/${count} ${pgo_dir}/${count} COPYONLY)
+            foreach(program arcade jp eu)
+                string(REGEX REPLACE "^(CMakeFiles#[a-z_]*_)us((_native)?)[.]dir#" "\\1${program}\\2.dir#" name ${count})
+                if(NOT name STREQUAL count)
+                    configure_file(${PGO_PROFILE}/${count} ${pgo_dir}/${name} COPYONLY)
+                endif()
+            endforeach()
+        endforeach()
+        # (the objects' commands name the counts, so that new ones build them again)
+        string(SHA256 hash "${hashes}")
+        string(SUBSTRING ${hash} 0 16 hash)
+        add_compile_definitions(CFJ_PGO_COUNTS=0x${hash})
     endif()
     set(use -fprofile-use=${pgo_dir} -fprofile-prefix-path=${CMAKE_BINARY_DIR} -fprofile-partial-training
             -fprofile-correction -Wno-missing-profile -Wno-coverage-mismatch)
@@ -283,11 +301,18 @@ set(HOST_SOURCES
     ${PORT}/net/net_code.c
     ${PORT}/net/net_relay.c
     ${PORT}/net/net_host.c
-    ${PORT}/native/clay_xform.c)
+    ${PORT}/native/clay_xform.c
+    ${PORT}/native/native_clay.c)
 # the GS's side: its memory, GIF, VU1 and draws, and the native queue the native modules call (in each program, so
 # gen_stubs.py sees it defined; idle in the exact path's, whose GPU side never starts it). A library of their own
 # (hostgs_PROGRAM), for the programs that keep them
+# the direct programs' (CFJ_NO_GS: the MiSTer's, and the PC's test of it), which have none of the GS's side: only the
+# native queue and the registers' reading (native_direct.c, theirs, is built with each)
+set(HOST_DIRECT_SOURCES
+    ${PORT}/gs/gs_setup.c
+    ${PORT}/native/native_queue.c)
 set(HOST_GS_SOURCES
+    ${PORT}/gs/gs_setup.c
     ${PORT}/gs/gs_gif.c
     ${PORT}/gs/gs_pipe.c
     ${PORT}/gs/gs_mem.c
@@ -541,7 +566,11 @@ foreach(program ${programs})
     endif()
     add_library(host_${program} OBJECT ${sources})
     add_library(hostgs_${program} OBJECT ${HOST_GS_SOURCES})
-    foreach(lib host_${program} hostgs_${program})
+    # the direct programs' host: the same sources without the GS's side
+    add_library(host_direct_${program} OBJECT ${sources} ${HOST_DIRECT_SOURCES})
+    target_compile_definitions(host_direct_${program} PRIVATE CFJ_NO_GS)
+    set_target_properties(host_direct_${program} PROPERTIES EXCLUDE_FROM_ALL ON)
+    foreach(lib host_${program} hostgs_${program} host_direct_${program})
         add_dependencies(${lib} game_id build_id)
         target_compile_options(${lib} PRIVATE ${PORT_OPTIONS})
         target_compile_definitions(${lib} PRIVATE ${defines})
@@ -552,9 +581,16 @@ foreach(program ${programs})
         target_compile_options(${lib} PRIVATE "SHELL:-iquote ${CMAKE_BINARY_DIR}/gen"
                                "SHELL:-iquote ${CFJ_DECOMP}/include")
     endforeach()
-    # the host's objects a program links: the GS's side's too, the MiSTer's for now (S5 takes them out of it)
+    # the host's objects a program links: the GS's side's too, or the direct programs' without it
     set(host_objects $<TARGET_OBJECTS:host_${program}> $<TARGET_OBJECTS:hostgs_${program}>)
-    set(mister_host_objects ${host_objects})
+    set(direct_objects $<TARGET_OBJECTS:host_direct_${program}>)
+    # (whose names the stubs aren't made for: the MiSTer's build has the direct programs alone)
+    set(stub_libs host_${program} hostgs_${program})
+    set(stub_objects ${host_objects})
+    if(CFJ_GPU_SDK)
+        set(stub_libs host_direct_${program})
+        set(stub_objects ${direct_objects})
+    endif()
     if(WIN32)
         set(underscore --underscore)
     else()
@@ -562,7 +598,7 @@ foreach(program ${programs})
     endif()
     # the objects' lists in files: a Windows command line can't hold them
     file(GENERATE OUTPUT ${CMAKE_BINARY_DIR}/objects_host_${program}.txt
-         CONTENT "$<JOIN:$<TARGET_OBJECTS:host_${program}>,\n>\n$<JOIN:$<TARGET_OBJECTS:hostgs_${program}>,\n>\n")
+         CONTENT "$<JOIN:${stub_objects},\n>\n")
     foreach(r ${CFJ_RENDERS})
         if(r STREQUAL CFJ_RENDER)
             set(suffix)
@@ -587,8 +623,8 @@ foreach(program ${programs})
                     --list=${CMAKE_BINARY_DIR}/stubs_${program}${suffix}.txt --data=${PORT}/data/replaced_data.txt
                     @${CMAKE_BINARY_DIR}/objects_game_${program}${suffix}.txt --
                     @${CMAKE_BINARY_DIR}/objects_host_${program}.txt
-            DEPENDS game_${program} render_${program}_${r} host_${program} hostgs_${program}
-                    $<TARGET_OBJECTS:game_${program}> $<TARGET_OBJECTS:render_${program}_${r}> ${host_objects}
+            DEPENDS game_${program} render_${program}_${r} ${stub_libs}
+                    $<TARGET_OBJECTS:game_${program}> $<TARGET_OBJECTS:render_${program}_${r}> ${stub_objects}
                     ${PORT}/tools/gen_stubs.py
             COMMAND_EXPAND_LISTS VERBATIM)
         if(NINTENDO_3DS)
@@ -620,10 +656,10 @@ foreach(program ${programs})
         if(r STREQUAL native)
             set(direct cfj_headless_${program}_direct)
             set(direct_sources ${headless_sources} ${PORT}/native/native_direct.c)
-            add_executable(${direct} ${direct_sources} ${stubs} ${game_objects} ${host_objects})
+            add_executable(${direct} ${direct_sources} ${stubs} ${game_objects} ${direct_objects})
             set_source_files_properties(${direct_sources}
                                         TARGET_DIRECTORY ${direct} PROPERTIES COMPILE_OPTIONS "${PORT_OPTIONS}")
-            target_compile_definitions(${direct} PRIVATE CFJ_DIRECT)
+            target_compile_definitions(${direct} PRIVATE CFJ_NO_GS)
             target_include_directories(${direct} PRIVATE ${PORT}/game ${PORT}/gs ${PORT}/gpu ${PORT}/front ${PORT}/net)
             target_link_libraries(${direct} PRIVATE ${HOST_LIBS} ${NET_LIBS})
             if(WIN32)
@@ -663,15 +699,16 @@ foreach(program ${programs})
         if(CFJ_GPU_SDK AND r STREQUAL CFJ_RENDER)
             set(mister_sources ${PORT}/mister/main_mister.c ${PORT}/mister/mister_menu.c ${PORT}/mister/mister_audio.c
                                ${PORT}/mister/mister_frames.c ${PORT}/mister/mister_sched.c ${PORT}/mister/mister_log.c
-                               ${PORT}/mister/mister_save.c
+                               ${PORT}/mister/mister_save.c ${PORT}/mister/mister_hold.c
+                               ${PORT}/mister/mister_movie.c
                                ${PORT}/mister/mister_watch.c ${PORT}/mister/mister_osd.c ${PORT}/mister/mister_net.c
-                               ${gpu_side} ${PORT}/gpu/gpu_draw.c ${PORT}/gpu/gpu_gl1.c
+                               ${gpu_side} ${PORT}/native/native_direct.c ${PORT}/gpu/gpu_draw.c ${PORT}/gpu/gpu_gl1.c
                                ${PORT}/front/front_config.c ${PORT}/front/menu.c ${PORT}/front/menu_font.c
                                ${PORT}/front/menu_look.c)
-            add_executable(cfj_mister_${program} ${mister_sources} ${stubs} ${game_objects} ${mister_host_objects})
+            add_executable(cfj_mister_${program} ${mister_sources} ${stubs} ${game_objects} ${direct_objects})
             set_source_files_properties(${mister_sources} TARGET_DIRECTORY cfj_mister_${program}
                                         PROPERTIES COMPILE_OPTIONS "${PORT_OPTIONS}")
-            target_compile_definitions(cfj_mister_${program} PRIVATE ${defines})
+            target_compile_definitions(cfj_mister_${program} PRIVATE ${defines} CFJ_NO_GS)
             target_include_directories(cfj_mister_${program} PRIVATE ${PORT}/game ${PORT}/gs ${PORT}/gpu ${PORT}/snd
                                        ${PORT}/front ${PORT}/sys ${PORT}/net
                                        ${CMAKE_CURRENT_SOURCE_DIR}/tools/mister/agpl/wrapper ${CFJ_GPU_SDK}/include/SDL2)

@@ -25,6 +25,14 @@ typedef struct ClayView {
     float zscale;
 } ClayView;
 
+/* a strip packet's triangles: nt of them, three corners each in x, among the nv vertices v (a strip's each once, the
+   triangles that share them naming it again). Not every vertex need be a triangle's */
+typedef struct ClayTris {
+    GpuVertex *v;
+    uint16_t *x;
+    int nv, nt;
+} ClayTris;
+
 /* a clay chain's, across its strip packets; zeroed at its start: the two vertices last transformed, which the next
    strip's first triangles join, the clip flags (the last vertices' judgements, which a vertex's ADC takes in), and
    what the program kept from the packet of GS data before (the material's colour) */
@@ -40,23 +48,24 @@ typedef struct ClayCarry {
 int clay_xform_find(const char *name);
 /* its vertices' quadwords in the clay heap */
 int clay_xform_in_qw(int prog);
-/* the most vertices clay_xform_strip puts out for a strip of n */
+/* the most vertices, and corners, clay_xform_strip puts out for a strip of n */
 int clay_xform_room(int prog, int n);
+int clay_xform_corners(int prog, int n);
 
 /* a packet of GS data (header x not 1): in its NLOOP quadwords after giftag, then what the program keeps */
 void clay_xform_header(int prog, ClayCarry *c, const ClayQ *in, const ClayQ *giftag);
 
 /* a strip packet: its n vertices at in (16-byte aligned, clay_xform_in_qw quadwords each), m the matrix packet's
    quadwords from data memory's quadword 1 on (what MSCAL 0 loads its matrices from), giftag the strip's GIF tag.
-   out takes the triangles, three vertices each, in the GS's order (a clipper's fans before the strip's own), room
-   for clay_xform_room's vertices; returns their count */
-int clay_xform_strip(int prog, ClayCarry *c, const ClayView *view, const ClayQ *m, const ClayQ *in, int n,
-                     const ClayQ *giftag, GpuVertex *out);
+   out takes the triangles in the GS's order (a clipper's fans before the strip's own), its v and x with room for
+   clay_xform_room's vertices and clay_xform_corners' corners */
+void clay_xform_strip(int prog, ClayCarry *c, const ClayView *view, const ClayQ *m, const ClayQ *in, int n,
+                      const ClayQ *giftag, ClayTris *out);
 
 /* the kernels' output drawn (native_gs.c): the setup for st as the native renderer has it, and the view its vertices
-   are made in; then n triangles t, made in that view, drawn as the GS path draws the strip packet they're from */
+   are made in; then the triangles t, made in that view, drawn as the GS path draws the strip packet they're from */
 const GSSetup *native_clay_setup(const GSDrawState *st, ClayView *view);
-void native_clay_strip(const GSDrawState *st, const ClayView *view, const GpuVertex *t, int n);
+void native_clay_strip(const GSDrawState *st, const ClayView *view, const ClayTris *t);
 
 /* CFJ_CLAY_DRAW=1 (vu1_run.c), a test: a strip packet of n vertices v from a program with a kernel drawn from the
    kernel's triangles instead; whether it was taken so (drawn, or nothing when the GS draws nothing) */

@@ -127,7 +127,9 @@ as `build.sh` keeps it:
    `/tmp/cfj-test-program` after the second run.
 
 3. Replace the files in `port/mister/pgo` with those in the card's `/media/fat/games/cfj/pgo/counts` (about 250,
-   named by their objects' paths below the build folder).
+   named by their objects' paths below the build folder). They're the US program's; CMakeLists.txt gives the other
+   three, whose sources are the same, copies under their own objects' names, and builds every object again when the
+   counts change. An object whose path has changed since takes none, silently: compare the old names with the new.
 
 4. Before committing them: a build from them (`tools/mister/build.sh`) gives the same `game` sums on the MiSTer as a
    plain one (`-DCFJ_PGO=none`), on the route as above with `--frames 2600 --check 100` (the other sums depend on

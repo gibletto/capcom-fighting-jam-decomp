@@ -10,6 +10,36 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef CFJ_NO_GS /* (a program without port/gs: all on the caller's thread) */
+
+static inline int gs_pipe_start(int (*spawn)(void (*fn)(void)), size_t room)
+{
+    (void)spawn;
+    (void)room;
+    return 0;
+}
+
+static inline void gs_pipe_stop(void)
+{
+}
+
+static inline int gs_pipe_away(void)
+{
+    return 0;
+}
+
+static inline int gs_pipe_here(void)
+{
+    return 0;
+}
+
+static inline void gs_pipe_frame(int ahead)
+{
+    (void)ahead;
+}
+
+#else
+
 /* starts the GS side's thread with spawn (a platform's, which runs fn on a thread of its own and returns 1, or 0 if
    it can't), or the host's own threads when spawn is NULL; the ring holds room bytes (0: 4 MB). 0 when it couldn't
    start: the pipe stays off */
@@ -36,9 +66,9 @@ void gs_pipe_drain(void);
 /* a frame sent: waits until no more than ahead frames are still to be done there */
 void gs_pipe_frame(int ahead);
 
-/* gs_gif.c: the FINISH writes the sender found since it last asked (for the GS interrupt at a chain's end) */
-int gs_finish_taken(void);
 /* gs_gif.c: the images the sender sent again as they were, and new ones, to the log */
 void gs_pipe_images(void);
+
+#endif
 
 #endif

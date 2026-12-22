@@ -12,6 +12,8 @@
 #include "host.h"
 
 #include "adx_play.h"
+#include "movie_ahead.h"
+#include "native.h"
 #include "sfd_dec.h"
 #include "snd.h"
 #include "snd_req.h"
@@ -379,6 +381,8 @@ typedef struct {
     int height;
     MwsfdStat stat;
     SFD_DEC *dec;
+    int far;            /* movie_ahead plays it, not dec */
+    const uint32_t *rows; /* and its frame last come due */
     MOVIE_SRC src;
     uint32_t size;
     int own;            /* src.handle is the player's, to close */
@@ -401,6 +405,11 @@ typedef struct {
    read nowhere after */
 static uint32_t movie_pix[MOVIE_MAX_W * MOVIE_MAX_H] __attribute__((aligned(16)));
 
+const MOVIE_AHEAD *movie_ahead;
+#if MOVIE_PAD != NATIVE_FRAME_PAD
+#error the padding of a frame is not what the renderer takes
+#endif
+
 static int movie_read(void *user, uint32_t ofst, void *buf, uint32_t size)
 {
     MOVIE_SRC *src = user;
@@ -413,22 +422,20 @@ static int movie_read(void *user, uint32_t ofst, void *buf, uint32_t size)
 static MOVIE_SRC heard_src;
 static SFD_AUDIO *heard;
 
-/* the movie's sound's length in blanks, read on its own: 0 if it has none */
-static uint32_t sound_blanks(MOVIE_SRC *src, uint32_t size)
+/* the movie's sound's length in blanks, from its ADX file as read gives it: 0 if it has none */
+static uint32_t sound_blanks(SFD_READ read, void *a)
 {
-    SFD_AUDIO *a = sfd_audio_open(movie_read, src, size);
     uint8_t h[16];
     uint32_t len, n = 0;
 
-    if (a != NULL && adx_play_length(-1, sfd_audio_read, a, 0, UINT32_MAX, &len) == ADX_PLAY_PLAYING &&
-        sfd_audio_read(a, 0, h, sizeof h) == (int)sizeof h) {
+    if (adx_play_length(-1, read, a, 0, UINT32_MAX, &len) == ADX_PLAY_PLAYING &&
+        read(a, 0, h, sizeof h) == (int)sizeof h) {
         uint32_t rate = (uint32_t)h[8] << 24 | h[9] << 16 | h[10] << 8 | h[11];
         uint32_t total = (uint32_t)h[12] << 24 | h[13] << 16 | h[14] << 8 | h[15];
 
         /* blanks of 1001 / 60000 s */
         n = rate ? (uint32_t)(((uint64_t)total * 60000 + (uint64_t)rate * 1001 - 1) / ((uint64_t)rate * 1001)) : 0;
     }
-    sfd_audio_close(a);
     return n;
 }
 
@@ -437,6 +444,10 @@ static void movie_close(PLAYER *p)
     stream_stop(ADX_PLAY_MOVIE);
     sfd_dec_close(p->dec);
     p->dec = NULL;
+    if (p->far) {
+        movie_ahead->close();
+        p->far = 0;
+    }
     if (p->own) {
         disc_close(p->src.handle);
         p->own = 0;
@@ -446,6 +457,7 @@ static void movie_close(PLAYER *p)
 static void movie_open(PLAYER *p, int handle, uint32_t ofst, uint32_t size, int own, const char *name)
 {
     int w, ht;
+    SFD_AUDIO *a;
 
     movie_close(p);
     p->src.handle = handle;
@@ -458,11 +470,24 @@ static void movie_open(PLAYER *p, int handle, uint32_t ofst, uint32_t size, int 
     p->ahead = 0;
     p->sound_blanks = 0;
     p->start = host_vsyncs;
-    p->dec = sfd_dec_open(movie_read, &p->src, size);
-    if (p->dec == NULL) {
+    if (movie_ahead != NULL) {
+        p->far = 1;
+        ht = movie_ahead->open(handle, ofst, size, p->width, p->height);
+    } else {
+        p->dec = sfd_dec_open(movie_read, &p->src, size);
+        ht = p->dec != NULL;
+    }
+    if (!ht) {
         host_log("movie %s: not a movie", name);
         p->stat = MWSFD_STAT_ERROR;
         return;
+    }
+    if (p->far) {
+        movie_ahead->info(&w, &ht, &p->rate_num, &p->rate_den);
+        p->sound_blanks = sound_blanks(movie_ahead->sound, NULL);
+        adx_play_stop(ADX_PLAY_MOVIE);
+        adx_play_start_read(ADX_PLAY_MOVIE, movie_ahead->sound, NULL);
+        goto playing;
     }
     sfd_dec_info(p->dec, &w, &ht, &p->rate_num, &p->rate_den);
     if (stream_req(1, ADX_PLAY_MOVIE, handle, ofst, size, p->dec)) {
@@ -475,7 +500,10 @@ static void movie_open(PLAYER *p, int handle, uint32_t ofst, uint32_t size, int 
             snd_req_started(adx_play_started(ADX_PLAY_MOVIE));
         }
     }
-    p->sound_blanks = sound_blanks(&p->src, size);
+    a = sfd_audio_open(movie_read, &p->src, size);
+    p->sound_blanks = a != NULL ? sound_blanks(sfd_audio_read, a) : 0;
+    sfd_audio_close(a);
+playing:
     host_log("movie %s: %dx%d at %u/%u frames a second, sound %u blanks", name, w, ht, p->rate_num, p->rate_den,
              p->sound_blanks);
     p->stat = MWSFD_STAT_PLAYING;
@@ -486,7 +514,7 @@ static void movie_advance(PLAYER *p)
 {
     uint32_t elapsed, due;
 
-    if (p->stat != MWSFD_STAT_PLAYING || p->dec == NULL) {
+    if (p->stat != MWSFD_STAT_PLAYING || (p->dec == NULL && !p->far)) {
         return;
     }
     elapsed = host_vsyncs - p->start;
@@ -497,7 +525,10 @@ static void movie_advance(PLAYER *p)
     while (!p->video_end && p->decoded < due) {
         int got;
 
-        if (p->ahead == 1 || p->ahead == -1) {
+        if (p->far) {
+            p->rows = movie_ahead->frame(p->decoded);
+            got = p->rows != NULL;
+        } else if (p->ahead == 1 || p->ahead == -1) {
             got = p->ahead > 0;
         } else {
             got = sfd_dec_next(p->dec); /* (one begun ahead finished) */
@@ -514,7 +545,7 @@ static void movie_advance(PLAYER *p)
     /* in a blank where none came due, the next frame begun ahead of its time once the last is taken: a frame's
        work shared between its two blanks (at 29.97 frames a second, one due every other blank), half its
        macroblocks decoded here, the rest and its pixels in the blank it's due */
-    if (!p->video_end && p->ahead == 0 && !p->fresh && p->busy != host_vsyncs + 1) {
+    if (!p->far && !p->video_end && p->ahead == 0 && !p->fresh && p->busy != host_vsyncs + 1) {
         int got = sfd_dec_part(p->dec, 1, 2);
 
         p->ahead = got < 0 ? 2 : got > 0 ? 1 : -1;
@@ -614,10 +645,15 @@ void mwPlyGetCurFrm(MWPLY mwply, MwsfdFrmInf *frm)
 
     memset(frm, 0, sizeof *frm);
     movie_advance(p);
-    if (p->fresh && p->dec != NULL) {
-        sfd_dec_blocks(p->dec, movie_pix, p->width, p->height);
-        frm->bufadr = (unsigned char *)movie_pix;
-        frm->buffmt = MWSFD_BUFFMT_MB_ARGB8888;
+    if (p->fresh && (p->dec != NULL || p->far)) {
+        if (p->far) {
+            frm->bufadr = (unsigned char *)(uintptr_t)p->rows;
+            frm->buffmt = NATIVE_SFD_ROWS;
+        } else {
+            sfd_dec_blocks(p->dec, movie_pix, p->width, p->height);
+            frm->bufadr = (unsigned char *)movie_pix;
+            frm->buffmt = MWSFD_BUFFMT_MB_ARGB8888;
+        }
         frm->width = p->width;
         frm->height = p->height;
         frm->x_mb = p->width / 16;

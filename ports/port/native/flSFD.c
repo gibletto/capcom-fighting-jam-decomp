@@ -73,6 +73,12 @@ void flSfdReloadTexture(unsigned int tex, MwsfdFrmInf *frm, int w, int h)
     unsigned int *block;
 
     lpflTexture = &flTexture[FL_TEXTURE_NO(tex)];
+    if (frm->buffmt == NATIVE_SFD_ROWS) {
+        flPS2NativeTextureWritten(tex);
+        native_tex_frame(FL_TEXTURE_ID(tex), flPS2GetVramTransAdrs(lpflTexture, 0), w, h, frm->bufadr,
+                         flPS2NativeKey(tex));
+        return;
+    }
     block = (unsigned int *)flPS2GetSystemBuffAdrs(lpflTexture->mem_handle);
     flPS2_Mem_move64(frm->bufadr, block, w * h * 4 / 64);
     flPS2NativeTextureWritten(tex);

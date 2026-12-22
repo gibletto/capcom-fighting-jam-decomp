@@ -46,7 +46,7 @@ void Gekko::GameSession::Init(GekkoConfig* config)
     _game_events.Init(_config.input_size * _config.num_players);
 
     // setup state storage
-    _storage.Init(_config.max_input_prediction_window, _config.state_size, _config.limited_saving);
+    _storage.Init(_config.max_input_prediction_window, _config.state_size, _config.limited_saving && _config.saves_ahead == 0);
 
     _spectator_state.state = std::make_unique<u8[]>(_config.state_size);
     _spectator_state.state_len = _config.state_size;
@@ -208,6 +208,9 @@ GekkoGameEvent** Gekko::GameSession::UpdateSession(i32* count)
         // reset the game event buffer before doing anything else
         _game_events.Reset();
 
+        // the saves ahead whose inputs came as guessed are confirmed ones
+        TakeSavesAhead();
+
         // send a healthcheck if applicable
         SendSessionHealthCheck();
 
@@ -221,6 +224,7 @@ GekkoGameEvent** Gekko::GameSession::UpdateSession(i32* count)
         UpdateRecording();
 
         // check if we need to rollback
+        const bool busy = RollbackPending() || ConfirmedSaveDue();
         HandleRollback();
 
         // check if we need to save the confirmed frame
@@ -243,6 +247,7 @@ GekkoGameEvent** Gekko::GameSession::UpdateSession(i32* count)
             }
             CaptureHealthState(_sync.GetCurrentFrame());
             CaptureChecksumState(_sync.GetCurrentFrame());
+            SaveAhead(_sync.GetCurrentFrame(), busy);
             _sync.IncrementFrame();
         }
 
@@ -470,6 +475,7 @@ void Gekko::GameSession::HandleSavingConfirmedFrame()
 
     const Frame sync_frame = _last_saved_frame;
     const Frame frame_to_save = std::min(current - 1, confirmed_frame);
+    _saves_ahead.clear();
 
     _sync.SetCurrentFrame(sync_frame);
     _game_events.AddLoadEvent(_sync, _storage);
@@ -482,11 +488,60 @@ void Gekko::GameSession::HandleSavingConfirmedFrame()
         }
         CaptureHealthState(frame);
         CaptureChecksumState(frame);
+        if (frame > frame_to_save && frame == _health_frame) {
+            SaveAhead(frame, true);
+        }
         _sync.IncrementFrame();
     }
 
     // make sure that we are back where we started.
     assert(_sync.GetCurrentFrame() == current);
+}
+
+void Gekko::GameSession::TakeSavesAhead()
+{
+    if (_saves_ahead.empty()) {
+        return;
+    }
+
+    Frame right = GetConfirmedFrame();
+    const Frame incorrect = _sync.GetMinIncorrectFrame();
+    if (incorrect != GameInput::NULL_FRAME) {
+        right = std::min(right, incorrect - 1);
+    }
+
+    size_t taken = 0;
+    for (; taken < _saves_ahead.size() && _saves_ahead[taken] <= right; taken++) {
+        const Frame frame = _saves_ahead[taken];
+        const StateEntry* entry = _storage.GetState(frame);
+        assert(entry->frame == frame);
+
+        if (_config.desync_detection && !_health_captured && frame == _health_frame) {
+            _health_state.frame = frame;
+            _health_state.checksum = entry->checksum;
+            _health_captured = true;
+        }
+        _last_saved_frame = frame;
+    }
+    _saves_ahead.erase(_saves_ahead.begin(), _saves_ahead.begin() + taken);
+}
+
+void Gekko::GameSession::SaveAhead(Frame frame, bool busy)
+{
+    if (!_config.limited_saving || _config.saves_ahead == 0 || IsLockstepActive() || IsPlayingLocally()) {
+        return;
+    }
+
+    // a turn that ran frames again leaves its save to the next ones, while they come in time.
+    const Frame last = _saves_ahead.empty() ? _last_saved_frame : _saves_ahead.back();
+    const Frame due = _config.saves_ahead + (busy ? 2 : 0);
+
+    if (frame <= last || (frame - last < due && frame != _health_frame)) {
+        return;
+    }
+
+    _game_events.AddStateSaveEvent(frame, _storage.GetState(frame));
+    _saves_ahead.push_back(frame);
 }
 
 void Gekko::GameSession::SendSessionHealthCheck()
@@ -804,7 +859,9 @@ void Gekko::GameSession::HandleRollback()
     const Frame sync_frame = _config.limited_saving ? _last_saved_frame : min - 1;
     // never keep a save beyond the confirmed frame, a disconnect claim may
     // still change inputs past it and the save would bake in the wrong ones.
-    const Frame frame_to_save = std::min(std::min(current - 1, min), GetConfirmedFrame());
+    // with saves ahead, the newest confirmed one: the frames run again have every input up to it.
+    const Frame frame_to_save = std::min(_config.saves_ahead ? current - 1 : std::min(current - 1, min), GetConfirmedFrame());
+    _saves_ahead.clear();
 
     // load the sync frame
     _sync.SetCurrentFrame(sync_frame);
@@ -818,6 +875,9 @@ void Gekko::GameSession::HandleRollback()
         }
         CaptureHealthState(frame);
         CaptureChecksumState(frame);
+        if (frame > frame_to_save && frame == _health_frame) {
+            SaveAhead(frame, true);
+        }
         _sync.IncrementFrame();
     }
 

@@ -193,6 +193,12 @@ static void flPS2SetMaterialData_sub_mult(unsigned int th, QWORD *texA, QWORD *t
                                           QWORD *miptbp1, QWORD *miptbp2, unsigned int th2, QWORD *tex1_2,
                                           QWORD *tex0_2, QWORD *clamp_2, QWORD *miptbp1_2, QWORD *miptbp2_2);
 
+/* state.c's: n bytes about to be written, their pages logged at once, not one fault each */
+void state_touch(void *p, __SIZE_TYPE__ n);
+
+/* no clay handle below this one is free: a stage's hundreds of clays each looked from the first */
+static unsigned int clay_first_free;
+
 /* Copies the clay kept at handle to lpClay, pointing it at the copy's polygons and vertices. */
 static inline void flPS2GetClayCopy(FLClay *lpClay, unsigned int handle)
 {
@@ -214,6 +220,7 @@ static inline int flPS2MakeClayData(FLPS2Clay *lpflPS2Clay, FLClay *lpclay)
     flPS2SetShaderParam(lpflPS2Clay);
     if (lpflPS2Clay->micro_code_no != -1) {
         flPS2GetClaySize(lpclay, lpflPS2Clay, 0);
+        state_touch(flPS2GetSystemBuffAdrs(lpflPS2Clay->model_handle), lpflPS2Clay->model_size);
         flPS2ConvClayData(lpclay, lpflPS2Clay);
         flPS2ClayMakeTextureList(lpflPS2Clay, 0);
         flPS2MakeMaterialDmaData(lpflPS2Clay, lpflPS2Clay->material_list_num,
@@ -235,11 +242,12 @@ unsigned int flCreateClayHandle(FLClay *lpclay, unsigned int flag)
     FLPS2Clay *lpflPS2Clay;
     unsigned int model_ptr;
 
-    for (i = 0; i < FL_CLAY_MAX; i++) {
+    for (i = clay_first_free; i < FL_CLAY_MAX; i++) {
         if (flPS2Clay[i].desc == 0) {
             break;
         }
     }
+    clay_first_free = i;
     lpflPS2Clay = &flPS2Clay[i];
     flMemset(lpflPS2Clay, 0, sizeof(FLPS2Clay));
     lpflPS2Clay->desc = lpclay->desc;
@@ -253,6 +261,7 @@ unsigned int flCreateClayHandle(FLClay *lpclay, unsigned int flag)
         lpflPS2Clay->mlclay_data_size += (lpclay->ver.total_size + 15) & ~15;
         lpflPS2Clay->mlclay_handle = flPS2GetSystemMemoryHandle(lpflPS2Clay->mlclay_data_size, 3);
         model_ptr = (unsigned int)flPS2GetSystemBuffAdrs(lpflPS2Clay->mlclay_handle);
+        state_touch((void *)model_ptr, lpflPS2Clay->mlclay_data_size);
         flMemcpy((void *)model_ptr, lpclay, sizeof(FLClay));
         model_ptr += 0x30;
         flMemcpy((void *)model_ptr, lpclay->ptr, lpclay->total_size);
@@ -409,6 +418,77 @@ void flPS2GetClaySize(FLClay *lpClay, FLPS2Clay *lpflPS2Clay, int flag)
     size += (lpflPS2Clay->send_data_size + 15) & ~15;
     lpflPS2Clay->model_handle = flPS2GetSystemMemoryHandle(size, 3);
     lpflPS2Clay->model_data_adrs = (unsigned int)flPS2GetSystemBuffAdrs(lpflPS2Clay->model_handle);
+}
+
+/* flPS2ConvClayData's vertices with a normal, a texture coordinate and a colour: n of a primitive's, the first its
+   lp1th, by the indices at index, as type (mdl_input_data's bits) has them; the place after them */
+static inline __attribute__((always_inline)) unsigned int vertices_as(unsigned int lpout, const FLClayVertexT *vert,
+                                                                      const unsigned short *index, int lp1, int n,
+                                                                      unsigned int type, int scaled, int frame_tex)
+{
+    QWORD *q = (QWORD *)lpout;
+    int i;
+
+    for (i = 0; i < n; i++, lp1++) {
+        const FLClayVertexT *v = &vert[index[i]];
+
+        if (i + 4 < n) {
+            __builtin_prefetch(&vert[index[i + 4]]);
+        }
+        if (type & 1) {
+            q->F32[0] = v->vec.x;
+            q->F32[1] = v->vec.y;
+            q->F32[2] = v->vec.z;
+            q->UI32[3] = lp1 < 2 ? 0x8000 : 0;
+            q++;
+        }
+        if (type & 2) {
+            q->F32[0] = v->nor.x;
+            q->F32[1] = v->nor.y;
+            q->F32[2] = v->nor.z;
+            q->F32[3] = lp1 & 1 ? -1.0f : 1.0f;
+            q++;
+        }
+        if (type & 4) {
+            unsigned int c = v->c;
+
+            q->F32[0] = flPS2HalfColorSub((c >> 16) & 0xFF, scaled);
+            q->F32[1] = flPS2HalfColorSub((c >> 8) & 0xFF, scaled);
+            q->F32[2] = flPS2HalfColorSub(c & 0xFF, scaled);
+            q->F32[3] = flPS2HalfColorSub((c >> 24) & 0xFF, 0);
+            q++;
+        }
+        if (type & 8) {
+            q->F32[0] = v->t.s;
+            q->F32[1] = v->t.t;
+            q->F32[2] = 1.0f;
+            q->UI32[3] = 0;
+            if (frame_tex) {
+                q->F32[0] *= flPS2FrameTexScaleX;
+                q->F32[1] *= flPS2FrameTexScaleY;
+            }
+            q++;
+        }
+    }
+    return (unsigned int)q;
+}
+
+static unsigned int vertices_out(unsigned int lpout, const FLClayVertexT *vert, const unsigned short *index, int lp1,
+                                 int n, unsigned int type, int scaled, int frame_tex)
+{
+    if (!frame_tex && !scaled) {
+        switch (type & 0xF) {
+        case 0x9:
+            return vertices_as(lpout, vert, index, lp1, n, 0x9, 0, 0);
+        case 0xB:
+            return vertices_as(lpout, vert, index, lp1, n, 0xB, 0, 0);
+        case 0xD:
+            return vertices_as(lpout, vert, index, lp1, n, 0xD, 0, 0);
+        case 0xF:
+            return vertices_as(lpout, vert, index, lp1, n, 0xF, 0, 0);
+        }
+    }
+    return vertices_as(lpout, vert, index, lp1, n, type, scaled, frame_tex);
 }
 
 /* Converts srcClay's polygons to dstClay's packets: each material's strips as VIF1 unpacks of the vertices, in the
@@ -597,6 +677,22 @@ void flPS2ConvClayData(FLClay *srcClay, FLPS2Clay *dstClay)
                 lpout += 0x30;
                 tmp_size = 0x20;
                 conv_vert_num = 0;
+            }
+            if (srcClay->ver.desc == (CLAY_VTX_POS | CLAY_VTX_NORMAL | CLAY_VTX_ST | CLAY_VTX_COLOR) &&
+                (srcClay->desc & CLAY_INDEXED)) {
+                /* the primitive's vertices to its end or the packet's, at once */
+                int n = (poly_vert & CLAY_PRIM_VTX_NUM) - lp1;
+                int fits = ((int)shader_ptr->vu_mem_size - 1 - (int)tmp_size) / (int)vert_tmp_size;
+
+                n = n > fits ? fits : n;
+                n = n < 1 ? 1 : n;
+                lpout = vertices_out(lpout, srcClay->ver.ptr, prim_ptr, lp1, n, input_data_type,
+                                     (dstClay->render_state & 0xF00) != 0, dstClay->flag & FLCLAY_FRAMETEX);
+                prim_ptr += n;
+                tmp_size += n * vert_tmp_size;
+                conv_vert_num += n;
+                lp1 += n - 1;
+                continue;
             }
             tmp_size += vert_tmp_size;
             conv_vert_num++;
@@ -1521,6 +1617,9 @@ int flReleaseClayHandle(unsigned int handle)
     }
     flPS2DmaTerminate();
     lpflPS2Clay->desc = 0;
+    if (handle - 1 < clay_first_free) {
+        clay_first_free = handle - 1;
+    }
     if (lpflPS2Clay->mlclay_handle != 0) {
         flPS2ReleaseSystemMemory(lpflPS2Clay->mlclay_handle);
     }

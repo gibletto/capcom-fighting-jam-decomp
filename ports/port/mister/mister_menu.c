@@ -16,7 +16,9 @@
 #include "menu.h"
 #include "menu_look.h"
 #include "mister_audio.h"
+#include "mister_lobby.h"
 #include "mister_menu.h"
+#include "mister_net.h"
 #include "snd.h"
 
 #define W 640
@@ -159,9 +161,14 @@ uint16_t mister_controls_read(int pl, uint32_t held)
 static const char *const sounds[] = { "on", "off" };
 static const char *const stereos[] = { "off", "on" };
 static const char *const filters[] = { "linear", "nearest" };
+static const char *const net_modes[] = { "rollback", "delay" };
+static const char *const net_delays[] = { "auto", "auto_delay", "auto_rollback", "0", "1", "2", "3", "4", "5", "6",
+                                          "7", "8", "9", "10" };
+static const char *const net_shows[] = { "all", "ping", "names", "off" };
 
-enum { ROW_SOUND, ROW_STEREO, ROW_VOLUME, ROW_FILTER, ROW_TEST, ROW_RESTART, ROW_EXIT };
-enum { ASK_TEST = 1, ASK_RESTART, ASK_EXIT };
+enum { ROW_SOUND, ROW_STEREO, ROW_VOLUME, ROW_FILTER, ROW_TEST, ROW_RESTART, ROW_EXIT, ROW_LOBBY, ROW_HOST, ROW_JOIN_LAN, ROW_NET_MODE,
+       ROW_NET_DELAY, ROW_NET_STATS };
+enum { ASK_TEST = 1, ASK_RESTART, ASK_EXIT, ASK_LOBBY, ASK_HOST, ASK_JOIN_LAN };
 
 #define WORDS(w) w, (int)(sizeof w / sizeof w[0])
 static const MENU_ROW rows[] = {
@@ -172,11 +179,18 @@ static const MENU_ROW rows[] = {
     { ROW_TEST, MENU_PAGE_SETTINGS, "TEST MENU", "GAME", LOOK_GAME, NULL, NULL, 0, MENU_DO, ASK_TEST },
     { ROW_RESTART, MENU_PAGE_SETTINGS, "RESTART THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_RESTART },
     { ROW_EXIT, MENU_PAGE_SETTINGS, "EXIT THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_EXIT },
+    { ROW_LOBBY, MENU_PAGE_NETPLAY, "PLAY ONLINE", "PLAY", LOOK_NETPLAY, NULL, NULL, 0, MENU_DO, ASK_LOBBY },
+    { ROW_HOST, MENU_PAGE_NETPLAY, "HOST", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_HOST },
+    { ROW_JOIN_LAN, MENU_PAGE_NETPLAY, "JOIN LAN", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_JOIN_LAN },
+    { ROW_NET_MODE, MENU_PAGE_NETPLAY, "PLAY", "NEXT SESSION", LOOK_NETPLAY, "net_mode", WORDS(net_modes) },
+    { ROW_NET_DELAY, MENU_PAGE_NETPLAY, "DELAY", NULL, 0, "net_delay", WORDS(net_delays) },
+    { ROW_NET_STATS, MENU_PAGE_NETPLAY, "SHOW STATS", NULL, 0, "net_stats", WORDS(net_shows) },
 };
 
 static int volume = 100, linear = 1;
 static int test_frames;
 static int go = MISTER_GO_ON;
+static int session; /* MISTER_NET_* asked for */
 
 static int arcade(void)
 {
@@ -193,6 +207,15 @@ static const char *value(int id, char *buf, size_t size)
     if (id == ROW_VOLUME) {
         snprintf(buf, size, "%3d", volume); /* three wide, so the meter after it stays put */
         return buf;
+    }
+    if (id == ROW_LOBBY) {
+        return "FIND SOMEONE TO PLAY";
+    }
+    if (id == ROW_HOST) {
+        return "THEY JOIN WITH YOUR CODE";
+    }
+    if (id == ROW_JOIN_LAN) {
+        return "THE FIRST HOST ON THIS NETWORK";
     }
     if (id == ROW_STEREO) {
         return config_word("stereo", stereos, 2) == stereos[1] ? "always" : "as the game says";
@@ -414,6 +437,15 @@ int mister_menu_input(const uint32_t held[2], int asked)
     case ASK_EXIT:
         go = MISTER_EXIT;
         break;
+    case ASK_LOBBY:
+        mister_lobby_open();
+        break;
+    case ASK_HOST:
+        session = MISTER_NET_HOST;
+        break;
+    case ASK_JOIN_LAN:
+        session = MISTER_NET_JOIN_LAN;
+        break;
     }
     return menu_active();
 }
@@ -421,6 +453,14 @@ int mister_menu_input(const uint32_t held[2], int asked)
 int mister_menu_go(void)
 {
     return go;
+}
+
+int mister_menu_session(void)
+{
+    int was = session;
+
+    session = 0;
+    return was;
 }
 
 /* ---- the frame ---- */

@@ -72,8 +72,9 @@ enum { GPU_OP_ADD, GPU_OP_SUB, GPU_OP_REV_SUB };
 /* a draw's kinds: triangles, or a clear of its scissor (colour, Z or both) */
 enum { GPU_DRAW_TRIANGLES, GPU_DRAW_CLEAR };
 enum { GPU_CLEAR_COLOUR = 1, GPU_CLEAR_Z = 2 };
-/* a draw's flags: its triangles are rectangles with the GS's edges (sprites) */
-enum { GPU_DRAW_RECT = 1 };
+/* a draw's flags: its triangles are rectangles with the GS's edges (sprites); a mesh's, each vertex any number of
+   triangles' */
+enum { GPU_DRAW_RECT = 1, GPU_DRAW_MESH = 2 };
 
 typedef struct {
     int kind, flags;

@@ -16,8 +16,9 @@
  * the program (arcade_data, arcade_card, us_data...), or the start screen asks. The log goes to cfj_NAME.log there
  * unless --log names another.
  *
- * Netplay (port/net): --host [PORT], or --join CODE|IP:PORT or a cfj://join/ link, connects before the game starts
- * (pc_net.c); the session then runs the frames, each side on its own pad 1, and nothing pauses the game.
+ * Netplay (port/net, pc_net.c): --host [PORT], or --join CODE|IP:PORT or a cfj://join/ link, connects before the
+ * game's first frame; the menu's and the lobby's sessions start the game again. A session then runs the frames, each
+ * side on its own pad 1, and nothing pauses the game. When it's over the player's own game starts again.
  */
 
 #define SDL_MAIN_HANDLED
@@ -32,10 +33,12 @@
 #include "gpu_gs.h"
 #include "gpu_sdl.h"
 #include "host.h"
+#include "lobby.h"
 #include "pc_audio.h"
 #include "pc_front.h"
 #include "pc_menu.h"
 #include "pc_net.h"
+#include "pc_netpage.h"
 #include "pc_save.h"
 #include "snd.h"
 
@@ -321,6 +324,55 @@ static void open_renderer(const char *want)
     host_log("renderer: soft (SDL's %s)", SDL_GetRendererName(renderer));
 }
 
+/* the session over or left: the player's own game again, with the lobby over it when the match was the lobby's. 0 when
+   the program ends */
+static int session_end(void)
+{
+    char left[64] = "", said[256];
+    int lobby;
+
+    if (front_test_run) {
+        return 0;
+    }
+    if (pc_net_left_lobby()) {
+        snprintf(left, sizeof left, "%s left the match", lobby_meet_name());
+    } else {
+        snprintf(said, sizeof said, "%s", net_end_text());
+        if (said[0] != 0) {
+            pc_net_said(said, 1);
+        }
+    }
+    lobby = pc_net_end();
+    if (pc_net_quit_asked() || !host_restart()) {
+        return 0;
+    }
+    if (lobby) {
+        netpage_open(0);
+        lobby_say(left);
+    }
+    return 1;
+}
+
+/* the match a screen asked for: the other side found, and the game started again with it. Given up or refused, the
+   game goes on from where it was */
+static int session_begin(void)
+{
+    int lobby;
+
+    if (menu_active()) {
+        menu_close();
+    }
+    netpage_close();
+    if (pc_net_begin()) {
+        return host_restart();
+    }
+    lobby = pc_net_end();
+    if (lobby && !pc_net_quit_asked()) {
+        netpage_open(0);
+    }
+    return !pc_net_quit_asked();
+}
+
 int main(int argc, char **argv)
 {
     int i, have_data = 0, have_frames = 0, paused = 0, running = 1, shots = 0, hidden = 0;
@@ -341,6 +393,7 @@ int main(int argc, char **argv)
         front_end(); /* another version started, or the player quit */
         return 0;
     }
+    net_keep_path = front_path;
     net_args(&argc, argv); /* --host, --join */
     for (i = 1; i < argc; i++) {
         have_data |= !strcmp(argv[i], "--data");
@@ -388,12 +441,18 @@ int main(int argc, char **argv)
         set_resolution(fit().h);
     }
     pc_save_start(base, config, have_frames, import_card);
-    if (!pc_net_connect(window)) { /* (a session's game starts as a new machine finds it: no card, no backup) */
-        net_close();
-        SDL_Quit();
-        return pc_net_quit_asked() ? 0 : 1;
-    }
+    host_can_restart = 1;
     host_start();
+    pc_net_window(window, present);
+    if (!pc_net_connect()) { /* (a session's game starts as a new machine finds it: no card, no backup) */
+        if (front_test_run || pc_net_quit_asked()) {
+            net_close();
+            host_end();
+            SDL_Quit();
+            return pc_net_quit_asked() ? 0 : 1;
+        }
+        pc_net_end(); /* given up, or refused: the game alone */
+    }
     front_sound_start();
 
     freq = SDL_GetPerformanceFrequency();
@@ -428,6 +487,15 @@ int main(int argc, char **argv)
                 }
             }
         }
+        if (!front_test_run && running) {
+            pc_net_turn();
+            if (pc_net_leaving() && net_on()) {
+                running = session_end();
+            } else if (pc_net_asked() && !net_on()) {
+                paused = 0;
+                running = session_begin();
+            }
+        }
         now = SDL_GetPerformanceCounter();
         /* the game's frames due now, two at most: a slow host runs slow rather than skipping */
         if (now > next && now - next > freq / 4) {
@@ -451,11 +519,11 @@ int main(int argc, char **argv)
                 in.player[1] = host_pad[1].buttons;
                 if (!net_frame(&in, front_test_run)) {
                     net_keep_presses(&in);
-                    running = !net_over();
+                    running = !net_over() || session_end();
                     net_poll();
                     break;
                 }
-                running = !net_over() && !(have_frames && host_vsyncs >= (unsigned)host_frames());
+                running = (!net_over() || session_end()) && !(have_frames && host_vsyncs >= (unsigned)host_frames());
             } else if (!host_frame() || (have_frames && host_vsyncs >= (unsigned)host_frames())) {
                 running = 0;
             }
@@ -508,7 +576,7 @@ int main(int argc, char **argv)
         const char *said = net_end_text();
 
         if (said[0] != 0) {
-            pc_net_said(said);
+            host_log("netplay: %s", said);
         }
         net_close();
     }

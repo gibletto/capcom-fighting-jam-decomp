@@ -483,8 +483,81 @@ uint32_t disc_hold_run(void)
     return held.steps - left;
 }
 
+/* the reads asked for ahead (disc_ahead), each by the file it's of, as its handle may be closed since */
+#define AHEAD_BYTES (16u << 10)
+enum { AHEAD_NONE, AHEAD_ASKED, AHEAD_READING, AHEAD_THERE };
+
+static struct {
+    int state;                 /* the game's thread's to change but from AHEAD_ASKED on, till it's there or failed */
+    const DISC_FILE *file;
+    int kept;
+    uint32_t offset, size;
+    uint8_t bytes[AHEAD_BYTES];
+} asked[4];
+static uint32_t ahead_copied, ahead_late;
+
+void (*disc_ahead_wake)(void);
+
+void disc_ahead(int h, uint32_t offset, uint32_t size)
+{
+    int k;
+
+    if (disc_ahead_wake == NULL || h < 0 || h >= MAX_OPEN || !opened[h].used || offset >= opened[h].size) {
+        return;
+    }
+    if (size > opened[h].size - offset) {
+        size = opened[h].size - offset;
+    }
+    if (size > AHEAD_BYTES) {
+        return;
+    }
+    /* (a free one, else one there that was never read: a music's that stopped) */
+    for (k = 0; k < 4 && __atomic_load_n(&asked[k].state, __ATOMIC_ACQUIRE) != AHEAD_NONE; k++) {
+    }
+    if (k == 4) {
+        for (k = 0; k < 4 && __atomic_load_n(&asked[k].state, __ATOMIC_ACQUIRE) != AHEAD_THERE; k++) {
+        }
+        if (k == 4) {
+            return;
+        }
+    }
+    asked[k].file = opened[h].file;
+    asked[k].kept = opened[h].kept;
+    asked[k].offset = offset;
+    asked[k].size = size;
+    __atomic_store_n(&asked[k].state, AHEAD_ASKED, __ATOMIC_RELEASE);
+    disc_ahead_wake();
+}
+
+/* the game's read of open file h: copied from one asked for ahead, 0 when it isn't there */
+static int ahead_copy(int h, uint32_t offset, uint8_t *dst, uint32_t size)
+{
+    int k, state;
+
+    for (k = 0; k < 4; k++) {
+        state = __atomic_load_n(&asked[k].state, __ATOMIC_ACQUIRE);
+        if (state == AHEAD_NONE || asked[k].file != opened[h].file || asked[k].kept != opened[h].kept ||
+            asked[k].offset != offset || asked[k].size != size) {
+            continue;
+        }
+        if (state != AHEAD_THERE) {
+            ahead_late++;
+            continue;
+        }
+        state_touch(dst, size);
+        memcpy(dst, asked[k].bytes, size);
+        __atomic_store_n(&asked[k].state, AHEAD_NONE, __ATOMIC_RELEASE);
+        ahead_copied++;
+        return 1;
+    }
+    return 0;
+}
+
 void disc_hold_report(void)
 {
+    if (disc_ahead_wake != NULL) {
+        host_log("disc: %u of the music's reads made ahead, %u not in time", ahead_copied, ahead_late);
+    }
     if (held.bytes != NULL) {
         host_log("disc: %u KB of the game's reads from memory, %u KB from the disc before they were there", held.copied,
                  held.missed);
@@ -508,20 +581,14 @@ DISC_READER *disc_reader_open(void)
     return r;
 }
 
-int disc_reader_read(DISC_READER *r, int h, uint32_t offset, void *buf, uint32_t size)
+static int reader_read(DISC_READER *r, const DISC_FILE *f, int kept, uint32_t offset, void *buf, uint32_t size)
 {
-    if (r == NULL || h < 0 || h >= MAX_OPEN || !opened[h].used || offset >= opened[h].size) {
-        return 0;
-    }
-    if (size > opened[h].size - offset) {
-        size = opened[h].size - offset;
-    }
-    if (opened[h].kept >= 0) {
-        if (r->file == NULL || r->kept != opened[h].kept) {
+    if (kept >= 0) {
+        if (r->file == NULL || r->kept != kept) {
             if (r->file != NULL) {
                 fclose(r->file);
             }
-            r->kept = opened[h].kept;
+            r->kept = kept;
             r->file = fopen(folder_files[r->kept].path, "rb");
         }
         return r->file != NULL && fseeko(r->file, (off_t)offset, SEEK_SET) == 0 ? (int)fread(buf, 1, size, r->file)
@@ -530,7 +597,35 @@ int disc_reader_read(DISC_READER *r, int h, uint32_t offset, void *buf, uint32_t
     if (r->im.chd == NULL && r->im.file == NULL) {
         return 0;
     }
-    return (int)image_file_read(&r->im, opened[h].file, offset, buf, size);
+    return (int)image_file_read(&r->im, f, offset, buf, size);
+}
+
+int disc_reader_read(DISC_READER *r, int h, uint32_t offset, void *buf, uint32_t size)
+{
+    if (r == NULL || h < 0 || h >= MAX_OPEN || !opened[h].used || offset >= opened[h].size) {
+        return 0;
+    }
+    if (size > opened[h].size - offset) {
+        size = opened[h].size - offset;
+    }
+    return reader_read(r, opened[h].file, opened[h].kept, offset, buf, size);
+}
+
+void disc_ahead_run(DISC_READER *r)
+{
+    int k, state;
+
+    for (k = 0; k < 4; k++) {
+        state = AHEAD_ASKED;
+        if (__atomic_compare_exchange_n(&asked[k].state, &state, AHEAD_READING, 0, __ATOMIC_ACQUIRE,
+                                        __ATOMIC_RELAXED)) {
+            state = reader_read(r, asked[k].file, asked[k].kept, asked[k].offset, asked[k].bytes, asked[k].size) ==
+                            (int)asked[k].size
+                        ? AHEAD_THERE
+                        : AHEAD_NONE; /* (the game's own read says what's wrong) */
+            __atomic_store_n(&asked[k].state, state, __ATOMIC_RELEASE);
+        }
+    }
 }
 #endif
 
@@ -543,6 +638,9 @@ static int read_at(int h, uint32_t offset, void *buf, uint32_t size)
     }
     if (size > opened[h].size - offset) {
         size = opened[h].size - offset;
+    }
+    if (disc_ahead_wake != NULL && ahead_copy(h, offset, dst, size)) {
+        return (int)size;
     }
     if (opened[h].kept >= 0) {
 #ifdef PSP

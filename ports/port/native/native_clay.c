@@ -304,6 +304,11 @@ static int words(const uint32_t *w, int n)
     return 0;
 }
 
+int native_clay_chain(const uint32_t *chain)
+{
+    return vif.kernel >= 0 && vif.left == 0 && native_mesh_draw(chain, vif.kernel, matrix, &carry.material);
+}
+
 void native_clay_start(void)
 {
     gs_vif1_walk = words;

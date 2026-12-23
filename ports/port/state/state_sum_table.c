@@ -6,7 +6,7 @@
 #include "state_sum.h"
 
 #ifdef TARGET_PS2
-/* 5462 parts, 110206 bytes; left out (file statics and the port's): game Krnd0 1, game Krnd1 1, game replay_key_timer 4, game replay_rec_ptr 8, game texel_ver_next 4, port adxfs 8, port queued 4 */
+/* 5459 parts, 110194 bytes; left out (file statics and the port's): game Krnd0 1, game Krnd1 1, game replay_key_timer 4, game replay_rec_ptr 8, game texel_ver_next 4, port adxfs 8, port queued 4 */
 extern char CS_PadInfo[], CS_Pause_Work[], Global_work[], Hitck_chain_ctr[], Hitck_free_ctr[], Hitck_work[];
 extern char OverIntFlag[], Psw[], ScreenWork[], SeqSpHandle[], SystemWork[], Work_chain_ctr[];
 extern char Work_free_ctr[], cam_w[], flCTNum[], flClayNum[], flPS2Clay[], flPTNum[];
@@ -451,7 +451,6 @@ const STATE_SUM_PART state_sum_parts[] = {
     { player_work, 0x32c, 2 },
     { player_work, 0x33c, 2 },
     { player_work, 0x358, 6 },
-    { player_work, 0x3e8, 10 },
     { player_work, 0x474, 4 },
     { player_work, 0x489, 3 },
     { player_work, 0x492, 2 },
@@ -479,8 +478,6 @@ const STATE_SUM_PART state_sum_parts[] = {
     { player_work, 0x86d, 9 },
     { player_work, 0x88d, 25 },
     { player_work, 0x8ee, 2 },
-    { player_work, 0x9ac, 1 },
-    { player_work, 0x9cf, 1 },
     { player_work, 0xa34, 4 },
     { player_work, 0xa49, 3 },
     { player_work, 0xa50, 4 },
@@ -5480,7 +5477,7 @@ const STATE_SUM_PART state_sum_parts[] = {
 };
 const unsigned state_sum_count = sizeof state_sum_parts / sizeof state_sum_parts[0];
 #else
-/* 3081 parts, 40016 bytes; left out (file statics and the port's): game Krnd0 1, game Krnd1 1, game coin_blink 4, game coin_blink_timer 4, game coin_old 8, game credit_old 8, game texel_ver_next 4, port adxfs 8, port queued 4 */
+/* 3079 parts, 40004 bytes; left out (file statics and the port's): game Krnd0 1, game Krnd1 1, game coin_blink 4, game coin_blink_timer 4, game coin_old 8, game credit_old 8, game texel_ver_next 4, port adxfs 8, port queued 4 */
 extern char CS_PadInfo[], Global_work[], Hitck_chain_ctr[], Hitck_free_ctr[], Hitck_work[], OverIntFlag[];
 extern char Psw[], ScreenWork[], SystemWork[], Work_chain_ctr[], Work_free_ctr[], cam_w[];
 extern char flPs2State[], flPs2VIF1Control[], flVramNum[], flpad_conf[], flpad_root[], load_q[];
@@ -5585,8 +5582,6 @@ const STATE_SUM_PART state_sum_parts[] = {
     { player_work, 0x88d, 1 },
     { player_work, 0x8a5, 1 },
     { player_work, 0x8d5, 1 },
-    { player_work, 0x9a8, 4 },
-    { player_work, 0x9b0, 8 },
     { player_work, 0xa49, 3 },
     { player_work, 0xa70, 28 },
     { player_work, 0xac0, 2 },

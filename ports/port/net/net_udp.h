@@ -15,6 +15,7 @@
 GekkoNetAdapter* net_udp_open(unsigned short port);    /* 0: any port */
 const char* net_udp_why(void);     /* why the last open failed, or NULL */
 void net_udp_close(void);
+int net_udp_port(void);                /* the port the open socket has, 0 when it can't be told */
 int net_udp_resolve(const char* in, char* out, size_t out_size);
 int net_udp_broadcast(void);            /* the socket may send to 255.255.255.255: 1 when it can */
 void net_udp_broadcast_all(const void* p, int n, unsigned short port);  /* to each network this host is on */

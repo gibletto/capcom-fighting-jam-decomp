@@ -479,6 +479,12 @@ static int bind_port(unsigned short port) {
     return bind(s, (struct sockaddr*)&a, sizeof a) == 0;
 }
 
+int net_udp_port(void) {
+    struct sockaddr_in a;
+    socklen_t n = sizeof a;
+    return getsockname(s, (struct sockaddr*)&a, &n) == 0 ? ntohs(a.sin_port) : 0;
+}
+
 GekkoNetAdapter* net_udp_open(unsigned short port) {
     int bound;
 #ifdef __3DS__

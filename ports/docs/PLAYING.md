@@ -47,8 +47,8 @@ one and the right shoulder, and the kicks on the bottom, right and right trigger
 them, for keys and pads alike.
 
 - F1 opens the menu and holds the game: CONTROLS, SETTINGS (sound, the version, the memory card, the test menu,
-  restarting), DISPLAY (renderer, resolution, scaling, filter, full screen, vsync) and NETPLAY (hosting and
-  joining: see NETPLAY.md). A setting marked * takes effect at the next start.
+  restarting), DISPLAY (renderer, resolution, scaling, filter, full screen, vsync) and NETPLAY (the online
+  lobby, hosting and joining: see NETPLAY.md). A setting marked * takes effect at the next start.
 - F2 is the arcade's test switch, 9 its service button.
 - F11 or Alt+Enter switches full screen, P pauses, F12 saves the picture (with F1's menu open, the menu), Esc
   quits.

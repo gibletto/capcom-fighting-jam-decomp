@@ -91,6 +91,8 @@ ports/port/ext/monocypher/LICENCE.md	gibletto/cvs2-naomi-dc	ports/port/ext/monoc
 ports/port/ext/monocypher/monocypher.c	gibletto/cvs2-naomi-dc	ports/port/ext/monocypher/monocypher.c		taken as it is: a third-party library
 ports/port/ext/monocypher/monocypher.h	gibletto/cvs2-naomi-dc	ports/port/ext/monocypher/monocypher.h		taken as it is: a third-party library
 ports/port/front/front_config.c	gibletto/cvs2-naomi-dc	ports/port/sdl/start.c		adapted: cfj.cfg's half (read, the template, set), each platform's own settings after the shared ones
+ports/port/front/lobby_view.c	gibletto/cvs2-naomi-dc	ports/port/sdl/lobby_view.c		adapted: this game's editions, no game page; a 448-line page for the MiSTer
+ports/port/front/lobby_view.h	gibletto/cvs2-naomi-dc	ports/port/sdl/lobby_view.h		adapted: as it is
 ports/port/front/menu.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_sdl.c		adapted: its drawing and working without SDL, for every platform: logical buttons, a pointer, a frame of any size; the rows and their values the platform's
 ports/port/front/menu_font.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_font.c		adapted: as it is
 ports/port/front/menu_font.h	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_font.h		adapted: as it is
@@ -101,27 +103,47 @@ ports/port/front/osc.h	gibletto/cvs2-naomi-dc	ports/port/sdl/osc.h		adapted: thi
 ports/port/mister/cfj-pinedra.sh	gibletto/cvs2-naomi-dc	ports/port/mister/cvs2-pinedra.sh		adapted: starts cfj_mister_us or cfj_mister_arcade with the Pinedra driver's settings; the ARM's clock left alone
 ports/port/mister/main_mister.c	gibletto/cvs2-naomi-dc	ports/port/mister/main_mister.c		not taken: this port's own main_mister.c (its GPU back end, the wrapper's pads, mister_menu.c)
 ports/port/mister/mister_audio.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_audio.c		not taken: this port's own mister_audio.c, from pc_audio.c; how it measures the frames' pace adapted
+ports/port/mister/mister_lobby.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_lobby.c		adapted: drawn through gpu_gl1.c, the pads of the wrapper's page; the connecting screen for the menu's sessions too
 ports/port/mister/mister_log.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_log.c		not taken yet: the MiSTer's front, with the MiSTer, renamed
-ports/port/mister/mister_net.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_net.c		not taken yet: the MiSTer's front, with the MiSTer, renamed
+ports/port/mister/mister_net.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_net.c		adapted: the wrapper's page and the lobby's match; sessions from the game's menu begun inside the program
 ports/port/mister/mister_save.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_save.c		not taken yet: the MiSTer's front, with the MiSTer, renamed
 ports/port/mister/mister_watch.c	gibletto/cvs2-naomi-dc	ports/port/mister/mister_watch.c		not taken yet: the MiSTer's front, with the MiSTer, renamed
 ports/port/net/bit_cast.h	gibletto/cvs2-naomi-dc	ports/port/net/bit_cast.h		adapted: its guard's name; for GCC 10 (the Linux and MiSTer builds)
+ports/port/net/lobby.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby.c		adapted: this game's id and editions, another edition refused, cfj.cfg and the saves' folder
+ports/port/net/lobby.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby.h		adapted: as it is
+ports/port/net/lobby_link.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_link.c		adapted: the MiSTer's second CPU by mister_sched.h
+ports/port/net/lobby_link.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_link.h		adapted: as it is
+ports/port/net/lobby_relay.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_relay.c		adapted: as it is
+ports/port/net/lobby_relay.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_relay.h		adapted: as it is
+ports/port/net/lobby_report.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_report.c		adapted: as it is
+ports/port/net/lobby_report.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_report.h		adapted: as it is
 ports/port/net/net_code.c	gibletto/cvs2-naomi-dc	ports/port/net/net_code.c		adapted: as it is
 ports/port/net/net_code.h	gibletto/cvs2-naomi-dc	ports/port/net/net_code.h		adapted: as it is
+ports/port/net/net_opts.c	gibletto/cvs2-naomi-dc	ports/port/net/net_opts.c		adapted: cfj.cfg
+ports/port/net/net_opts.h	gibletto/cvs2-naomi-dc	ports/port/net/net_opts.h		adapted: as it is
 ports/port/net/net_play.c	gibletto/cvs2-naomi-dc	ports/port/net/net_play.c		adapted: this game's programs, pads and build id; the state's plain saves and checksum, or the game's own sums between unlike builds; the boot run till the game's wait settles; netplay starts the game fresh (no card, no backup, fixed date)
 ports/port/net/net_play.h	gibletto/cvs2-naomi-dc	ports/port/net/net_play.h		adapted: the pads as HOST_INPUT, the host's side (net_host.c) declared here
 ports/port/net/net_relay.c	gibletto/cvs2-naomi-dc	ports/port/net/net_relay.c		adapted: its packets' own start ("CFJR")
 ports/port/net/net_relay.h	gibletto/cvs2-naomi-dc	ports/port/net/net_relay.h		adapted: no server path in its comment (the server is not taken); its packets' own start ("CFJR")
+ports/port/net/net_report.c	gibletto/cvs2-naomi-dc	ports/port/net/net_report.c		adapted: this game's fights: two fighters a side, how a round ended, the finishing attack
+ports/port/net/net_report.h	gibletto/cvs2-naomi-dc	ports/port/net/net_report.h		adapted: as it is
+ports/port/net/net_stats.c	gibletto/cvs2-naomi-dc	ports/port/net/net_stats.c		adapted: drawn over this port's picture
+ports/port/net/net_stats.h	gibletto/cvs2-naomi-dc	ports/port/net/net_stats.h		adapted: as it is
 ports/port/net/net_udp.c	gibletto/cvs2-naomi-dc	ports/port/net/net_udp.c		adapted: the port's host.h and names; CFJ_NET_BIND for tests on one machine
 ports/port/net/net_udp.h	gibletto/cvs2-naomi-dc	ports/port/net/net_udp.h		adapted: as it is
+ports/port/net/qr.c	gibletto/cvs2-naomi-dc	ports/port/net/qr.c		adapted: as it is
+ports/port/net/qr.h	gibletto/cvs2-naomi-dc	ports/port/net/qr.h		adapted: as it is
 ports/port/net/test_net_code.c	gibletto/cvs2-naomi-dc	ports/port/net/test_net_code.c		not taken yet: netplay, with netplay
+ports/port/pc/cfj.rc.in	gibletto/cvs2-naomi-dc	ports/port/sdl/cvs2.rc.in		adapted: the Windows programs' icon and version, this project's names
 ports/port/pc/pc_audio.c	gibletto/cvs2-naomi-dc	ports/port/sdl/sdl_audio.c		adapted: the queue held about three frames ahead and its 0.5% stretch, on SDL3's stream ratio
 ports/port/pc/pc_input.c	gibletto/cvs2-naomi-dc	ports/port/sdl/input_sdl.c		adapted: a DUALSHOCK 2's buttons, two players
 ports/port/pc/pc_input.h	gibletto/cvs2-naomi-dc	ports/port/sdl/input_sdl.h		adapted: a DUALSHOCK 2's buttons, two players
 ports/port/pc/pc_menu.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_sdl.c		adapted: the PC's rows and hooks for port/front/menu.c (the version, the card, the picture's filter, the CRTC, the internal resolution), the SDL events as its buttons and pointer, a control's capture
 ports/port/pc/pc_menu.h	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_sdl.h		adapted: the PC's half of the menu
-ports/port/pc/pc_net.c	gibletto/cvs2-naomi-dc	ports/port/sdl/netplay.c		adapted: its NET_FRONT hooks only (clock, waiting with escape, title, the tell as a message box); no lobby page, room hunt or relaunch yet
-ports/port/pc/pc_net.h	gibletto/cvs2-naomi-dc	ports/port/sdl/netplay.h		adapted: pc_net_connect for net_connect, pc_net_said, pc_net_quit_asked
+ports/port/pc/pc_net.c	gibletto/cvs2-naomi-dc	ports/port/sdl/netplay.c		adapted: the lobby's match (finding the way, the start and end); the session's clock is this port's
+ports/port/pc/pc_net.h	gibletto/cvs2-naomi-dc	ports/port/sdl/netplay.h		adapted: as pc_net.c
+ports/port/pc/pc_netpage.c	gibletto/cvs2-naomi-dc	ports/port/sdl/netmenu_sdl.c		adapted: the lobby's page and the connecting screen over this port's menu layer; its other pages not taken
+ports/port/pc/pc_netpage.h	gibletto/cvs2-naomi-dc	ports/port/sdl/netmenu_sdl.h		adapted: as pc_netpage.c
 ports/port/pc/pc_save.c	gibletto/cvs2-naomi-dc	ports/port/sdl/sdl_save.c		adapted: the saves' writer thread (the memory card, the arcade's backup memory), slots of any size
 ports/port/pc/update_check.c	gibletto/cvs2-naomi-dc	ports/port/sdl/update_check.c		adapted: this game's repo
 ports/port/pc/update_check.h	gibletto/cvs2-naomi-dc	ports/port/sdl/update_check.h		adapted: this game's repo
@@ -140,6 +162,7 @@ ports/port/sys/coro_i386.c	gibletto/cvs2-naomi-dc	ports/port/sys/coro_i386.c		ta
 ports/port/sys/coro_psp.c	gibletto/cvs2-naomi-dc	ports/port/sys/coro_psp.c		adapted: the game's FPU modes, no traps
 ports/port/sys/coro_win32.c	gibletto/cvs2-naomi-dc	ports/port/sys/coro_win32.c		taken as it is: the coroutine switch on Windows (fibers)
 ports/port/sys/set_zip.c	gibletto/cvs2-naomi-dc	ports/port/naomi/naomi_zip.c		taken: MAME's zip of a set, for the arcade's security card; renamed (naomi_zip to set_zip)
+ports/port/tools/art.py	gibletto/cvs2-naomi-dc	ports/port/tools/art.py		adapted: this game's logo and icon alone, as the Windows icon, the 3DS's icon and banner, and the launcher's logo as C
 ports/port/tools/check_3dsx.py	gibletto/cvs2-naomi-dc	ports/port/tools/check_3dsx.py		taken as it is: the 3dsx's relocations the Homebrew Launcher refuses
 ports/port/tools/gpu_shaders.sh	gibletto/cvs2-naomi-dc	ports/port/tools/gpu_shaders.sh		adapted: this port's one shader, port/gpu/gpu_gs.hlsl, as DXBC and SPIR-V (no exact-edges or count variants)
 .github/notes.sh	gibletto/cvs2-naomi-dc	.github/notes.sh		adapted: this game's Windows, Linux and 3DS packages and their data; no QR code, PSP or MiSTer yet
@@ -151,7 +174,7 @@ ports/port/tools/gpu_shaders.sh	gibletto/cvs2-naomi-dc	ports/port/tools/gpu_shad
 ports/tools/linux/Dockerfile	gibletto/cvs2-naomi-dc	ports/tools/linux/Dockerfile		adapted: the image's name
 ports/tools/linux/build.sh	gibletto/cvs2-naomi-dc	ports/tools/linux/build.sh		adapted: the launcher and the versions' programs, no relay; VERSION dev for a test build
 ports/tools/linux/cfj.desktop	gibletto/cvs2-naomi-dc	ports/tools/linux/cvs2.desktop		adapted: this game's name
-ports/tools/linux/package.sh	gibletto/cvs2-naomi-dc	ports/tools/linux/package.sh		adapted: the launcher and the programs built in the AppImage, its icon from port/tools/icon.py, the licenses beside it; no relay, no data folders
+ports/tools/linux/package.sh	gibletto/cvs2-naomi-dc	ports/tools/linux/package.sh		adapted: the launcher and the programs built in the AppImage, its icon from port/data/art, the licenses beside it; no relay, no data folders
 ports/tools/mister/Dockerfile	gibletto/cvs2-naomi-dc	ports/tools/mister/Dockerfile		adapted: the image's name; ninja with 64-bit file offsets, as the Linux image's
 ports/tools/mister/agpl/LICENSE	gibletto/cvs2-naomi-dc	ports/tools/mister/agpl/LICENSE		taken as it is: the GNU AGPL 3.0, the wrapper's licence
 ports/tools/mister/agpl/NOTICE.md	gibletto/cvs2-naomi-dc	ports/tools/mister/agpl/NOTICE.md		adapted: MiSTer_CFJ's notice

@@ -10,6 +10,9 @@
  *
  * The OSD shows what the session does through the wrapper's page (net_state, net_text, net_code, net_ping), and why
  * it couldn't start or ended as a note.
+ *
+ * A lobby's match, or a session from the game's menu, begins and ends inside the program (mister_net_match): the
+ * game is started again with it, and again after it. A match's two sides meet through the lobby (port/net/lobby.c).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,8 +20,11 @@
 #include <time.h>
 
 #include "host.h"
+#include "lobby.h"
+#include "mister_lobby.h"
 #include "mister_net.h"
 #include "net_play.h"
+#include "net_report.h"
 
 static volatile CfjJoyShm *page;
 static uint32_t cancel_seen;
@@ -53,9 +59,68 @@ static void note(const char *text)
     }
 }
 
+int mister_net_leave_asked(void)
+{
+    int asked = page != NULL && page->net_cancel != cancel_seen;
+
+    if (asked) {
+        cancel_seen = page->net_cancel;
+    }
+    return asked;
+}
+
+/* a session begun inside the program: the pads and the picture of the connecting screen */
+static int inside; /* MISTER_NET_* */
+static int (*match_pads)(uint32_t held[2]);
+static void (*match_show)(const uint32_t *frame);
+static double match_from;
+
+static int connecting(int first)
+{
+    const uint32_t *frame;
+    uint32_t held[2];
+
+    if (!match_pads(held) || mister_net_leave_asked() ||
+        !mister_lobby_connecting(held, first, now_ms() - match_from > 20000, &frame)) {
+        return 0;
+    }
+    if (frame != NULL) {
+        match_show(frame);
+    }
+    return 1;
+}
+
+/* this side's code told, and the host's way opened to the joiner's. 1 when their code came, -1 when they never will */
+static int meet(char theirs[24], int *port)
+{
+    int got = lobby_meet_tick(now_ms(), net_code(), net_port(), theirs, port);
+
+    if (got > 0 && lobby_meet_host() && strcmp(theirs, "NONE") != 0) {
+        net_open_way(theirs);
+    }
+    return got;
+}
+
+static int match_waiting(void)
+{
+    char theirs[24];
+    int port;
+
+    if (meet(theirs, &port) < 0 && lobby_meet_host()) {
+        return 0;
+    }
+    return connecting(0);
+}
+
 /* while it connects: the room code once there is one; the OSD's Leave gives up */
 static int waiting(void)
 {
+    if (lobby_meeting()) {
+        return match_waiting();
+    }
+    if (inside) {
+        return connecting(0);
+    }
     if (page == NULL) {
         return 1;
     }
@@ -74,6 +139,10 @@ static void title(const char *text)
 static void tell(const char *text)
 {
     host_log("netplay: %s", text);
+    if (lobby_meeting()) {
+        lobby_say(text);
+        return;
+    }
     say(text);
     note(text);
 }
@@ -104,6 +173,84 @@ int mister_net_start(volatile CfjJoyShm *p, double display_hz, void (*set_rate)(
         }
     }
     return ok;
+}
+
+/* through the relay, or directly: known once both sides are at the meeting */
+static int find_way(void)
+{
+    const char *relay, *ticket;
+    int way;
+
+    while ((way = lobby_meet_way(&relay, &ticket)) == 0) {
+        if (!match_waiting()) {
+            return 0;
+        }
+        sleep_ms(5);
+    }
+    return way == 1 || (way == 2 && net_lane(relay, ticket));
+}
+
+/* the joiner has nothing to join till the host's code comes; a host with no code can still be found on this network */
+static int find_host(void)
+{
+    char theirs[24], to[32], *args[4] = { "", "--join", to, NULL };
+    int port = 0, got, n = 3;
+
+    while ((got = meet(theirs, &port)) == 0) {
+        if (!connecting(0)) {
+            return 0;
+        }
+        sleep_ms(5);
+    }
+    if (got < 0) {
+        return 0;
+    }
+    if (strcmp(theirs, "NONE") == 0) {
+        snprintf(to, sizeof to, "lan:%d", port);
+    } else {
+        snprintf(to, sizeof to, "%s/%d", theirs, port);
+    }
+    net_args(&n, args);
+    return 1;
+}
+
+int mister_net_inside(void)
+{
+    return inside;
+}
+
+int mister_net_match(int kind, volatile CfjJoyShm *p, double display_hz, void (*set_rate)(double hz),
+                     int (*pads)(uint32_t held[2]), void (*show)(const uint32_t *frame))
+{
+    char *host[] = { "", "--host", NULL }, *lan[] = { "", "--join", "lan", NULL };
+    int n = 2, three = 3;
+
+    page = p != NULL && p->version >= 4 ? p : NULL;
+    if (page != NULL) {
+        cancel_seen = page->net_cancel;
+    }
+    inside = kind;
+    match_pads = pads;
+    match_show = show;
+    match_from = now_ms();
+    step = 0;
+    left_out = 0;
+    front.fought = kind == MISTER_NET_LOBBY ? net_report_frame : NULL;
+    net_report_begin();
+    if (!connecting(1) || (kind == MISTER_NET_LOBBY && !find_way())) {
+        return 0;
+    }
+    if (kind == MISTER_NET_JOIN_LAN) {
+        net_args(&three, lan);
+    } else if (kind == MISTER_NET_HOST) {
+        net_args(&n, host);
+    } else if (lobby_meet_host()) {
+        net_port_told();
+        net_args(&n, host);
+    } else if (!find_host()) {
+        return 0;
+    }
+    return mister_net_start(p, display_hz, set_rate);
 }
 
 int mister_net_frame(int test_run)
@@ -142,11 +289,19 @@ void mister_net_show(void)
     if (page != NULL) {
         page->net_ping = net_ping();
     }
+    mister_lobby_stats();
 }
 
 void mister_net_end(void)
 {
-    const char *said = net_end_text();
+    int lobby = lobby_meeting();
+    char said[256] = "";
+
+    if (lobby && net_over() && strncmp(net_over_text(), NET_LEFT, strlen(NET_LEFT)) == 0) {
+        snprintf(said, sizeof said, "%s left the match", lobby_meet_name());
+    } else if (net_on()) {
+        snprintf(said, sizeof said, "%s", net_end_text());
+    }
 
     if (left_out != 0) {
         host_log("netplay: %u frames left out for this side's clock", left_out);
@@ -159,4 +314,17 @@ void mister_net_end(void)
         page->net_code[0] = 0;
     }
     net_close();
+    mister_lobby_stats();
+    if (inside) {
+        inside = 0;
+        net_game_back();
+        front.fought = NULL;
+    }
+    if (lobby) {
+        lobby_meet_end();
+        lobby_open(); /* (it opens again where it was) */
+        if (said[0] != 0) {
+            lobby_say(said);
+        }
+    }
 }

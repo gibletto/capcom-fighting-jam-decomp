@@ -34,6 +34,9 @@ void adx_play_mono(int on);
 /* the game's mono ignored (kept, for when this is turned off) */
 void adx_play_force_stereo(int on);
 int adx_play_stat(int s);
+/* whether the streams' next n samples can be mixed with no read (the disc's are the game's thread's): what they take
+   read now */
+int adx_play_ready(int n);
 /* the streams' next n stereo samples added into mix */
 void adx_play_mix(int32_t *mix, int n);
 void adx_play_reset(void);

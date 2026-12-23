@@ -6,7 +6,7 @@ menus, settings and rollback netplay (GekkoNet). Releases are for Windows, Linux
 Steam Deck too) and the MiSTer. The tree also builds for the 3DS and the PSP, which aren't released yet.
 
 The ports hold source code only. Each version needs the user's own copy of the game: `docs/PLAYING.md` says what,
-and how to play. `docs/NETPLAY.md` covers playing over a network.
+and how to play. `docs/NETPLAY.md` shows how to play online, with pictures.
 
 ## The tree
 
@@ -190,10 +190,14 @@ the surfaces and copies the load changed.
 **Netplay.** `port/net` plays two sides over UDP on GekkoNet, with rollback. It has the handshake with room codes,
 keys and encrypted packets; the session's saves, loads and frames run again; and its health checks.
 `port/net/net_host.c` is the game's side: the program, its data and the frame. Both sides start the game as a new
-machine finds it. They compare a checksum of the game's state every 16 frames. Two builds that lay the game out
-alike (the same program) compare the whole state. Two that don't (Windows with Linux) compare the game's own
-numbers: the system's work and the fighters'. The build id is a hash of the sources (`port/tools/game_id.py`), so
-every platform built from one tree plays the others.
+machine finds it, inside the program: `host_restart` puts every byte of the game back as it was at the start. They
+compare a checksum of the game's state every 16 frames. Two builds that lay the game out alike (the same program)
+compare the whole state. Two that don't (Windows with Linux) compare the game's own numbers: the system's work and
+the fighters'. The build id is a hash of the sources (`port/tools/game_id.py`), so every platform built from one
+tree plays the others.
+
+`port/net/lobby.c` is the online lobby's client (its connection in `lobby_link.c`, the relay in `lobby_relay.c`, a
+match's result in `lobby_report.c` and `net_report.c`), drawn by `port/front/lobby_view.c`.
 
 **The front end.** `port/front` is shared by every platform. `docs/FRONT_END.md` describes it, and how to drive a
 window in a test. `docs/OSC.md` covers sending the fight's state as OSC messages.
@@ -201,7 +205,7 @@ window in a test. `docs/OSC.md` covers sending the fight's state as OSC messages
 ## Documents
 
 - `docs/PLAYING.md`: what each version needs, keys, saves and settings.
-- `docs/NETPLAY.md`: hosting, joining and the netplay settings.
+- `docs/NETPLAY.md`: how to play online (the lobby, private lobbies, codes), then every netplay setting.
 - `docs/MISTER.md`: installing and playing on the MiSTer (the package's README).
 - `docs/PSP.md`: the PSP (not released yet; not full speed everywhere): where the data goes, buttons, saves and
   what it draws differently.

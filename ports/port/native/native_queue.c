@@ -7,6 +7,7 @@
 
 #include "gs.h"
 #include "host.h"
+#include "clay_xform.h"
 #include "native.h"
 #include "../state/state.h"
 
@@ -336,6 +337,7 @@ void native_queue_sent(void)
     used_bytes = 0;
     open_at = NONE;
     marks_bytes = 0;
+    native_mesh_frame();
 }
 
 const uint32_t *native_queue_run(uint32_t at, size_t *n)
@@ -412,6 +414,7 @@ void native_queue_state(void)
     state_add(&open_at, sizeof open_at, "native queue run");
     state_add(&marks_bytes, sizeof marks_bytes, "native markers used");
     state_on_load(queue_loaded);
+    native_mesh_start();
 #ifndef CFJ_NO_GS /* (native_direct.c's) */
     gs_mark = mark;
 #endif

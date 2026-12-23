@@ -195,6 +195,9 @@ static void flPS2SetMaterialData_sub_mult(unsigned int th, QWORD *texA, QWORD *t
 
 /* state.c's: n bytes about to be written, their pages logged at once, not one fault each */
 void state_touch(void *p, __SIZE_TYPE__ n);
+/* native_mesh.c's: a clay's packets written at p, or all of them moved */
+void native_mesh_written(const void *p, unsigned int size);
+void native_mesh_moved(void);
 
 /* no clay handle below this one is free: a stage's hundreds of clays each looked from the first */
 static unsigned int clay_first_free;
@@ -222,6 +225,7 @@ static inline int flPS2MakeClayData(FLPS2Clay *lpflPS2Clay, FLClay *lpclay)
         flPS2GetClaySize(lpclay, lpflPS2Clay, 0);
         state_touch(flPS2GetSystemBuffAdrs(lpflPS2Clay->model_handle), lpflPS2Clay->model_size);
         flPS2ConvClayData(lpclay, lpflPS2Clay);
+        native_mesh_written(flPS2GetSystemBuffAdrs(lpflPS2Clay->model_handle), lpflPS2Clay->model_size);
         flPS2ClayMakeTextureList(lpflPS2Clay, 0);
         flPS2MakeMaterialDmaData(lpflPS2Clay, lpflPS2Clay->material_list_num,
                                  lpflPS2Clay->shader_ptr->material_data_type,
@@ -1460,6 +1464,7 @@ void flPS2ClayRetouchMaterialTag(void)
             flPS2ClayRetouchMaterialTag_sub(&flPS2Clay[i]);
         }
     }
+    native_mesh_moved();
 }
 
 /* Points clay's packets at its model data again, after the model data has moved: the calls from its send data to its

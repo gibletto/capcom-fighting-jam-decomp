@@ -3,7 +3,9 @@
    It's made on the game's
    thread from what the game sent since the last blank, so a run's sound is the same each time, whatever the host's
    speed; the game never reads it back. It's outside the state: a frame run again after a load (netplay's, a test's)
-   makes no sound and moves nothing on, its requests matched against its earlier run's (snd_req.c). */
+   makes no sound and moves nothing on, its requests matched against its earlier run's (snd_req.c).
+   A front end with a second CPU has a thread of its own make it while the game makes its next frame (snd_worker): from
+   the same requests, as one the game makes meanwhile waits for it, so its samples are the same. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +28,8 @@ static unsigned blanks;
 static int tick_left = TICK_SAMPLES;
 static FILE *wav;
 static uint32_t wav_samples;
+const SND_WORKER *snd_worker;
+static int making; /* the worker has a blank's to make, not yet waited for */
 #define HEARD_MAX 8
 static int16_t heard[HEARD_MAX][FRAME_MAX * 2];
 static int heard_n[HEARD_MAX], heard_first, heard_count;
@@ -85,6 +89,7 @@ void snd_start(void)
     spu_reset();
     cse_drv_reset();
     adx_play_reset();
+    snd_req_reset();
     made = 0;
     blanks = 0;
     tick_left = TICK_SAMPLES;
@@ -123,10 +128,24 @@ void snd_wav(const char *path)
     wav_header();
 }
 
+void snd_settle(void)
+{
+    if (making) {
+        snd_worker->wait();
+        making = 0;
+    }
+}
+
+int snd_making(void)
+{
+    return making;
+}
+
 void snd_end(void)
 {
     int i;
 
+    snd_settle();
     snd_req_end();
     for (i = 0; i < 2; i++) {
         if (parts[i] != NULL) {
@@ -143,10 +162,9 @@ void snd_end(void)
 
 void snd_vsync(void)
 {
-    static int32_t core0[FRAME_MAX * 2], core1[FRAME_MAX * 2], adx[FRAME_MAX * 2];
     uint64_t end;
-    int i;
 
+    snd_settle();
     snd_req_frame(host_vsyncs - 1);
     if (host_replay) {
         return;
@@ -155,6 +173,19 @@ void snd_vsync(void)
     end = (uint64_t)blanks * SND_RATE * 1001 / 60000;
     frame_n = (int)(end - made);
     made = end;
+    if (snd_worker != NULL && adx_play_ready(frame_n)) {
+        making = 1;
+        snd_worker->start();
+    } else {
+        snd_make();
+    }
+}
+
+void snd_make(void)
+{
+    static int32_t core0[FRAME_MAX * 2], core1[FRAME_MAX * 2], adx[FRAME_MAX * 2];
+    int i;
+
     memset(core0, 0, (size_t)frame_n * 2 * sizeof core0[0]);
     memset(core1, 0, (size_t)frame_n * 2 * sizeof core1[0]);
     for (i = 0; i < frame_n;) {

@@ -41,6 +41,20 @@ endif()
 # the EE's registers as the host's copies (port/tools/host_eeregs.py), in place of the decomp's eeregs.h
 set(HOST_EEREGS ${CMAKE_BINARY_DIR}/gen/host_eeregs.h)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/gen)
+
+# the packages' art and the launcher's logo, from port/data/art (port/tools/art.py), made when configuring
+function(make_art kind out)
+    execute_process(COMMAND ${Python3_EXECUTABLE} -I ${PORT}/tools/art.py ${kind} ${out} RESULT_VARIABLE rc)
+    if(NOT rc EQUAL 0)
+        message(FATAL_ERROR "art.py ${kind} failed")
+    endif()
+endfunction()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT}/tools/art.py ${PORT}/data/art/cfj_icon.png
+             ${PORT}/data/art/cfj_logo.png)
+if(NOT NINTENDO_3DS AND NOT PSP)
+    make_art(c-logo ${CMAKE_BINARY_DIR}/gen/logo.h)
+    set_source_files_properties(${PORT}/pc/pc_screen.c PROPERTIES INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/gen)
+endif()
 execute_process(COMMAND ${Python3_EXECUTABLE} -I ${PORT}/tools/host_eeregs.py ${CFJ_DECOMP}/include/eeregs.h
                 ${HOST_EEREGS} RESULT_VARIABLE rc)
 if(NOT rc EQUAL 0)
@@ -308,8 +322,11 @@ set(HOST_SOURCES
     ${PORT}/net/net_code.c
     ${PORT}/net/net_relay.c
     ${PORT}/net/net_host.c
+    ${PORT}/net/net_report.c
+    ${PORT}/net/lobby_relay.c
     ${PORT}/native/clay_xform.c
-    ${PORT}/native/native_clay.c)
+    ${PORT}/native/native_clay.c
+    ${PORT}/native/native_mesh.c)
 # the GS's side: its memory, GIF, VU1 and draws, and the native queue the native modules call (in each program, so
 # gen_stubs.py sees it defined; idle in the exact path's, whose GPU side never starts it). A library of their own
 # (hostgs_PROGRAM), for the programs that keep them
@@ -395,9 +412,11 @@ target_include_directories(chdr PUBLIC ${CHDR}/include
 target_compile_options(chdr PRIVATE -O2 -w)
 list(PREPEND HOST_LIBS chdr)
 if(WIN32)
+    set(LOBBY_LIBS winhttp)
     set(NET_LIBS gekkonet monocypher ws2_32 iphlpapi -static-libstdc++ -static-libgcc
-                 -Wl,-Bstatic,--whole-archive -lwinpthread -Wl,--no-whole-archive,-Bdynamic)
+                 -Wl,-Bstatic -lstdc++ -lwinpthread -Wl,-Bdynamic)     # (whole, winpthread brings its own VERSIONINFO)
 else()
+    set(LOBBY_LIBS ${CMAKE_DL_LIBS})
     set(NET_LIBS gekkonet monocypher Threads::Threads -static-libstdc++)
 endif()
 
@@ -405,6 +424,9 @@ endif()
 # platform's), the versions and the start screen (port/pc)
 set(FRONT_SOURCES ${PORT}/front/front_config.c ${PORT}/front/menu_font.c ${PORT}/front/menu_look.c
                   ${PORT}/pc/pc_start.c ${PORT}/pc/pc_screen.c)
+# the online lobby's client (NETPLAY.md): the PC's and the MiSTer's
+set(LOBBY_SOURCES ${PORT}/net/lobby.c ${PORT}/net/lobby_link.c ${PORT}/net/lobby_report.c ${PORT}/net/net_opts.c
+                  ${PORT}/net/net_stats.c ${PORT}/net/qr.c ${PORT}/front/lobby_view.c)
 set(CFJ_VERSION "" CACHE STRING "the release's version (0.9.0), for the update check; none in a test build")
 if(CFJ_VERSION)
     set(FRONT_DEFINES CFJ_VERSION_STR="${CFJ_VERSION}")
@@ -423,6 +445,41 @@ string(LENGTH "${UPDATE_KEY}" len)
 if(NOT UPDATE_KEY MATCHES "^[0-9a-f]+$" OR NOT len EQUAL 64)
     message(FATAL_ERROR "${key_file}: one key, 64 hex digits, on a line of its own")
 endif()
+
+# the icon and the version that Explorer shows of a Windows program (port/pc/cfj.rc.in): TARGET's file is NAME.exe
+if(WIN32)
+    enable_language(RC)
+    # (without the C compiler's options, which windres hasn't)
+    set(CMAKE_RC_COMPILE_OBJECT "<CMAKE_RC_COMPILER> -O coff <SOURCE> <OBJECT>")
+    set(windows_arcade "Capcom Fighting Jam port (arcade version)")
+    set(windows_us "Capcom Fighting Evolution port (US PS2 version)")
+    set(windows_jp "Capcom Fighting Jam port (Japanese PS2 version)")
+    set(windows_eu "Capcom Fighting Evolution port (European PS2 version)")
+endif()
+function(windows_resource target name description)
+    if(NOT WIN32)
+        return()
+    endif()
+    set(RC_NAME ${name})
+    set(RC_DESCRIPTION "${description}")
+    set(RC_VERSION "${CFJ_VERSION}")
+    set(RC_V1 0)
+    set(RC_V2 0)
+    set(RC_V3 0)
+    if(CFJ_VERSION MATCHES "^([0-9]+)\\.([0-9]+)(\\.([0-9]+))?")
+        set(RC_V1 ${CMAKE_MATCH_1})
+        set(RC_V2 ${CMAKE_MATCH_2})
+        if(CMAKE_MATCH_4)
+            set(RC_V3 ${CMAKE_MATCH_4})
+        endif()
+    elseif(CFJ_VERSION STREQUAL "")
+        set(RC_VERSION "test build")
+    endif()
+    set(rc ${CMAKE_BINARY_DIR}/gen/${target}.rc)
+    configure_file(${PORT}/pc/cfj.rc.in ${rc} @ONLY)
+    target_sources(${target} PRIVATE ${rc})
+    set_property(SOURCE ${rc} TARGET_DIRECTORY ${target} APPEND PROPERTY OBJECT_DEPENDS ${PORT}/data/art/cfj.ico)
+endfunction()
 
 if(WIN32)
     set(FRONT_LIBS winhttp ws2_32)
@@ -519,13 +576,12 @@ function(ctr_program program defines stubs)
     target_link_libraries(${target} PRIVATE chdr citro3d ctru m)
     target_link_options(${target} PRIVATE -Wl,--no-enum-size-warning)
     set(art ${CMAKE_BINARY_DIR}/art_${program})
-    execute_process(COMMAND ${Python3_EXECUTABLE} -I ${PORT}/tools/ctr_art.py ${art} "${title}" RESULT_VARIABLE rc)
-    if(NOT rc EQUAL 0)
-        message(FATAL_ERROR "ctr_art.py failed")
-    endif()
+    make_art(ctr-icon ${art}/icon.png)
+    make_art(ctr-banner ${art}/banner.png)
+    make_art(ctr-wav ${art}/banner.wav)
     file(READ ${PORT}/ctr/cia/cfj.rsf rsf)
     file(WRITE ${art}/${target}.rsf "${rsf}")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT}/ctr/cia/cfj.rsf ${PORT}/tools/ctr_art.py)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT}/ctr/cia/cfj.rsf)
     ctr_create_3dsx(${target} "${title}" "${description}" ${art}/icon.png)
     ctr_create_cia(${target} "${title}" "${description}" ${art} ${art}/icon.png -DTITLE=${target}
                    -DPRODUCT_CODE=CTR-H-${code} -DUNIQUE_ID=${id} ${mode})
@@ -697,7 +753,7 @@ foreach(program ${programs})
                            ${PORT}/pc/pc_input.c ${PORT}/pc/pc_menu.c
                            ${PORT}/pc/pc_layer_gl.c ${PORT}/pc/update_check.c
                            ${PORT}/pc/update_install.c
-                           ${PORT}/pc/pc_net.c)
+                           ${PORT}/pc/pc_net.c ${PORT}/pc/pc_netpage.c ${LOBBY_SOURCES})
             add_executable(${pc} ${pc_sources} ${stubs} ${game_objects} ${host_objects})
             set_source_files_properties(${pc_sources} TARGET_DIRECTORY ${pc}
                                         PROPERTIES COMPILE_OPTIONS "${PORT_OPTIONS}")
@@ -711,10 +767,11 @@ foreach(program ${programs})
             target_include_directories(${pc} PRIVATE ${PORT}/game ${PORT}/gs ${PORT}/gpu ${PORT}/snd ${PORT}/front
                                        ${PORT}/pc ${PORT}/net ${PORT}/sys ${PORT}/ext/monocypher
                                        ${CHDR}/deps/miniz-3.1.2)
-            target_link_libraries(${pc} PRIVATE SDL3::SDL3 ${HOST_LIBS} ${FRONT_LIBS} ${NET_LIBS})
+            target_link_libraries(${pc} PRIVATE SDL3::SDL3 ${HOST_LIBS} ${FRONT_LIBS} ${NET_LIBS} ${LOBBY_LIBS})
             if(WIN32)
                 target_link_options(${pc} PRIVATE -Wl,--disable-dynamicbase -mwindows)
             endif()
+            windows_resource(${pc} cfj_${program} "${windows_${program}}")
             if(CFJ_STATE_TRACE)
                 target_link_options(${pc} PRIVATE ${TRACE_LINK})
             endif()
@@ -727,15 +784,16 @@ foreach(program ${programs})
                                ${PORT}/mister/mister_save.c ${PORT}/mister/mister_hold.c
                                ${PORT}/mister/mister_movie.c
                                ${PORT}/mister/mister_watch.c ${PORT}/mister/mister_osd.c ${PORT}/mister/mister_net.c
+                               ${PORT}/mister/mister_lobby.c
                                ${gpu_side} ${PORT}/native/native_direct.c ${PORT}/gpu/gpu_draw.c ${PORT}/gpu/gpu_gl1.c
                                ${PORT}/front/front_config.c ${PORT}/front/menu.c ${PORT}/front/menu_font.c
-                               ${PORT}/front/menu_look.c)
+                               ${PORT}/front/menu_look.c ${LOBBY_SOURCES})
             add_executable(cfj_mister_${program} ${mister_sources} ${stubs} ${game_objects} ${direct_objects})
             set_source_files_properties(${mister_sources} TARGET_DIRECTORY cfj_mister_${program}
                                         PROPERTIES COMPILE_OPTIONS "${PORT_OPTIONS}")
-            target_compile_definitions(cfj_mister_${program} PRIVATE ${defines} CFJ_NO_GS)
+            target_compile_definitions(cfj_mister_${program} PRIVATE ${defines} ${FRONT_DEFINES} CFJ_NO_GS CFJ_MISTER)
             target_include_directories(cfj_mister_${program} PRIVATE ${PORT}/game ${PORT}/gs ${PORT}/gpu ${PORT}/snd
-                                       ${PORT}/front ${PORT}/sys ${PORT}/net
+                                       ${PORT}/front ${PORT}/sys ${PORT}/net ${PORT}/mister
                                        ${CMAKE_CURRENT_SOURCE_DIR}/tools/mister/agpl/wrapper ${CFJ_GPU_SDK}/include/SDL2)
             target_link_libraries(cfj_mister_${program} PRIVATE ${CFJ_GPU_SDK}/lib/libSDL2-2.0.so.0 ${HOST_LIBS}
                                   ${NET_LIBS} dl)
@@ -768,6 +826,7 @@ if(SDL3_FOUND)
     if(WIN32)
         target_link_options(cfj PRIVATE -mwindows)
     endif()
+    windows_resource(cfj cfj "Capcom Fighting Jam port (launcher)")
 endif()
 
 # the licenses a package carries: the port's (the tree's LICENSE, in a work tree its public/LICENSE) as LICENSE.txt,

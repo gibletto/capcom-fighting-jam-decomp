@@ -1,7 +1,7 @@
 /*
  * pc_menu.c  F1's menu on the PC (port/front/menu.c): the PC's rows (the renderer, the scaling, the filter, the
  * CRTC, full screen, vsync, the sound's output; the version, the memory card, the arcade's test menu; NETPLAY's
- * sessions, started again by pc_net_restart, and their settings), the keys, the controllers and the mouse as the
+ * sessions (pc_net.c) and their settings), the keys, the controllers and the mouse as the
  * menu's buttons and pointer, and a control set from a key, a button or a stick
  */
 
@@ -13,6 +13,7 @@
 #include "menu.h"
 #include "menu_look.h"
 #include "net_code.h"
+#include "net_opts.h"
 #include "net_play.h"
 #include "pc_audio.h"
 #include "pc_front.h"
@@ -41,10 +42,13 @@ static const char *const net_modes[] = { "rollback", "delay" };
 static const char *const net_delays[] = { "auto", "auto_delay", "auto_rollback", "0", "1", "2", "3", "4", "5", "6",
                                           "7", "8", "9", "10" };
 
+static const char *const net_shows[] = { "all", "ping", "names", "off" };
+
 enum {
     ROW_RENDERER, ROW_RESOLUTION, ROW_SCALE, ROW_FILTER, ROW_CRTC, ROW_FULL, ROW_VSYNC, ROW_SOUND, ROW_OUTPUT,
     ROW_STEREO, ROW_VOLUME, ROW_VERSION, ROW_CARD, ROW_TEST, ROW_RESTART, ROW_UPDATE, ROW_DONE, ROW_EXIT,
-    ROW_HOST, ROW_JOIN_LAN, ROW_JOIN_COPIED, ROW_PEER, ROW_PING, ROW_CODE, ROW_LEAVE, ROW_NET_MODE, ROW_NET_DELAY
+    ROW_ONLINE, ROW_HOST, ROW_JOIN_LAN, ROW_JOIN_COPIED, ROW_PEER, ROW_PING, ROW_CODE, ROW_LEAVE, ROW_NET_MODE, ROW_NET_DELAY,
+    ROW_NET_STATS
 };
 
 #define WORDS(w) w, (int)(sizeof w / sizeof w[0])
@@ -69,8 +73,9 @@ static const MENU_ROW rows[] = {
       "WHEN THERE'S A NEW VERSION" },
     { ROW_DONE, MENU_PAGE_SETTINGS, "DONE", "", LOOK_UPDATE, NULL, NULL, 0, MENU_DO, MENU_ASK_DONE },
     { ROW_EXIT, MENU_PAGE_SETTINGS, "EXIT THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_EXIT },
-    /* NETPLAY: a session, or the one playing; each starts the game again */
-    { ROW_HOST, MENU_PAGE_NETPLAY, "HOST", "SESSION", LOOK_NETPLAY, NULL, NULL, 0, MENU_DO, MENU_ASK_HOST },
+    /* NETPLAY: a session to begin, or the one playing */
+    { ROW_ONLINE, MENU_PAGE_NETPLAY, "PLAY ONLINE", "PLAY", LOOK_NETPLAY, NULL, NULL, 0, MENU_DO, MENU_ASK_LOBBY },
+    { ROW_HOST, MENU_PAGE_NETPLAY, "HOST", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_HOST },
     { ROW_JOIN_LAN, MENU_PAGE_NETPLAY, "JOIN LAN", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_JOIN_LAN },
     { ROW_JOIN_COPIED, MENU_PAGE_NETPLAY, "JOIN COPIED", NULL, 0, NULL, NULL, 0, MENU_DO,
       MENU_ASK_JOIN_COPIED },
@@ -80,6 +85,7 @@ static const MENU_ROW rows[] = {
     { ROW_LEAVE, MENU_PAGE_NETPLAY, "LEAVE THE SESSION", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_LEAVE },
     { ROW_NET_MODE, MENU_PAGE_NETPLAY, "PLAY", "NEXT SESSION", LOOK_NETPLAY, "net_mode", WORDS(net_modes) },
     { ROW_NET_DELAY, MENU_PAGE_NETPLAY, "DELAY", NULL, 0, "net_delay", WORDS(net_delays) },
+    { ROW_NET_STATS, MENU_PAGE_NETPLAY, "SHOW STATS", NULL, 0, "net_stats", WORDS(net_shows) },
 };
 
 static int arcade(void)
@@ -203,7 +209,7 @@ const char *pc_menu_copied(void)
 /* the rows to start a session, or those of the one playing */
 static int visible(int id)
 {
-    if (id == ROW_HOST || id == ROW_JOIN_LAN || id == ROW_JOIN_COPIED) {
+    if (id == ROW_ONLINE || id == ROW_HOST || id == ROW_JOIN_LAN || id == ROW_JOIN_COPIED) {
         return !net_on();
     }
     if (id == ROW_PEER || id == ROW_PING || id == ROW_LEAVE) {
@@ -258,6 +264,10 @@ static const char *value(int id, char *buf, size_t size)
         return off(id) ? "F2  (ARCADE ONLY)" : "F2   SERVICE: 9";
     case ROW_UPDATE:
         return update_remind() ? "on" : "off";
+    case ROW_ONLINE:
+        return "FIND SOMEONE TO PLAY";
+    case ROW_NET_STATS:
+        return net_opt_stats_name();
     case ROW_HOST:
         snprintf(buf, size, "ON PORT %d", host_port());
         return buf;

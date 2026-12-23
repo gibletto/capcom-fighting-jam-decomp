@@ -71,6 +71,16 @@ static const FRONT_SETTING pc_settings[] = {
     { "net_delay", "auto",
       "Netplay's input delay: auto (from the ping), auto_delay (more delay, fewer rollbacks), auto_rollback (the\n"
       "reverse), or 0 to 10 frames (F1's NETPLAY DELAY sets it too)" },
+    { "net_lobby", "https://decomp-lobby.com",
+      "The online lobby's server (PLAY ONLINE on F1's NETPLAY page). It's only contacted once you open the lobby" },
+    { "net_challenges", "on",
+      "In the lobby without hosting: other players can challenge you (on), or you show as busy (off)" },
+    { "net_direct", "off",
+      "The lobby's matches go through its relay, which keeps your IP address from the other player (off). On: straight\n"
+      "to the other player, when they have it on too. The ping can be lower, and you can see each other's IP address" },
+    { "net_stats", "all",
+      "At the top of a match: off, names, ping (names and ping), or all: the frames rolled back (R) and the input\n"
+      "delay (D) too (F1's NETPLAY sets it too)" },
 };
 
 /* the folder of the native renderer's programs and the launcher: this program's, or for the exact renderer's in

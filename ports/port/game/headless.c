@@ -7,6 +7,7 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #ifdef _WIN32
 #include <windows.h>
@@ -19,6 +20,7 @@
 #include "gs_pipe.h"
 #include "host.h"
 #include "net_play.h"
+#include "net_report.h"
 
 static double now_ms(void)
 {
@@ -36,7 +38,7 @@ static void sleep_ms(int ms)
 #endif
 }
 
-static const NET_FRONT front = { now_ms, sleep_ms, NULL, NULL, NULL, NULL, NULL, 1, 0, 0, NULL, 0 };
+static NET_FRONT front = { now_ms, sleep_ms, NULL, NULL, NULL, NULL, NULL, 1, 0, 0, NULL, 0, 0, NULL };
 
 /* the session's frames, paced at the game's rate (net_pace keeps the two sides together); the check's as fast as
    they run */
@@ -92,6 +94,10 @@ int main(int argc, char **argv)
                             "[--crtc sharp|merge] [--wav FILE] [--no-sound] [--stereo] [--log FILE] [--host [PORT] | --join IP:PORT] [--frame-list FILE | --gpu-null]\n", argv[0]);
             return 2;
         }
+    }
+    if (net && getenv("CFJ_NET_REPORT") != NULL) { /* a test's: each finished match's numbers in the log */
+        front.fought = net_report_frame;
+        net_report_begin();
     }
     if (net && !net_start(&front)) {
         return 1;

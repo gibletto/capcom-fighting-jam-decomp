@@ -94,7 +94,7 @@ static int z_clear_at = -1; /* the pass's last Z clear, while nothing has tested
 #define Z_WRITES_MAX 64
 #define STRIP_MAX 1024 /* a strip's vertices, its triangles' boxes and vertices each made once (more: as ever) */
 static int z_writes[Z_WRITES_MAX], z_writes_n;
-static unsigned stat_clears, stat_z_dead, stat_z_unwritten, stat_unlit, stat_strip_joined, stat_strip_each;
+static unsigned stat_clears, stat_z_dead, stat_z_unwritten, stat_unlit, stat_strip_joined, stat_strip_each, stat_meshes;
 static GpuTarget *pass_colour, *pass_depth;
 
 /* images given up while the pass being made may still use them (after a state's load, many at once): freed once
@@ -228,6 +228,86 @@ int gpu_draw_in_pass(const GpuTarget *t)
     return t == pass_colour || t == pass_depth;
 }
 
+/* the cells (16 by 16 texels) of the image last asked about that the pass's draws sample, as far as they've been
+   looked at: draws before draw, and that draw's first done corners (or vertices, without) */
+#define CELLS 16
+static struct {
+    const GpuImage *im;
+    uint32_t pass;             /* gpu_stat_passes then */
+    int draw, done;
+    int all;                   /* one that wraps, or reaches past the cells: any of them */
+    uint32_t rows[CELLS];      /* a bit a cell */
+} sampled;
+
+static void sampled_look(const GpuDraw *d, int from, int to)
+{
+    int fst = (d->c.tex[0] & GPU_FST) != 0, i, k, y;
+    float ss = fst ? 1.0f : (float)(1 << d->c.tex[1]), st = fst ? 1.0f : (float)(1 << d->c.tex[2]);
+
+    for (i = from; i + 3 <= to && !sampled.all; i += 3) {
+        float s0 = 1e30f, s1 = -1e30f, t0 = 1e30f, t1 = -1e30f;
+        int x0, x1, y0, y1;
+
+        for (k = 0; k < 3; k++) {
+            const GpuVertex *u = &verts[d->nx > 0 ? corners[d->x0 + i + k] : d->first + i + k];
+            float q = fst || u->q == 1.0f ? 1.0f : u->q > 1e-20f ? 1.0f / u->q : 1e20f;
+            float s = u->s * q * ss, t = u->t * q * st;
+
+            s0 = s < s0 ? s : s0;
+            s1 = s > s1 ? s : s1;
+            t0 = t < t0 ? t : t0;
+            t1 = t > t1 ? t : t1;
+        }
+        /* (half a texel in from each side: what a filter or a nudged corner takes from the cell beside is no part of
+           the picture drawn) */
+        if (!(s0 >= -1.0f && t0 >= -1.0f && s1 <= CELLS * 16 + 1.0f && t1 <= CELLS * 16 + 1.0f)) {
+            sampled.all = 1;
+            return;
+        }
+        x0 = (int)(s0 + 0.5f) >> 4;
+        y0 = (int)(t0 + 0.5f) >> 4;
+        x1 = (int)(s1 - 0.5f) >> 4;
+        y1 = (int)(t1 - 0.5f) >> 4;
+        x1 = x1 < x0 ? x0 : x1 > CELLS - 1 ? CELLS - 1 : x1;
+        y1 = y1 < y0 ? y0 : y1 > CELLS - 1 ? CELLS - 1 : y1;
+        for (y = y0; y <= y1; y++) {
+            sampled.rows[y] |= (2u << x1) - (1u << x0);
+        }
+    }
+}
+
+int gpu_draw_samples(const GpuImage *im, int x0, int y0, int x1, int y1)
+{
+    int y;
+
+    if (sampled.im != im || sampled.pass != gpu_stat_passes) {
+        memset(&sampled, 0, sizeof sampled);
+        sampled.im = im;
+        sampled.pass = gpu_stat_passes;
+    }
+    for (; sampled.draw < ndraws; sampled.draw++, sampled.done = 0) {
+        const GpuDraw *d = &draws[sampled.draw];
+        int n = d->nx > 0 ? d->nx : d->count;
+
+        if (d->texture == im) {
+            sampled_look(d, sampled.done, n);
+        }
+        if (sampled.draw == ndraws - 1) { /* (it may grow) */
+            sampled.done = n;
+            break;
+        }
+    }
+    if (sampled.all || x1 > CELLS * 16 || y1 > CELLS * 16) {
+        return 1;
+    }
+    for (y = y0 >> 4; y <= (y1 - 1) >> 4; y++) {
+        if (sampled.rows[y] & ((2u << ((x1 - 1) >> 4)) - (1u << (x0 >> 4)))) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 uint32_t gpu_draw_partial(uint32_t m)
 {
     uint32_t out = 0;
@@ -296,6 +376,9 @@ static void draw_grown(void)
     }
 }
 
+/* a mesh's vertices and corners written past the lists' ends, being drawn (0: none) */
+static int mesh_nv, mesh_nx;
+
 /* the last primitive's draw, kept for the next while nothing it's made from changes: its setup (as its caller says,
    gpu_draw_setup_changed), texture, pass and target's kept bits. A primitive after it with the same then only adds
    its vertices to that draw, and its odd cases as the first's (FBMSK's as the second's, with the kept bits it left) */
@@ -305,7 +388,7 @@ static struct {
     const GSSetup *s;
     GpuImage *texture;
     const GpuTarget *colour;
-    int sprite;
+    int sprite, mesh;
     uint32_t begun;
     uint32_t kept;
     float zscale;
@@ -316,7 +399,7 @@ static struct {
 static int same_joins(int type, const GSSetup *s, const GpuImage *texture)
 {
     return same.valid && s == same.s && texture == same.texture && pass_colour == same.colour &&
-           (type == GS_SPRITE) == same.sprite && draws_begun == same.begun && pass_colour->kept == same.kept &&
+           (type == GS_SPRITE) == same.sprite && (mesh_nv > 0) == same.mesh && draws_begun == same.begun && pass_colour->kept == same.kept &&
            draws[ndraws - 1].first + draws[ndraws - 1].count == nverts &&
            (type == GS_SPRITE || (draws[ndraws - 1].nx > 0) == (nverts < VERTS_SHARED));
 }
@@ -755,6 +838,11 @@ static GpuVertex *prim_verts(int type, const GSSetup *s, const GSVertex *v, cons
 {
     GpuVertex *o;
 
+    if (mesh_nv > 0) { /* (gpu_draw_mesh's, in their places already) */
+        more_corners(mesh_nx);
+        *count = mesh_nv;
+        return more_verts(mesh_nv);
+    }
     if (type == GS_SPRITE) {
         /* (vertices()'s values for its corners: each coordinate made once, the rest from the last vertex) */
         const GSVertex *f = &v[1];
@@ -849,7 +937,7 @@ static void draw_prim(int type, const GSSetup *s, const GSVertex *v, const GpuVe
     }
     /* the draw's state: the scissor's the GS's (the same for most primitives, so they share draws) */
     d.kind = GPU_DRAW_TRIANGLES;
-    d.flags = type == GS_SPRITE ? GPU_DRAW_RECT : 0;
+    d.flags = type == GS_SPRITE ? GPU_DRAW_RECT : mesh_nv > 0 ? GPU_DRAW_MESH : 0;
     d.clear = 0;
     d.clear_rgba = 0;
     d.clear_z = 0.0f;
@@ -946,6 +1034,7 @@ static void draw_prim(int type, const GSSetup *s, const GSVertex *v, const GpuVe
         same.texture = texture;
         same.colour = colour;
         same.sprite = type == GS_SPRITE;
+        same.mesh = mesh_nv > 0;
         same.begun = draws_begun;
         same.kept = colour->kept;
         same.zscale = zscale;
@@ -981,14 +1070,9 @@ static int pixel_of(float x)
     return ((gpu_scale == 1 ? fixed : fixed / gpu_scale) + 15) >> 4; /* (no divide the MiSTer's CPU makes by hand) */
 }
 
-int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *v, int nv, const uint16_t *x, int n, int no_texture,
-                            unsigned char *drawn)
+/* whether n triangles of setup s draw anything, the cases drawn otherwise than the GS counted */
+static int triangles_take(const GSSetup *s, int n, int no_texture)
 {
-    static int (*at)[2];
-    static int at_max;
-    int i, j, any = 0, sx1, sy1;
-
-    memset(drawn, 0, (size_t)n);
     gpu_stat_prims += (unsigned)n;
     if (n == 0 || (s->zte && s->ztst == 0)) {
         return 0;
@@ -1005,6 +1089,47 @@ int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *v, int nv, const 
     gpu_odd[GPU_ODD_PABE] += (unsigned)n * (s->abe && s->pabe);
     gpu_odd[GPU_ODD_DATE] += (unsigned)n * (s->date != 0);
     gpu_odd[GPU_ODD_DITHER] += (unsigned)n * (s->dthe != 0);
+    return 1;
+}
+
+int gpu_draw_mesh_takes(const GSSetup *s, int n)
+{
+    return triangles_take(s, n, 0);
+}
+
+int gpu_draw_mesh_room(int nv, int nx, GpuVertex **v, uint16_t **x, int *base)
+{
+    if (nverts + nv > 65536) {
+        return 0;
+    }
+    *base = nverts;
+    *v = more_verts(nv);
+    *x = more_corners(nx);
+    nverts -= nv;
+    ncorners -= nx;
+    return 1;
+}
+
+void gpu_draw_mesh(const GSSetup *s, int nv, int nx, GpuImage *texture)
+{
+    mesh_nv = nv;
+    mesh_nx = nx;
+    draw_prim(GS_TRISTRIP, s, NULL, NULL, texture);
+    mesh_nv = mesh_nx = 0;
+    stat_meshes++;
+}
+
+int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *v, int nv, const uint16_t *x, int n, int no_texture,
+                            unsigned char *drawn)
+{
+    static int (*at)[2];
+    static int at_max;
+    int i, j, any = 0, sx1, sy1;
+
+    memset(drawn, 0, (size_t)n);
+    if (!triangles_take(s, n, no_texture)) {
+        return 0;
+    }
     sx1 = s->scax1 + 1 < (int)s->fbw * 64 ? s->scax1 + 1 : (int)s->fbw * 64;
     sy1 = s->scay1 + 1;
     if (nv > at_max) {
@@ -1183,5 +1308,5 @@ void gpu_draw_report(void)
     host_log("gpu: %u draws' Z writes given up for a Z clear before any Z test; %u alpha tests' draws with no pixel "
              "made empty clears", stat_z_unwritten, stat_unlit);
     host_log("gpu: strips' triangles: %u joined the last's draw with their vertices made once, %u drawn as any "
-             "other", stat_strip_joined, stat_strip_each);
+             "other; %u meshes", stat_strip_joined, stat_strip_each, stat_meshes);
 }

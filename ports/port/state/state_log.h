@@ -23,6 +23,10 @@ void log_back(uint32_t m);
 /* the zones' pages as at mark m: each page's bytes then (where the log has them, else the live ones), in order,
    to fn; zone by zone */
 void log_then(uint32_t m, int zone, void (*fn)(void *arg, const unsigned char *page), void *arg);
+/* a moment's number (never 0), and whether n bytes at p have stayed as they were at that moment, as far as the log
+   can tell (0: written or put back since, or not known) */
+uint32_t log_moment(void);
+int log_untouched(const void *p, size_t n, uint32_t moment);
 /* before a write the log's watch doesn't see (a system call's into a zone): its pages logged */
 void log_touch(void *p, size_t n);
 

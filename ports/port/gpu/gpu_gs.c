@@ -704,3 +704,9 @@ void native_clay_strip(const GSDrawState *st, const ClayView *view, const ClayTr
     (void)view;
     (void)t;
 }
+
+int native_mesh_pass(GpuImage **texture)
+{
+    (void)texture;
+    return 0;
+}

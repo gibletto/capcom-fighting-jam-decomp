@@ -27,7 +27,8 @@ static struct {
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t wake = PTHREAD_COND_INITIALIZER;
 static pthread_t writer_thread;
-static int started, quitting;
+static pthread_cond_t idle = PTHREAD_COND_INITIALIZER;
+static int started, quitting, writing;
 
 static void *writer(void *arg)
 {
@@ -47,6 +48,7 @@ static void *writer(void *arg)
         for (i = 0; i < SLOTS && !slot[i].due; i++) {
         }
         if (i == SLOTS) {
+            pthread_cond_broadcast(&idle);
             if (quitting) {
                 break;
             }
@@ -72,9 +74,11 @@ static void *writer(void *arg)
             data = bytes;
         }
         slot[i].due = 0;
+        writing = 1;
         pthread_mutex_unlock(&lock);
         host_save_file(name, data, size);
         pthread_mutex_lock(&lock);
+        writing = 0;
     }
     pthread_mutex_unlock(&lock);
     free(bytes);
@@ -127,6 +131,23 @@ void mister_save_start(void)
     started = 1;
     host_save_hook = save_later;
     atexit(mister_save_flush);
+}
+
+void mister_save_wait(void)
+{
+    int i, due = started;
+
+    pthread_mutex_lock(&lock);
+    while (due) {
+        due = writing;
+        for (i = 0; i < SLOTS; i++) {
+            due |= slot[i].due;
+        }
+        if (due) {
+            pthread_cond_wait(&idle, &lock);
+        }
+    }
+    pthread_mutex_unlock(&lock);
 }
 
 void mister_save_flush(void)

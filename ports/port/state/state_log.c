@@ -56,6 +56,8 @@ static unsigned char *hot;
 static unsigned char *run;      /* the parts in a row it was logged in */
 static unsigned char *quiet;    /* (hot) looks in a row that found it unchanged */
 static uint32_t *last_part;     /* the mark of the part it was last logged in */
+static uint32_t *touched;       /* the moment a page was last logged, made read-only again or put back */
+static uint32_t moments = 1;
 static uint32_t *hot_slot;      /* (hot) its copy in the part being written */
 static uint32_t *hot_list;
 static uint32_t nhot;
@@ -118,6 +120,7 @@ static uint32_t log_page(uint32_t g)
     s = free_slot[--nfree];
     __atomic_store_n(&lock, 0, __ATOMIC_RELEASE);
     memcpy(slots + (size_t)s * LOG_PAGE, page_at(g), LOG_PAGE);
+    touched[g] = moments;
     entry[e % nslots].page = g;
     entry[e % nslots].slot = s;
     return s;
@@ -290,6 +293,7 @@ int log_start(void)
     quiet = calloc(npages, 1);
     scratch = calloc(npages, 1);
     last_part = calloc(npages, sizeof *last_part);
+    touched = calloc(npages, sizeof *touched);
     hot_slot = malloc(sizeof *hot_slot * npages);
     hot_list = malloc(sizeof *hot_list * npages);
     seen_slot = malloc(sizeof *seen_slot * npages);
@@ -297,7 +301,7 @@ int log_start(void)
     entry = malloc(sizeof *entry * nslots);
     slots = room((size_t)nslots * LOG_PAGE);
     if (flag == NULL || hot == NULL || run == NULL || quiet == NULL || scratch == NULL || last_part == NULL ||
-        hot_slot == NULL || hot_list == NULL || seen_slot == NULL || free_slot == NULL || entry == NULL ||
+        touched == NULL || hot_slot == NULL || hot_list == NULL || seen_slot == NULL || free_slot == NULL || entry == NULL ||
         slots == NULL || !watch()) {
         return 0;
     }
@@ -373,6 +377,7 @@ static void close_part(void)
         } else {
             scratch[g] = 1;
             flag[g] = CLEAN;
+            touched[g] = moments;
         }
     }
     for (i = 0; i < nhot;) {
@@ -386,6 +391,7 @@ static void close_part(void)
             run[g] = 0;
             scratch[g] = 1;
             flag[g] = CLEAN;
+            touched[g] = moments;
             hot_list[i] = hot_list[--nhot];
         } else {
             i++;
@@ -477,6 +483,7 @@ void log_back(uint32_t m)
         for (g = zone[z].first; g < zone[z].first + zone[z].n; g++) {
             if (scratch[g] & 1) {
                 memcpy(page_at(g), slots + (size_t)seen_slot[g] * LOG_PAGE, LOG_PAGE);
+                touched[g] = moments;
                 prof_count(PROF_UNLOGGED, 1);
             }
         }
@@ -526,6 +533,40 @@ void log_then(uint32_t m, int z, void (*fn)(void *arg, const unsigned char *page
     if (k >= 0) {
         memset(scratch, 0, npages);
     }
+}
+
+uint32_t log_moment(void)
+{
+    return ++moments;
+}
+
+int log_untouched(const void *p, size_t n, uint32_t moment)
+{
+    uintptr_t a = (uintptr_t)p;
+    uint32_t g, end;
+    int z;
+
+    if (!armed || n == 0) {
+        return 0;
+    }
+    for (z = 0; z < nzones; z++) {
+        uintptr_t at = a - (uintptr_t)zone[z].p, size = (uintptr_t)zone[z].n * LOG_PAGE;
+
+        if (at < size) {
+            if (n > size - at) {
+                return 0;
+            }
+            end = zone[z].first + (uint32_t)((at + n - 1) / LOG_PAGE);
+            for (g = zone[z].first + (uint32_t)(at / LOG_PAGE); g <= end; g++) {
+                /* (a page writable now may be written at any time) */
+                if (__atomic_load_n(&flag[g], __ATOMIC_ACQUIRE) != CLEAN || touched[g] >= moment) {
+                    return 0;
+                }
+            }
+            return 1;
+        }
+    }
+    return 0;
 }
 
 void log_touch(void *p, size_t n)

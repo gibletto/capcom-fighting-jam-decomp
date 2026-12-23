@@ -377,7 +377,7 @@ char g_code[19] = "000000000000000000";
 int g_code_at;
 uint32_t g_net_drawn, g_net_set_drawn;
 char g_join_addr[64];        // cfj.cfg's net_join: a host's address to join
-enum { NET_ROW_HOST, NET_ROW_LAN, NET_ROW_CODE, NET_ROW_ADDR, NET_ROW_DELAY, NET_ROW_LEAVE, NET_ROW_NONE };
+enum { NET_ROW_LOBBY, NET_ROW_HOST, NET_ROW_LAN, NET_ROW_CODE, NET_ROW_ADDR, NET_ROW_DELAY, NET_ROW_LEAVE, NET_ROW_NONE };
 int g_net_rows[16];
 
 // the characters of a room code: Crockford's base 32, and for its last (a check character) 0-9 and A-Z
@@ -406,7 +406,8 @@ int session_start(const char *a, const char *b, int kind)
 	g_net_arg[0] = a;
 	g_net_arg[1] = b;
 	g_net_kind = kind;
-	if (g_joy->net_state == CFJ_NET_CONNECTING) g_joy->net_cancel++;
+	// (Leave is the game's to do: a lobby's match goes back to the lobby)
+	if (g_joy->net_state == CFJ_NET_CONNECTING || (!a && in_session())) g_joy->net_cancel++;
 	else g_joy->restart_asked++;
 	logf("netplay: %s%s%s", a ? a : "leave", b ? " " : "", b ? b : "");
 	return MENU_EXTRA_CLOSE;
@@ -447,6 +448,7 @@ int net_rows(char (*line)[32], int max, menu_page_t *pg)
 		else pg->pick |= 1u << n;
 		n++;
 	};
+	if (!in_session()) row(NET_ROW_LOBBY, " Play online", "");
 	row(NET_ROW_HOST, " Host a game", "");
 	row(NET_ROW_LAN, " Join on this network", "");
 	row(NET_ROW_CODE, " Join with a code", "");
@@ -459,7 +461,7 @@ int net_rows(char (*line)[32], int max, menu_page_t *pg)
 	switch (g_joy->net_state)
 	{
 	case CFJ_NET_CONNECTING:
-		row(NET_ROW_NONE, " %s", g_net_kind == 1 ? "Hosting: waiting" : "Joining...");
+		row(NET_ROW_NONE, " %s", g_net_kind == 1 ? "Hosting: waiting" : g_net_kind == 2 ? "Joining..." : "Connecting...");
 		if (g_joy->net_code[0])
 		{
 			char c[24];
@@ -511,6 +513,11 @@ int net_act(int row, int key)
 	if (row < 0 || row >= 16 || !g_joy) return MENU_EXTRA_STAY;
 	switch (g_net_rows[row])
 	{
+	case NET_ROW_LOBBY:
+		if (key != MENU_KEY_SELECT) return MENU_EXTRA_STAY;
+		g_joy->lobby_asked++;
+		logf("lobby asked");
+		return MENU_EXTRA_CLOSE;
 	case NET_ROW_HOST: return key == MENU_KEY_SELECT ? session_start("--host", nullptr, 1) : MENU_EXTRA_STAY;
 	case NET_ROW_LAN: return key == MENU_KEY_SELECT ? session_start("--join", "lan", 2) : MENU_EXTRA_STAY;
 	case NET_ROW_ADDR:
@@ -549,7 +556,7 @@ int net_poll()
 void net_info()
 {
 	static uint64_t next;
-	if (!g_joy || g_joy->net_state != CFJ_NET_CONNECTING || menu_present() != 0 || now_ms() < next) return;
+	if (!g_joy || g_joy->net_state != CFJ_NET_CONNECTING || g_net_kind == 0 || menu_present() != 0 || now_ms() < next) return;
 	next = now_ms() + 2000;
 	char text[160];
 	if (g_net_kind == 1)

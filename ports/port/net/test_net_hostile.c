@@ -41,7 +41,7 @@
 
 #include "monocypher.h"
 
-#define PROTO 12
+#define PROTO 13
 enum { T_HELLO = 1, T_WELCOME, T_REFUSE, T_READY = 6, T_GO, T_DATA, T_FIND, T_HERE, T_PUNCH };
 #define HELLO_SIZE 103
 #define HELLO_BODY 75

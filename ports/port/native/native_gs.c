@@ -186,8 +186,10 @@ static unsigned stat_rows_new, stat_rows_keyed;
    samples, not GS memory: what each was last sent as (its shape, VRAM blocks, the send's key and version), which
    sent the VRAM each block has, the copies, in an arena, and their images. The host's alone, none of it in the
    state: after a load the game's side sends again what the copies haven't (flPS2NativeResync), from the system
-   copies, which are. */
+   copies, which are; of those only the rows written or put back since are compared, and only the cells that differ
+   go to the image. */
 #define HOST_IDS 512                  /* (the game's FL_TEXTURE_MAX textures, then its FL_PALETTE_MAX palettes) */
+#define HOST_BANDS 64                 /* (1024 rows) */
 #define HOST_ARENA (4u * 1024 * 1024) /* (at most 2 MB in use on the four routes) */
 
 typedef struct {
@@ -197,6 +199,9 @@ typedef struct {
     uint64_t key;     /* that send's key, when it sent the system copy whole (else 0) */
     uint32_t at, size; /* its copy's place in the arena (size 0: none): rows of w, packed as VRAM's */
     int has;          /* the copy has its last send's texels */
+    const uint8_t *from;       /* the system copy it was last the same as whole, at moment since (NULL: none) */
+    uint32_t since;
+    int stale;        /* it had, of frames a load went back from: not to draw from, but its image is made from them */
     int clobbered;    /* another's send has written VRAM it's in since */
     uint32_t cover_bp, covers; /* host_cover names it in the covers blocks from cover_bp (0: not all of them) */
     int rows;         /* a first send whole in the pipe's pieces (GS_TEX_CUT): the rows from the top in so far */
@@ -211,8 +216,11 @@ typedef struct {
     uint32_t psm, texa;
     uint64_t im_ver;
     int whole;          /* the image to be taken whole */
-    int x0, y0, x1, y1; /* else what's changed since (x1 at most x0: nothing) */
     unsigned pass;      /* the pass that last sampled it */
+    int b0, b1;         /* else the rows of 16 (b0 to b1 - 1) that may have changed since */
+    struct {
+        uint16_t x0, x1; /* and each one's texels (x1 0: none) */
+    } band[HOST_BANDS];
 } HostTex;
 
 static HostRec host_recs[HOST_IDS];
@@ -1252,12 +1260,12 @@ static int host_room(HostRec *r)
         return 1;
     }
     r->size = 0;
-    r->has = 0;
+    r->has = r->stale = 0;
     at = host_gap(n);
     for (k = 0; k < HOST_IDS && at == HOST_ARENA; k++) {
         if (host_recs[k].size != 0 && host_recs[k].clobbered) {
             host_recs[k].size = 0;
-            host_recs[k].has = 0;
+            host_recs[k].has = host_recs[k].stale = 0;
             stat_host_freed++;
             at = host_gap(n);
         }
@@ -1293,6 +1301,87 @@ static void host_put(const HostRec *r, int x, int y, int rw, int rh, const uint8
     }
 }
 
+/* texels x0 to x1 - 1 of rows y0 to y1 - 1 changed: copy t's image has them to take */
+static void host_changed(HostTex *t, int x0, int y0, int x1, int y1)
+{
+    int b;
+
+    if (y1 > HOST_BANDS * 16) {
+        t->whole = 1;
+        return;
+    }
+    if (t->b1 <= t->b0) {
+        t->b0 = y0 / 16;
+        t->b1 = t->b0;
+    }
+    for (b = y0 / 16; b * 16 < y1; b++) {
+        if (t->band[b].x1 == 0) {
+            t->band[b].x0 = (uint16_t)x0;
+            t->band[b].x1 = (uint16_t)x1;
+        } else {
+            t->band[b].x0 = (uint16_t)(x0 < t->band[b].x0 ? x0 : t->band[b].x0);
+            t->band[b].x1 = (uint16_t)(x1 > t->band[b].x1 ? x1 : t->band[b].x1);
+        }
+        t->b0 = b < t->b0 ? b : t->b0;
+        t->b1 = b + 1 > t->b1 ? b + 1 : t->b1;
+    }
+}
+
+static void host_clean(HostTex *t)
+{
+    int b;
+
+    for (b = t->b0; b < t->b1; b++) {
+        t->band[b].x1 = 0;
+    }
+    t->b0 = t->b1 = 0;
+    t->whole = 0;
+}
+
+/* rec r's texels whole at src, its copy having others (or the same): those that differ copied, in each row of 16 from
+   the first cell of 16 that does to the last. Whether any did. since: src's rows not touched from then on (state.h) are
+   the copy's (0: not known) */
+static int host_differ(const HostRec *r, HostTex *t, const uint8_t *src, uint32_t since)
+{
+    size_t row = host_row(r), cell = 2 * (size_t)host_bits(r->psm), lo, hi, k;
+    int y, j, any = 0;
+
+    for (y = 0; y < r->h; y += 16) {
+        int end = y + 16 < r->h ? y + 16 : r->h;
+
+        if (since != 0 && state_untouched(src + (size_t)y * row, (size_t)(end - y) * row, since)) {
+            continue;
+        }
+        lo = row;
+        hi = 0;
+        for (j = y; j < end; j++) {
+            const uint8_t *a = host_arena + r->at + (size_t)j * row, *b = src + (size_t)j * row;
+
+            if ((lo == 0 && hi >= row) || memcmp(a, b, row) == 0) {
+                continue;
+            }
+            for (k = 0; k < lo && memcmp(a + k, b + k, k + cell < row ? cell : row - k) == 0; k += cell) {
+            }
+            lo = k < lo ? k : lo;
+            for (k = (row - 1) / cell * cell; k + 1 > hi && memcmp(a + k, b + k, k + cell < row ? cell : row - k) == 0;
+                 k -= cell) {
+            }
+            hi = k + cell > hi ? k + cell : hi;
+        }
+        if (hi == 0) {
+            continue;
+        }
+        hi = hi < row ? hi : row;
+        for (j = y; j < end; j++) {
+            memcpy(host_arena + r->at + (size_t)j * row + lo, src + (size_t)j * row + lo, hi - lo);
+        }
+        host_changed(t, (int)(lo * 8 / (size_t)host_bits(r->psm)), y,
+                     hi == row ? r->w : (int)(hi * 8 / (size_t)host_bits(r->psm)), end);
+        any = 1;
+    }
+    return any;
+}
+
 /* whether rw by rh texels at (x, y) from src (as host_put takes them) are those rec r's copy has already */
 static int host_has(const HostRec *r, int x, int y, int rw, int rh, const uint8_t *src)
 {
@@ -1309,6 +1398,13 @@ static int host_has(const HostRec *r, int x, int y, int rw, int rh, const uint8_
         }
     }
     return 1;
+}
+
+/* rec r's copy is now the same as the system copy at src (NULL: not known to be any's) */
+static void host_same(HostRec *r, const uint8_t *src)
+{
+    r->from = src;
+    r->since = src != NULL ? state_moment() : 0;
 }
 
 /* a GS_CMD_TEX's: a texture's or palette's texels sent */
@@ -1354,7 +1450,7 @@ static void n_tex(const uint32_t *w, const uint8_t *data)
         r->w = tw;
         r->h = th;
         r->ver = 0;
-        r->has = 0;
+        r->has = r->stale = 0;
         r->rows = 0;
         t->whole = 1;
     }
@@ -1375,7 +1471,7 @@ static void n_tex(const uint32_t *w, const uint8_t *data)
     }
     if (r->frame != NULL) {
         r->frame = NULL;
-        r->has = 0;
+        r->has = r->stale = 0;
         r->same = 0;
     }
     if (r->same) {
@@ -1383,6 +1479,25 @@ static void n_tex(const uint32_t *w, const uint8_t *data)
         return;
     }
     r->key = key;
+    if (src != NULL && (r->has || r->stale) && x == 0 && y == 0 && rw == tw && rh == th) {
+        /* (whole, as after a load: what differs of it) */
+        int differ;
+
+        prof_in(PROF_TEXCOPY);
+        differ = host_differ(r, t, src, data == NULL && r->from == src ? r->since : 0);
+        host_same(r, data == NULL ? src : NULL);
+        prof_out(PROF_TEXCOPY);
+        r->has = 1;
+        r->stale = 0;
+        r->rows = 0;
+        if (!differ) {
+            stat_host_same++;
+        } else if (!r->sent) {
+            r->ver = (uint64_t)epoch << 32 | ++send_count;
+            r->sent = 1;
+        }
+        return;
+    }
     if (src != NULL && host_has(r, x, y, rw, rh, src)) {
         stat_host_same++; /* (texels the copy has, by another key: the version stays, and what's made from it) */
         return;
@@ -1394,11 +1509,13 @@ static void n_tex(const uint32_t *w, const uint8_t *data)
     if (src != NULL && cut && !r->has && x == 0 && rw == tw && (on ? r->rows > 0 && y == r->rows : y == 0) &&
         host_room(r)) {
         /* (a first send whole, in pieces: the copy has its texels once the last row is in) */
+        r->stale = 0;
         host_put(r, x, y, rw, rh, src);
         r->rows = y + rh;
         if (r->rows >= th) {
             r->has = 1;
             r->rows = 0;
+            r->from = NULL;
             t->whole = 1;
         }
         return;
@@ -1407,7 +1524,7 @@ static void n_tex(const uint32_t *w, const uint8_t *data)
     if (src == NULL || (!(x == 0 && y == 0 && rw == tw && rh == th) && !r->has) || !host_room(r)) {
         /* (texels not taken, a part of texels the copy hasn't the rest of, or no room: none to draw from until
            they're sent whole) */
-        r->has = 0;
+        r->has = r->stale = 0;
         stat_host_lost += src != NULL;
         return;
     }
@@ -1416,17 +1533,10 @@ static void n_tex(const uint32_t *w, const uint8_t *data)
     prof_out(PROF_TEXCOPY);
     r->has = 1;
     if (x == 0 && y == 0 && rw == tw && rh == th) {
+        host_same(r, data == NULL ? src : NULL);
         t->whole = 1;
-    } else if (t->x1 <= t->x0) {
-        t->x0 = x;
-        t->y0 = y;
-        t->x1 = x + rw;
-        t->y1 = y + rh;
     } else {
-        t->x0 = x < t->x0 ? x : t->x0;
-        t->y0 = y < t->y0 ? y : t->y0;
-        t->x1 = x + rw > t->x1 ? x + rw : t->x1;
-        t->y1 = y + rh > t->y1 ? y + rh : t->y1;
+        host_changed(t, x, y, x + rw < tw ? x + rw : tw, y + rh < th ? y + rh : th);
     }
 }
 
@@ -1514,6 +1624,19 @@ static void host_up(const HostRec *r, HostTex *t, const GSSetup *s, int x0, int 
     stat_ups++;
 }
 
+/* whether the pass being made samples texels of copy t's image that have changed */
+static int host_sampled(const HostTex *t)
+{
+    int b;
+
+    for (b = t->b0; b < t->b1; b++) {
+        if (t->band[b].x1 != 0 && gpu_draw_samples(t->im, t->band[b].x0, b * 16, t->band[b].x1, b * 16 + 16)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* primitive s's texture as the host has it, by the texture (and palette) the last TEX0 named, w by h at least: NULL
    when that's not to be had (the surface's then) */
 static GpuImage *host_texture(GSSetup *s, int w, int h, uint32_t texa, int indices)
@@ -1573,19 +1696,26 @@ static GpuImage *host_texture(GSSetup *s, int w, int h, uint32_t texa, int indic
         t->whole = 1;
     }
     if (t->whole || t->im_ver != r->ver) {
-        /* (the draws before in the pass being made sample what it had: the pass ends first) */
-        if (t->pass == gpu_stat_passes) {
+        /* (the draws before in the pass being made may sample what it had where it changed: the pass ends first) */
+        if (t->pass == gpu_stat_passes &&
+            (t->whole || t->iw > r->w || host_sampled(t))) {
             gpu_draw_end_pass();
             stat_breaks += t->pass != gpu_stat_passes;
         }
         if (t->whole || t->iw > r->w) { /* (a part changed reaches the columns past it too) */
             host_up(r, t, s, 0, 0, t->iw, t->ih);
         } else {
-            host_up(r, t, s, t->x0, t->y0, t->x1, t->y1);
+            int b, to;
+
+            for (b = t->b0; b < t->b1; b = to) { /* (the rows of 16 changed alike at once) */
+                for (to = b + 1; to < t->b1 && t->band[to].x0 == t->band[b].x0 && t->band[to].x1 == t->band[b].x1;
+                     to++) {
+                }
+                host_up(r, t, s, t->band[b].x0, b * 16, t->band[b].x1, to * 16);
+            }
         }
         t->im_ver = r->ver;
-        t->whole = 0;
-        t->x0 = t->y0 = t->x1 = t->y1 = 0;
+        host_clean(t);
     }
     t->pass = gpu_stat_passes;
     s->tex_w = t->iw;
@@ -1957,6 +2087,23 @@ void native_clay_strip(const GSDrawState *st, const ClayView *view, const ClayTr
     gpu_draw_triangles(&setup, t->v, t->nv, t->x, t->nt, drawn, setup_texture);
 }
 
+int native_mesh_pass(GpuImage **texture)
+{
+    if (setup_missing) {
+        gpu_odd[GPU_ODD_TEXTURE]++;
+        return 0;
+    }
+    if (setup_colour == NULL) {
+        setup_colour = target(setup.fbp, setup.fbw, setup.fpsm, 0, 1);
+        if ((setup.zte && setup.ztst >= 2) || !setup.zmsk) {
+            setup_depth = target(setup.zbp, setup.fbw, setup.zpsm, 1, 1);
+        }
+    }
+    gpu_draw_pass(&setup_colour->g, setup_depth != NULL ? &setup_depth->g : NULL);
+    *texture = setup_texture;
+    return 1;
+}
+
 static void n_flush(void)
 {
     if (gpu_api != NULL) {
@@ -2052,6 +2199,7 @@ static void loaded(void)
     last = flPS2NativeVerLast();
     for (k = 0; k < HOST_IDS; k++) {
         if ((native_u32)(host_recs[k].key >> 32) > last) {
+            host_recs[k].stale |= host_recs[k].has;
             host_recs[k].has = 0;
         }
     }
@@ -2232,5 +2380,6 @@ void gpu_gs_report(void)
         }
     }
     native_queue_report();
+    native_mesh_report();
     gpu_draw_report();
 }

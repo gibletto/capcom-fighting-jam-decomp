@@ -314,3 +314,18 @@ void mister_movie_start(void)
         begin_attract();
     }
 }
+
+void mister_movie_hold(int on)
+{
+    static int held;
+
+    if (on && movie_ahead == &ahead) {
+        stop();
+        movie_ahead = NULL;
+        held = 1;
+    } else if (!on && held) {
+        held = 0;
+        movie_ahead = &ahead;
+        begin_attract();
+    }
+}

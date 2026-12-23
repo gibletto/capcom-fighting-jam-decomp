@@ -19,7 +19,8 @@ int menu_event(const SDL_Event *e);
 /* what the menu asks of pc_front.c as it closes, once (menu_take_ask) */
 enum {
     MENU_ASK_NONE, MENU_ASK_TEST, MENU_ASK_RESTART, MENU_ASK_CARD, MENU_ASK_EXIT, MENU_ASK_DONE,
-    MENU_ASK_HOST, MENU_ASK_JOIN_LAN, MENU_ASK_JOIN_COPIED, MENU_ASK_COPY_CODE, MENU_ASK_LEAVE
+    MENU_ASK_HOST, MENU_ASK_JOIN_LAN, MENU_ASK_JOIN_COPIED, MENU_ASK_COPY_CODE, MENU_ASK_LEAVE,
+    MENU_ASK_LOBBY
 };
 /* the clipboard's room code or IP:PORT, for NETPLAY's join: "" for none */
 const char *pc_menu_copied(void);

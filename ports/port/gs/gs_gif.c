@@ -7,6 +7,7 @@
 #endif
 #include <string.h>
 
+#include "clay_xform.h"
 #include "gs.h"
 #include "gs_pipe.h"
 #include "host.h"
@@ -2515,6 +2516,10 @@ static void dma_chain(int channel, const void *tagp, int tte, int tie)
         }
         if (!gs_sends_off && dma_out(channel, data, (int)qwc) < 0) {
             return;
+        }
+        if (id == 5 && channel == 1 && !gs_sends_off && gs_vif1_walk != NULL && gs_native != NULL &&
+            native_clay_chain(next)) { /* (as native_direct.c's, for CFJ_CLAY_WALK) */
+            next = stack[--sp];
         }
         if (end || (irq && tie)) {
             /* an IRQ tag stops the chain when the channel interrupts on tags: the queues' packets all do */

@@ -192,6 +192,15 @@ native renderer's (`cfj_headless_PROGRAM_direct`):
   on. At MSCAL it keeps the matrices; at each MSCNT a material's A+D go to the registers and a strip's triangles come
   from the program's kernel (`port/native/clay_xform.c`), drawn as the GS path draws the packet
   (`native_clay_strip`). The kernels' carry runs on across the clays as VU1's registers would.
+- **Meshes** (`port/native/native_mesh.c`): a material's strips aren't unpacked and walked each frame. The first time
+  they're drawn they're read into a mesh of the host's own, each vertex once and the triangles by their corners, and
+  from then on drawn from it, four vertices at a time. The clay's writers say when its packets change or move, and a
+  state loaded forgets the meshes of the packets lately written, so none of it is in the state. Places aren't rounded
+  to the GS's sixteenths of a pixel; Z is, to whole numbers, as the game's sprites and models tie on Z and the later
+  one shows. Rectangles, skinned strips, the fogged clipper's, and a clipper's on the edge of clip space still go by
+  the packets. `CFJ_MESH=0` turns the meshes off, `CFJ_MESH_SNAP=1` rounds places as the packets do, and
+  `CFJ_MESH_CHECK=1` reads each again as it's drawn. A picture check needs a run without the rounding too: with it,
+  a fault in the Zs doesn't show.
 - **D4.** The MiSTer's program draws by the direct path, and so does the PC's test of it. Both are built with
   `CFJ_NO_GS` and link none of the GS side: `port/gs` but for `gs_setup.c` (the registers' reading), the renderer's
   VRAM surfaces (6) and the options that go with them (`--gs-prof`, `--gs-dump`, `--vu1`, `--gs-pipe` and the like).

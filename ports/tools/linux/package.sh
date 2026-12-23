@@ -25,7 +25,7 @@ cp -L /usr/lib/i386-linux-gnu/libxkbcommon.so.0 "$app/libxkbcommon.so.0"
 cp /usr/share/doc/libxkbcommon0/copyright "$s/licenses/libxkbcommon.txt"
 ln -s cfj "$app/AppRun"
 cp "$port/tools/linux/cfj.desktop" "$app/cfj.desktop"
-python3 -I "$port/port/tools/icon.py" "$app/cfj.png" 256
+cp "$port/port/data/art/cfj_icon.png" "$app/cfj.png"
 ln -s cfj.png "$app/.DirIcon"
 chmod 644 "$app/cfj.png" "$app/cfj.desktop" "$app/libSDL3.so.0" "$app/libxkbcommon.so.0"
 # its files and its own time the commit's (mksquashfs refuses those options with SOURCE_DATE_EPOCH set)

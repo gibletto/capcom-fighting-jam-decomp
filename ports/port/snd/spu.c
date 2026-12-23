@@ -3,6 +3,7 @@
    two volumes. Reverb, noise and pitch modulation aren't made. Adapted from another port's SPU (NOTICE.md). */
 #include <string.h>
 
+#include "snd.h"
 #include "spu.h"
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -202,12 +203,14 @@ static void voice_tick(Voice *v, int32_t out[2])
 
 void spu_reset(void)
 {
+    snd_settle();
     memset(voices, 0, sizeof voices);
     memset(ram, 0, sizeof ram);
 }
 
 void spu_upload(uint32_t dst, const void *src, uint32_t size)
 {
+    snd_settle();
     if (dst >= sizeof ram) {
         return;
     }

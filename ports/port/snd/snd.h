@@ -1,5 +1,5 @@
-/* snd.h  The game's sound, as the front ends see it (snd.c): made on the game's thread a vertical blank at a time,
-   the driver's voices and the music's streams mixed at 48 kHz */
+/* snd.h  The game's sound, as the front ends see it (snd.c): made a vertical blank at a time, the
+   driver's voices and the music's streams mixed at 48 kHz */
 #ifndef SND_H
 #define SND_H
 
@@ -18,6 +18,18 @@ void snd_force_stereo(int on);
 /* host_main.c's: the start, and each vertical blank's sound made */
 void snd_start(void);
 void snd_vsync(void);
+/* a front end's thread to make the blanks' sound beside the game's: start has it call snd_make once, wait returns
+   when it has. NULL: made on the game's thread */
+typedef struct {
+    void (*start)(void);
+    void (*wait)(void);
+} SND_WORKER;
+extern const SND_WORKER *snd_worker;
+void snd_make(void);
+/* the sound being made waited for: before anything on the game's thread touches it */
+void snd_settle(void);
+/* whether the worker has one that hasn't been waited for */
+int snd_making(void);
 /* the last vertical blank's stereo samples (800 or 801), and their count */
 int snd_frame(const int16_t **out);
 /* the blanks' sound to be heard, oldest first, one a call, and 0 when none is left: each blank's once, as first run

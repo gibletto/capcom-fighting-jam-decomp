@@ -52,6 +52,9 @@ int gpu_draw_strip_boxes(const GSSetup *s, const GSVertex *v, int n, const unsig
 void gpu_draw_pass(GpuTarget *colour, GpuTarget *depth);
 /* whether t is the pass being made's */
 int gpu_draw_in_pass(const GpuTarget *t);
+/* whether a draw of the pass being made samples image im's texels x0, y0 to x1, y1 (ends excluded), by the cells of
+   16 by 16 they're in: texels no draw samples may be written without ending the pass */
+int gpu_draw_samples(const GpuImage *im, int x0, int y0, int x1, int y1);
 /* primitive (type, s, v) drawn into the pass's targets (gpu_draw_pass) with texture (or NULL) */
 void gpu_draw_prim(int type, const GSSetup *s, const GSVertex *v, GpuImage *texture);
 /* from now on, the GSSetup gpu_draw_prim was last given has changed (or may have) since: a caller that says so each
@@ -70,6 +73,12 @@ int gpu_draw_triangle_boxes(const GSSetup *s, const GpuVertex *v, int nv, const 
    that several of them name in the draw once */
 void gpu_draw_triangles(const GSSetup *s, const GpuVertex *v, int nv, const uint16_t *x, int n,
                         const unsigned char *drawn, GpuImage *texture);
+/* a mesh: whether n triangles of setup s draw anything; then room for up to nv vertices and nx corners, *base the
+   number the pass has for the first (0: no room below 65536); then those written, nv and nx of them, drawn into the
+   pass's targets with texture (or NULL) as one draw, all of the vertices named by the corners */
+int gpu_draw_mesh_takes(const GSSetup *s, int n);
+int gpu_draw_mesh_room(int nv, int nx, GpuVertex **v, uint16_t **x, int *base);
+void gpu_draw_mesh(const GSSetup *s, int nv, int nx, GpuImage *texture);
 /* the pass being made handed to the back end */
 void gpu_draw_end_pass(void);
 /* image im freed once no draw being made uses it */

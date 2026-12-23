@@ -20,5 +20,7 @@ void snd_req_frame(unsigned v);
 /* CFJ_SND_LOG=FILE: each frame's requests as last run, a line each (tests: a run with rollbacks against one
    without); written as frames leave the log, the rest at the end */
 void snd_req_end(void);
+/* the frames kept forgotten: the game starts again (snd_start) */
+void snd_req_reset(void);
 
 #endif

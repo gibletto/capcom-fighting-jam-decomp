@@ -128,6 +128,16 @@ void snd_req_frame(unsigned v)
     run_n = 0;
 }
 
+void snd_req_reset(void)
+{
+    int i;
+
+    for (i = 0; i < FRAMES; i++) {
+        frames[i].used = 0;
+    }
+    run_n = 0;
+}
+
 void snd_req_end(void)
 {
     unsigned lo = ~0u;

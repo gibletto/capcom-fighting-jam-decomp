@@ -46,6 +46,16 @@ typedef struct ClayCarry {
 /* the program for a microcode, named as the game's array less Vu1Code_ ("0010_0002"): an index for the calls below,
    -1 if there's none yet */
 int clay_xform_find(const char *name);
+/* a program: how it shades (CLAY_CLIPPER: with triangles off the guard band cut), and what's where in its packets */
+enum { CLAY_UNLIT, CLAY_MATERIAL, CLAY_UNTEXTURED, CLAY_UNTEXTURED_MATERIAL, CLAY_CLIPPER };
+typedef struct ClayProgram {
+    const char *name;
+    int kind, in_qw, faded, tex, fan; /* faded: the fade (a clipper's light) the matrix packet's first quadword, its
+                                         matrices after; tex: where the texture matrix starts in it (0: none); fan:
+                                         a clipper's fan matrix */
+    void (*material)(ClayQ *colour, const ClayQ *m, const ClayQ *data); /* one colour a material, or NULL */
+} ClayProgram;
+const ClayProgram *clay_xform_program(int prog);
 /* its vertices' quadwords in the clay heap */
 int clay_xform_in_qw(int prog);
 /* the most vertices, and corners, clay_xform_strip puts out for a strip of n */
@@ -66,6 +76,21 @@ void clay_xform_strip(int prog, ClayCarry *c, const ClayView *view, const ClayQ 
    are made in; then the triangles t, made in that view, drawn as the GS path draws the strip packet they're from */
 const GSSetup *native_clay_setup(const GSDrawState *st, ClayView *view);
 void native_clay_strip(const GSDrawState *st, const ClayView *view, const ClayTris *t);
+/* native_mesh.c: the strips at chain (a material's, the DMA tags its packet calls) drawn as one mesh, m the matrix
+   packet's quadwords and material what the program keeps of the material: 0 when they aren't a mesh's, for the
+   packets to be taken as they come */
+int native_mesh_draw(const uint32_t *chain, int prog, const ClayQ *m, const ClayQ *material);
+void native_mesh_report(void);
+/* the size bytes at p written with a clay's packets; the clays moved; a frame sent; and the
+   meshes' start, before any state is saved */
+void native_mesh_written(const void *p, uint32_t size);
+void native_mesh_moved(void);
+void native_mesh_frame(void);
+void native_mesh_start(void);
+/* the walker's (native_clay.c): native_mesh_draw with the program, matrices and material as VIF1's words left them */
+int native_clay_chain(const uint32_t *chain);
+/* the setup native_clay_setup made drawn with next: its pass begun, its texture in *texture; 0 when it draws nothing */
+int native_mesh_pass(GpuImage **texture);
 
 /* CFJ_CLAY_DRAW=1 (vu1_run.c), a test: a strip packet of n vertices v from a program with a kernel drawn from the
    kernel's triangles instead; whether it was taken so (drawn, or nothing when the GS draws nothing) */

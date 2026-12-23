@@ -15,7 +15,19 @@ int mister_net_start(volatile CfjJoyShm *page, double display_hz, void (*set_rat
 int mister_net_frame(int test_run);
 /* once a frame, after the picture: a poll, then the ping and the state for the OSD */
 void mister_net_show(void);
-/* why the session ended, for the OSD's message, then closed */
+/* a session begun inside the program: the lobby's match (LOBBY_MATCHED), or one from the menu */
+enum { MISTER_NET_LOBBY = 1, MISTER_NET_HOST, MISTER_NET_JOIN_LAN };
+/* it: the other side found and the settings agreed, on the connecting screen; pads reads
+   the buttons held (0 when the program should end), show puts a page in the picture's place. 1: the game is to be
+   started again with it */
+int mister_net_match(int kind, volatile CfjJoyShm *page, double display_hz, void (*set_rate)(double hz),
+                     int (*pads)(uint32_t held[2]), void (*show)(const uint32_t *frame));
+/* the session, connecting or playing, is one of those (or 0: the program was started with it) */
+int mister_net_inside(void);
+/* the OSD's Leave chosen since the last call */
+int mister_net_leave_asked(void);
+/* why the session ended, for the OSD's message (a lobby's match: on the lobby), then closed. After one begun
+   inside the program the game is to be started again */
 void mister_net_end(void);
 
 #endif

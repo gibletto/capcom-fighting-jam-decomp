@@ -25,10 +25,12 @@ static struct {
     int zone;             /* the log's zone number for its whole pages, or -1: copied whole */
     size_t head, tail;    /* a zone's bytes before its first whole page and after its last, copied */
     void (*restored)(void *p, size_t n);
+    unsigned char *first; /* its bytes before the first frame, NULL when they're all 0 (state_keep_first) */
 } regions[REGIONS_MAX];
 static int nregions;
 static size_t region_bytes; /* the room the copies take */
 static int ready, logged;
+static int first_kept;
 static void (*hooks[HOOKS_MAX])(void);
 static int nhooks;
 static void (*befores[HOOKS_MAX])(void);
@@ -56,6 +58,7 @@ static void add(void *p, size_t n, const char *name, int summed)
     regions[nregions].head = n;
     regions[nregions].tail = 0;
     regions[nregions].restored = NULL;
+    regions[nregions].first = NULL;
     nregions++;
 }
 
@@ -117,6 +120,16 @@ void state_prefault(void)
 void state_touch(void *p, size_t n)
 {
     log_touch(p, n);
+}
+
+uint32_t state_moment(void)
+{
+    return log_moment();
+}
+
+int state_untouched(const void *p, size_t n, uint32_t moment)
+{
+    return logged && log_untouched(p, n, moment);
 }
 
 int state_log_on(void)
@@ -210,6 +223,55 @@ static void before(void)
     for (i = 0; i < nbefores; i++) {
         befores[i]();
     }
+}
+
+static int all_zero(const unsigned char *p, size_t n)
+{
+    return n == 0 || (p[0] == 0 && memcmp(p, p + 1, n - 1) == 0);
+}
+
+void state_keep_first(void)
+{
+    size_t kept = 0;
+    int i;
+
+    for (i = 0; i < nregions; i++) {
+        if (!all_zero(regions[i].p, regions[i].n)) {
+            regions[i].first = malloc(regions[i].n);
+            if (regions[i].first == NULL) {
+                host_log("state: no room for the game's first data: it can't be started again");
+                return;
+            }
+            memcpy(regions[i].first, regions[i].p, regions[i].n);
+            kept += regions[i].n;
+        }
+    }
+    first_kept = 1;
+    host_log("state: %u KB kept to start the game again", (unsigned)(kept >> 10));
+}
+
+int state_first(void)
+{
+    int i;
+
+    if (!first_kept) {
+        return 0;
+    }
+    before();
+    for (i = 0; i < nregions; i++) {
+        if (regions[i].first != NULL) {
+            memcpy(regions[i].p, regions[i].first, regions[i].n);
+        } else {
+            memset(regions[i].p, 0, regions[i].n);
+        }
+        if (regions[i].restored != NULL) {
+            regions[i].restored(regions[i].p, regions[i].n);
+        }
+    }
+    for (i = 0; i < nhooks; i++) {
+        hooks[i]();
+    }
+    return 1;
 }
 
 size_t state_most(void)

@@ -5,6 +5,12 @@
 This repository holds source code only. The game's program, graphics and sound come from the user's own copy,
 read at start-up.
 
+## port/data/art
+
+`cfj_logo.png` (the game's logo) and `cfj_icon.png` (its last word) are Capcom's trademarks and artwork, used only to
+name the game in the launcher and in the packages' icons and banners (`port/tools/art.py`). `cfj.ico` is made from
+the icon.
+
 ## Code from other projects
 
 All GNU AGPL-3.0, as this repository is.

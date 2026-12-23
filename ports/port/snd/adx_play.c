@@ -9,6 +9,7 @@
 
 #include "adx_play.h"
 #include "host.h"
+#include "snd.h"
 
 #define BLOCK 18
 #define SAMPLES 32 /* a block's */
@@ -30,8 +31,11 @@ typedef struct {
     int32_t k0, k1; /* the prediction's coefficients, 4.12 */
     int32_t hist[2][2];
     int32_t gain; /* 1.0 = 0x8000 */
-    uint8_t rows[READ_ROWS * BLOCK * 2];
-    uint32_t row0, nrows; /* the block rows held in rows */
+    struct {
+        uint8_t bytes[READ_ROWS * BLOCK * 2];
+        uint32_t row0, n;
+    } held[2]; /* the block rows held: a read's, and those before it */
+    int last;  /* the one last read into */
 } Stream;
 
 static Stream streams[ADX_PLAY_STREAMS];
@@ -52,6 +56,7 @@ void adx_play_reset(void)
 {
     int s;
 
+    snd_settle();
     memset(streams, 0, sizeof streams);
     for (s = 0; s < ADX_PLAY_STREAMS; s++) {
         streams[s].gain = 0x8000;
@@ -116,9 +121,12 @@ static int start(int s, int handle, int (*read)(void *, uint32_t, void *, uint32
                  uint32_t size)
 {
     Stream *st = &streams[s];
-    int32_t gain = st->gain;
-    int paused = st->paused;
+    int32_t gain;
+    int paused;
 
+    snd_settle();
+    gain = st->gain;
+    paused = st->paused;
     memset(st, 0, sizeof *st);
     st->gain = gain; /* (set before the start, kept) */
     st->paused = paused;
@@ -165,11 +173,13 @@ int adx_play_start_read(int s, int (*read)(void *user, uint32_t ofst, void *buf,
 
 void adx_play_stop(int s)
 {
+    snd_settle();
     streams[s].stat = ADX_PLAY_STOP;
 }
 
 uint32_t adx_play_started(int s)
 {
+    snd_settle();
     return streams[s].stat == ADX_PLAY_PLAYING ? streams[s].started : 0;
 }
 
@@ -177,6 +187,7 @@ void adx_play_stop_started(uint32_t started)
 {
     int s;
 
+    snd_settle();
     for (s = 0; s < ADX_PLAY_STREAMS; s++) {
         if (streams[s].started == started) {
             streams[s].stat = ADX_PLAY_STOP;
@@ -186,6 +197,7 @@ void adx_play_stop_started(uint32_t started)
 
 void adx_play_pause(int s, int on)
 {
+    snd_settle();
     streams[s].paused = on;
 }
 
@@ -193,48 +205,140 @@ void adx_play_pause(int s, int on)
    trunc(256 10^(vol / 200)) */
 void adx_play_volume(int s, int vol)
 {
+    snd_settle();
     vol = vol > 0 ? 0 : vol < -999 ? -999 : vol;
     streams[s].gain = (int32_t)(256.0 * pow(10.0, vol / 200.0)) << 7;
 }
 
 void adx_play_mono(int on)
 {
+    snd_settle();
     mono = on;
 }
 
 void adx_play_force_stereo(int on)
 {
+    snd_settle();
     stereo = on;
 }
 
 int adx_play_stat(int s)
 {
+    snd_settle();
     return streams[s].stat;
 }
 
-/* block row r's bytes (a block a channel), read ahead when they aren't held */
+/* the rows wanted after row r - 1 (the loop's start after its end), asked for now: disc_ahead */
+static void ask_next(const Stream *st, uint32_t r, uint32_t len)
+{
+    uint32_t at, want = READ_ROWS * len;
+
+    if (st->read != NULL) {
+        return;
+    }
+    if (st->loop && r * SAMPLES >= st->loop_end) {
+        r = st->loop_begin / SAMPLES;
+    }
+    at = st->data + r * len;
+    if (at < st->size) {
+        disc_ahead(st->handle, st->ofst + at, want < st->size - at ? want : st->size - at);
+    }
+}
+
+/* which of held has row r: -1 for neither */
+static int held_at(const Stream *st, uint32_t r)
+{
+    int k;
+
+    for (k = 0; k < 2; k++) {
+        if (r >= st->held[k].row0 && r - st->held[k].row0 < st->held[k].n) {
+            return k;
+        }
+    }
+    return -1;
+}
+
+/* the rows from r on read into held[k]: 0 when there are none */
+static int fill(Stream *st, int k, uint32_t r)
+{
+    uint32_t len = BLOCK * (uint32_t)st->channels, at = st->data + r * len, want = READ_ROWS * len;
+    int got;
+
+    if (at >= st->size) {
+        return 0;
+    }
+    if (want > st->size - at) {
+        want = st->size - at;
+    }
+    st->held[k].n = 0;
+    got = src_read(st, at, st->held[k].bytes, want);
+    if (got < (int)len) {
+        return 0;
+    }
+    st->held[k].row0 = r;
+    st->held[k].n = (uint32_t)got / len;
+    st->last = k;
+    ask_next(st, r + st->held[k].n, len);
+    return 1;
+}
+
+/* block row r's bytes (a block a channel), read with those after it when they aren't held */
 static const uint8_t *row(Stream *st, uint32_t r)
 {
-    uint32_t len = BLOCK * (uint32_t)st->channels;
+    int k = held_at(st, r);
 
-    if (r < st->row0 || r >= st->row0 + st->nrows) {
-        uint32_t at = st->data + r * len, want = READ_ROWS * len;
-        int got;
-
-        if (at >= st->size) {
+    if (k < 0) {
+        k = !st->last;
+        if (!fill(st, k, r)) {
             return NULL;
         }
-        if (want > st->size - at) {
-            want = st->size - at;
-        }
-        got = src_read(st, at, st->rows, want);
-        if (got < (int)len) {
-            return NULL;
-        }
-        st->row0 = r;
-        st->nrows = (uint32_t)got / len;
     }
-    return st->rows + (r - st->row0) * len;
+    return st->held[k].bytes + (r - st->held[k].row0) * BLOCK * (uint32_t)st->channels;
+}
+
+/* the rows stream st's next n samples take, all held: 0 when they can't be */
+static int rows_ready(Stream *st, uint32_t n)
+{
+    uint32_t pos = st->pos, end, r;
+    int k, used = 0;
+
+    while (n > 0) {
+        if (st->loop && pos >= st->loop_end) {
+            pos = st->loop_begin;
+        }
+        if (pos >= st->total) {
+            break;
+        }
+        end = st->loop ? st->loop_end : st->total;
+        end = end - pos > n ? pos + n : end;
+        for (r = pos / SAMPLES; r <= (end - 1) / SAMPLES; r = st->held[k].row0 + st->held[k].n) {
+            k = held_at(st, r);
+            if (k < 0) {
+                k = used & 1 ? 1 : used & 2 ? 0 : !st->last;
+                if (used == 3 || !fill(st, k, r)) {
+                    return 0;
+                }
+            }
+            used |= 1 << k;
+        }
+        n -= end - pos;
+        pos = end;
+    }
+    return 1;
+}
+
+int adx_play_ready(int n)
+{
+    int s;
+
+    for (s = 0; s < ADX_PLAY_STREAMS; s++) {
+        Stream *st = &streams[s];
+
+        if (st->stat == ADX_PLAY_PLAYING && !st->paused && (st->read != NULL || !rows_ready(st, (uint32_t)n))) {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 /* channel c's sample i of block b, its filter's history moved on */

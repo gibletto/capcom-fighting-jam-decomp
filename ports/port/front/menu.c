@@ -654,6 +654,13 @@ void menu_open(int pl)
     row = capturing = news_on = 0;
 }
 
+void menu_open_netplay(void)
+{
+    menu_open(0);
+    page = MENU_PAGE_NETPLAY;
+    first_row();
+}
+
 void menu_open_update(int now)
 {
     menu_open(0);

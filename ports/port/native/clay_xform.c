@@ -675,30 +675,22 @@ static inline __attribute__((always_inline)) int strip_clipper(const ClayQ *m, c
 
 /* ---- the programs ---- */
 
-enum { UNLIT, MATERIAL, UNTEXTURED, UNTEXTURED_MATERIAL, CLIPPER };
-
-static const struct {
-    const char *name;
-    int kind, in_qw, faded, tex, fan; /* faded: the fade (a clipper's light) the matrix packet's first quadword, its
-                                         matrices after; tex: where the texture matrix starts in it (0: none); fan:
-                                         a clipper's fan matrix */
-    void (*material)(ClayQ *colour, const ClayQ *m, const ClayQ *data);
-} programs[] = {
-    { "0006_0002", CLIPPER, 3, 1, 0, 9, NULL },
-    { "003e_0002", CLIPPER, 3, 0, 8, 11, NULL },
-    { "0057_0002", CLIPPER, 3, 1, 9, 12, NULL },
-    { "000f_0002", UNLIT, 3, 0, 0, 0, NULL },
-    { "000f_0006", UNTEXTURED, 2, 0, 0, 0, NULL },
-    { "0010_0002", MATERIAL, 2, 0, 0, 0, material_0010_0002 },
-    { "0010_0006", UNTEXTURED_MATERIAL, 1, 0, 0, 0, material_0010_0006 },
-    { "0011_0002", UNLIT, 3, 1, 0, 0, NULL },
-    { "0011_0006", UNTEXTURED, 2, 1, 0, 0, NULL },
-    { "0012_0002", MATERIAL, 2, 1, 0, 0, material_0012_0002 },
-    { "0012_0006", UNTEXTURED_MATERIAL, 1, 1, 0, 0, material_0012_0006 },
-    { "0022_0002", MATERIAL, 2, 0, 8, 0, material_0022_0002 },
-    { "0023_0002", MATERIAL, 2, 1, 9, 0, material_0023_0002 },
-    { "0024_0002", UNLIT, 3, 0, 8, 0, NULL },
-    { "0025_0002", UNLIT, 3, 1, 9, 0, NULL },
+static const ClayProgram programs[] = {
+    { "0006_0002", CLAY_CLIPPER, 3, 1, 0, 9, NULL },
+    { "003e_0002", CLAY_CLIPPER, 3, 0, 8, 11, NULL },
+    { "0057_0002", CLAY_CLIPPER, 3, 1, 9, 12, NULL },
+    { "000f_0002", CLAY_UNLIT, 3, 0, 0, 0, NULL },
+    { "000f_0006", CLAY_UNTEXTURED, 2, 0, 0, 0, NULL },
+    { "0010_0002", CLAY_MATERIAL, 2, 0, 0, 0, material_0010_0002 },
+    { "0010_0006", CLAY_UNTEXTURED_MATERIAL, 1, 0, 0, 0, material_0010_0006 },
+    { "0011_0002", CLAY_UNLIT, 3, 1, 0, 0, NULL },
+    { "0011_0006", CLAY_UNTEXTURED, 2, 1, 0, 0, NULL },
+    { "0012_0002", CLAY_MATERIAL, 2, 1, 0, 0, material_0012_0002 },
+    { "0012_0006", CLAY_UNTEXTURED_MATERIAL, 1, 1, 0, 0, material_0012_0006 },
+    { "0022_0002", CLAY_MATERIAL, 2, 0, 8, 0, material_0022_0002 },
+    { "0023_0002", CLAY_MATERIAL, 2, 1, 9, 0, material_0023_0002 },
+    { "0024_0002", CLAY_UNLIT, 3, 0, 8, 0, NULL },
+    { "0025_0002", CLAY_UNLIT, 3, 1, 9, 0, NULL },
 };
 
 int clay_xform_find(const char *name)
@@ -713,6 +705,11 @@ int clay_xform_find(const char *name)
     return -1;
 }
 
+const ClayProgram *clay_xform_program(int prog)
+{
+    return &programs[prog];
+}
+
 int clay_xform_in_qw(int prog)
 {
     return programs[prog].in_qw;
@@ -721,12 +718,12 @@ int clay_xform_in_qw(int prog)
 int clay_xform_room(int prog, int n)
 {
     /* (a clipper's triangle cut by six planes is a fan of nine vertices at most) */
-    return programs[prog].kind == CLIPPER ? 10 * n + 2 : n + 2;
+    return programs[prog].kind == CLAY_CLIPPER ? 10 * n + 2 : n + 2;
 }
 
 int clay_xform_corners(int prog, int n)
 {
-    return programs[prog].kind == CLIPPER ? 3 * 8 * n : 3 * n;
+    return programs[prog].kind == CLAY_CLIPPER ? 3 * 8 * n : 3 * n;
 }
 
 /* the material's colour as it came: what each program makes of it waits for the strips, which have the matrix
@@ -746,21 +743,21 @@ static int strip_run(int prog, ClayCarry *c, const ClayView *view, const ClayQ *
     ClayQ colour;
 
     switch (programs[prog].kind) {
-    case MATERIAL:
+    case CLAY_MATERIAL:
         programs[prog].material(&colour, m, &c->material);
         return tex != NULL ? strip(mm, &colour, NULL, 1, tex, 2, c, view, in, n, out)
                            : strip(mm, &colour, NULL, 1, NULL, 2, c, view, in, n, out);
-    case UNLIT:
+    case CLAY_UNLIT:
         if (tex != NULL) {
             return fade != NULL ? strip(mm, NULL, fade, 1, tex, 3, c, view, in, n, out)
                                 : strip(mm, NULL, NULL, 1, tex, 3, c, view, in, n, out);
         }
         return fade != NULL ? strip(mm, NULL, fade, 1, NULL, 3, c, view, in, n, out)
                             : strip(mm, NULL, NULL, 1, NULL, 3, c, view, in, n, out);
-    case UNTEXTURED_MATERIAL:
+    case CLAY_UNTEXTURED_MATERIAL:
         programs[prog].material(&colour, m, &c->material);
         return strip(mm, &colour, NULL, 0, NULL, 1, c, view, in, n, out);
-    case CLIPPER:
+    case CLAY_CLIPPER:
         /* (0057's fog's far w and scale where its fan matrix starts) */
         if (programs[prog].fan == 12) {
             return strip_clipper(mm, fade, tex, &m[12], &m[12], c, view, in, n, out);

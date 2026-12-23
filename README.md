@@ -4,7 +4,7 @@
 Yes, this used Claude.
 The names in here are Capcom's wherever they could be found. Capcom Fighting Evolution's PS2 prototype kept its
 symbols and its debug information, which name most of the routines, variables, structs, fields and source files the
-two games share. The rest are ours, written in Capcom's style. Blame us for those.
+two games share. The rest are ours, written in Capcom's style.
 
 ## What this is
 

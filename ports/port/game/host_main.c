@@ -53,6 +53,7 @@ static FILE *log_file;
 static coro *host_coro;
 static coro *game_coro;
 static int game_ended;
+static unsigned restart_at; /* --restart-test */
 unsigned host_vsyncs;
 const char *host_backup_path;
 const char *host_memcard_path;
@@ -89,15 +90,15 @@ unsigned char *host_memory(void)
     return memory();
 }
 
+static int memory_given; /* (game_malloc gives it once a start) */
+
 void *game_malloc(unsigned int size)
 {
-    static int given;
-
-    if (given || size > GAME_MEMORY_SIZE) {
+    if (memory_given || size > GAME_MEMORY_SIZE) {
         host_log("game_malloc %u: the game's memory is given once", size);
         return NULL;
     }
-    given = 1;
+    memory_given = 1;
     return memory();
 }
 
@@ -107,6 +108,7 @@ void game_free(void *p)
 }
 
 /* the state's checksum: the game's data and bss (game_begin.c to game_end.c) and its memory, 64-bit FNV-1a */
+void sce_host_restart(void);
 extern char game_data_begin[], game_data_end[], game_bss_begin[], game_bss_end[];
 
 static uint64_t fnv(uint64_t h, const unsigned char *p, size_t n)
@@ -816,6 +818,8 @@ int host_option(int argc, char **argv, int *i)
 #endif
     } else if (!strcmp(argv[*i], "--state-test") && *i + 1 < argc) {
         state_test = atoi(argv[++*i]);
+    } else if (!strcmp(argv[*i], "--restart-test") && *i + 1 < argc) {
+        restart_at = (unsigned)strtoul(argv[++*i], NULL, 0); /* the game started again then, once */
     } else if (!strcmp(argv[*i], "--shot") && *i + 1 < argc) {
         add_shots(argv[++*i]);
     } else if (!strcmp(argv[*i], "--wav") && *i + 1 < argc) {
@@ -913,6 +917,10 @@ void host_start(void)
     host_coro = coro_self();
     game_coro = coro_create(game_entry, NULL, 1 << 20);
     host_state();
+    if (host_can_restart || restart_at != 0) {
+        host_can_restart = 1;
+        state_keep_first();
+    }
     if (prefault) {
         state_prefault();
     }
@@ -921,12 +929,38 @@ void host_start(void)
     }
 }
 
+int host_can_restart;
+
+int host_restart(void)
+{
+    uint64_t t0 = host_clock_ns();
+
+    snd_settle();
+    mcard_flush();
+    if (!host_can_restart || !state_first()) {
+        return 0;
+    }
+    memory_given = 0;
+    game_ended = 0;
+    stack_wait = stack_was = NULL;
+    sce_host_restart();
+    coro_restart(game_coro, game_entry, NULL);
+    gs_reset();
+    snd_start();
+    host_log("the game started again (%u ms)", (unsigned)((host_clock_ns() - t0) / 1000000));
+    return 1;
+}
+
 int host_frame(void)
 {
     int skip;
 
     if (game_ended) {
         return 0;
+    }
+    if (restart_at != 0 && host_vsyncs == restart_at) {
+        restart_at = 0;
+        host_restart();
     }
     set_pads();
     host_test_pads();

@@ -742,22 +742,150 @@ static inline FLColor *GetColorAMO(unsigned char *lpMeshHead, unsigned int index
     return (FLColor *)(lpPtr + sizeof(AMO_CHUNK)) + index;
 }
 
+#ifdef HOST_PORT
+/* A host's: the normal converter's loops read straight from the mesh's chunks in turn. Through the accessors, each
+   primitive's and vertex's lookups cost a round's first frame (556 clays) about 30 ms on the MiSTer. The same clay. */
+
+/* the vertices of all the meshes' primitives */
+static int CountVerticesAMO(unsigned char *lpMeshHead, int nbindex)
+{
+    unsigned char *lpMesh;
+    unsigned char *lpPrim;
+    int nbvtx;
+    int i;
+    int j;
+
+    nbvtx = 0;
+    if (nbindex <= 0) {
+        return 0;
+    }
+    lpMesh = GetSubDataAMO(lpMeshHead, AMO_MESH_ATTR, 0) + sizeof(AMO_CHUNK);
+    for (i = 0; i < nbindex; i++) {
+        lpPrim = lpMesh + sizeof(AMO_CHUNK);
+        for (j = 0; j < (int)((AMO_CHUNK *)lpMesh)->num; j++) {
+            nbvtx += AMO_PRIM_VTX_NUM(lpPrim);
+            lpPrim += sizeof(int) + AMO_PRIM_VTX_NUM(lpPrim) * sizeof(int);
+        }
+        lpMesh += ((AMO_CHUNK *)lpMesh)->size;
+    }
+    return nbvtx;
+}
+
+/* each primitive: its vertex count with its cull, its material, its vertices' indexes */
+static void PutPrimsAMO(FLClay *lpClay, unsigned char *lpMeshHead, int nbindex)
+{
+    unsigned short *lpOut;
+    unsigned char *lpMesh;
+    unsigned char *lpPrim;
+    unsigned char *lpMat;
+    int nbvtx;
+    int prim_no;
+    int i;
+    int j;
+    int k;
+
+    if (nbindex <= 0) {
+        return;
+    }
+    lpOut = lpClay->ptr;
+    lpMesh = GetSubDataAMO(lpMeshHead, AMO_MESH_ATTR, 0) + sizeof(AMO_CHUNK);
+    lpMat = GetSubDataAMO(lpMeshHead, AMO_MATERIAL_INDEX, 0);
+    prim_no = 0;
+    for (i = 0; i < nbindex; i++) {
+        lpPrim = lpMesh + sizeof(AMO_CHUNK);
+        for (j = 0; j < (int)((AMO_CHUNK *)lpMesh)->num; j++) {
+            nbvtx = AMO_PRIM_VTX_NUM(lpPrim);
+            *lpOut++ = nbvtx | (*(unsigned int *)lpPrim & AMO_PRIM_CULL ? CLAY_PRIM_CULL : CLAY_PRIM_NO_CULL);
+            if (lpClay->desc & CLAY_MATERIALS) {
+                *lpOut++ = lpMat == 0 ? -1 : ((int *)(lpMat + sizeof(AMO_CHUNK)))[prim_no];
+            }
+            if (lpClay->desc & CLAY_INDEXED) {
+                for (k = 0; k < nbvtx; k++) {
+                    *lpOut++ = ((int *)(lpPrim + sizeof(int)))[k];
+                }
+            }
+            lpPrim += sizeof(int) + nbvtx * sizeof(int);
+            prim_no++;
+        }
+        lpMesh += ((AMO_CHUNK *)lpMesh)->size;
+    }
+}
+
+/* CheckMaterialsAMO's answer from the material index list itself */
+static int MaterialsDifferAMO(unsigned char *lpMeshHead, int nbindex)
+{
+    unsigned char *lpMat;
+    int total;
+    int i;
+
+    lpMat = GetSubDataAMO(lpMeshHead, AMO_MATERIAL_INDEX, 0);
+    if (nbindex <= 0 || lpMat == 0) {
+        return 0;
+    }
+    total = GetPrimTotalAMO(lpMeshHead);
+    for (i = 1; i < total; i++) {
+        if (((int *)(lpMat + sizeof(AMO_CHUNK)))[i] != ((int *)(lpMat + sizeof(AMO_CHUNK)))[0]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* the vertices: position, normal, st when use_st, colour */
+static void PutVerticesAMO(FLClay *lpClay, unsigned char *lpMeshHead, int use_st)
+{
+    unsigned char *lpPtr;
+    Vec3 *lpvec;
+    Vec3 *lpnor;
+    FLTexCoordF *lpst;
+    FLColor *lpvcol;
+    int i;
+
+    lpPtr = lpClay->ver.ptr;
+    lpvec = GetVectorAMO(lpMeshHead, AMO_VERTEX, 0);
+    lpnor = GetVectorAMO(lpMeshHead, AMO_NORMAL, 0);
+    lpst = use_st ? GetStAMO(lpMeshHead, 0) : 0;
+    lpvcol = GetColorAMO(lpMeshHead, 0);
+    for (i = 0; i < lpClay->ver.count; i++) {
+        ((CLAY_VERTEX *)lpPtr)->pos.x = lpvec[i].x;
+        ((CLAY_VERTEX *)lpPtr)->pos.y = lpvec[i].y;
+        ((CLAY_VERTEX *)lpPtr)->pos.z = lpvec[i].z;
+        ((CLAY_VERTEX *)lpPtr)->nor.x = lpnor[i].x;
+        ((CLAY_VERTEX *)lpPtr)->nor.y = lpnor[i].y;
+        ((CLAY_VERTEX *)lpPtr)->nor.z = lpnor[i].z;
+        if (use_st) {
+            ((CLAY_VERTEX *)lpPtr)->st.s = lpst[i].s;
+            ((CLAY_VERTEX *)lpPtr)->st.t = lpst[i].t;
+        }
+        ((CLAY_VERTEX *)lpPtr)->col = (unsigned int)lpvcol[i].a << 24 | (unsigned int)lpvcol[i].r << 16 |
+                                      (unsigned int)lpvcol[i].g << 8 | (unsigned int)lpvcol[i].b;
+        lpPtr += use_st ? sizeof(CLAY_VERTEX) : CLAY_VERTEX_NO_ST;
+    }
+}
+#endif
+
 /* lpClay's primitives and vertices from a mesh without weights */
 static int ConvertModelMeshAMO_NormalModel(FLClay *lpClay, unsigned char *lpMeshHead)
 {
     int len;
+#ifndef HOST_PORT
     int i;
     int j;
     int k;
+#endif
     int nbindex;
+#ifndef HOST_PORT
     int nbprim;
+#endif
     int nbvtx;
+#ifndef HOST_PORT
     int mat_idx;
     unsigned char *lpPtr;
     Vec3 *lpvec;
     Vec3 *lpnor;
     FLTexCoordF *lpst;
     FLColor *lpvcol;
+#endif
     int use_st;
 
     use_st = 0;
@@ -767,11 +895,18 @@ static int ConvertModelMeshAMO_NormalModel(FLClay *lpClay, unsigned char *lpMesh
     lpClay->desc = CLAY_MESH | CLAY_INDEXED;
     nbindex = GetSubDataNumAMO(lpMeshHead, AMO_MESH_ATTR);
     lpClay->count = GetPrimTotalAMO(lpMeshHead);
+#ifdef HOST_PORT
+    if (MaterialsDifferAMO(lpMeshHead, nbindex)) {
+#else
     if (CheckMaterialsAMO(lpMeshHead) == 1) {
+#endif
         lpClay->desc |= CLAY_MATERIALS;
     }
 
     /* each primitive: its vertex count with its cull, its material, its vertices' indexes */
+#ifdef HOST_PORT
+    nbvtx = CountVerticesAMO(lpMeshHead, nbindex);
+#else
     nbvtx = 0;
     for (i = 0; i < nbindex; i++) {
         nbprim = GetPrimNumAMO(lpMeshHead, i);
@@ -779,6 +914,7 @@ static int ConvertModelMeshAMO_NormalModel(FLClay *lpClay, unsigned char *lpMesh
             nbvtx += GetPrimVertexNumAMOModelMesh(lpMeshHead, i, j);
         }
     }
+#endif
     len = (lpClay->count + nbvtx) * sizeof(unsigned short);
     if (lpClay->desc & CLAY_MATERIALS) {
         len += lpClay->count * sizeof(unsigned short);
@@ -787,6 +923,9 @@ static int ConvertModelMeshAMO_NormalModel(FLClay *lpClay, unsigned char *lpMesh
         return 0;
     }
     lpClay->total_size = len;
+#ifdef HOST_PORT
+    PutPrimsAMO(lpClay, lpMeshHead, nbindex);
+#else
     lpPtr = lpClay->ptr;
     for (i = 0; i < nbindex; i++) {
         nbprim = GetPrimNumAMO(lpMeshHead, i);
@@ -812,6 +951,7 @@ static int ConvertModelMeshAMO_NormalModel(FLClay *lpClay, unsigned char *lpMesh
             }
         }
     }
+#endif
 
     lpClay->ver.desc = CLAY_VTX_POS | CLAY_VTX_NORMAL | CLAY_VTX_COLOR;
     if (use_st) {
@@ -823,6 +963,9 @@ static int ConvertModelMeshAMO_NormalModel(FLClay *lpClay, unsigned char *lpMesh
         return 0;
     }
     lpClay->ver.total_size = len;
+#ifdef HOST_PORT
+    PutVerticesAMO(lpClay, lpMeshHead, use_st);
+#else
     lpPtr = lpClay->ver.ptr;
     for (i = 0; i < lpClay->ver.count; i++) {
         if (use_st) {
@@ -856,6 +999,7 @@ static int ConvertModelMeshAMO_NormalModel(FLClay *lpClay, unsigned char *lpMesh
             lpPtr += CLAY_VERTEX_NO_ST;
         }
     }
+#endif
     return 1;
 }
 

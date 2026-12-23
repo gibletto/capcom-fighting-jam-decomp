@@ -45,11 +45,13 @@
 #include "gpu_gs.h"
 #include "gs.h"
 #include "host.h"
+#include "lobby.h"
 #include "cfj_joy_shm.h"
 #include "menu.h"
 #include "mister_audio.h"
 #include "mister_frames.h"
 #include "mister_hold.h"
+#include "mister_lobby.h"
 #include "mister_movie.h"
 #include "mister_log.h"
 #include "menu_font.h"
@@ -89,9 +91,10 @@ static SDL_GLContext glc;
 static SDL_GameController *pads[2];
 static int window_w = 640, window_h = 480, filter_given = -1;
 static int menu_test = -1;        /* --menu-test's frame */
-static const char *window_shot;   /* the window written here after the next present (--menu-test's) */
+static const char *volatile window_shot; /* the window written here after the next present (--menu-test's) */
+static const char *shot_path;     /* CFJ_WINDOW_SHOT, a test's: SIGUSR1 writes the window there */
 static volatile CfjJoyShm *joy; /* the wrapper's page, or NULL */
-static uint32_t menu_seen, restart_seen; /* its asks seen: those before this start's are the last run's */
+static uint32_t menu_seen, restart_seen, lobby_seen; /* its asks seen: those before this start's are the last run's */
 
 /* the MiSTer's own settings in cfj.cfg (the controls' are written as they're set) */
 static const FRONT_SETTING mister_settings[] = {
@@ -110,6 +113,16 @@ static const FRONT_SETTING mister_settings[] = {
       "and its sound keep their speed; off: the game slows there instead. Never in netplay, which keeps its own pace" },
     { "net_delay", "auto",
       "Netplay's input delay, in frames: auto (from the ping) or 1 to 6; the OSD's Netplay page sets it" },
+    { "net_lobby", "https://decomp-lobby.com",
+      "The online lobby's server (PLAY ONLINE in the pause menu). It's only contacted once you open the lobby" },
+    { "net_challenges", "on",
+      "In the lobby without hosting: other players can challenge you (on), or you show as busy (off)" },
+    { "net_direct", "off",
+      "The lobby's matches go through its relay, which keeps your IP address from the other player (off). On: straight\n"
+      "to the other player, when they have it on too. The ping can be lower, and you can see each other's IP address" },
+    { "net_stats", "all",
+      "At the top of a match: off, names, ping (names and ping), or all: the frames rolled back (R) and the input\n"
+      "delay (D) too (the pause menu's NETPLAY sets it too)" },
     { "net_mode", "rollback",
       "Netplay's way: rollback (a late input corrected by running frames again) or delay (both sides wait for each\n"
       "other's input every frame: for steady, short connections)" },
@@ -352,23 +365,15 @@ static void joy_open(void)
     joy = p;
     menu_seen = joy->menu_asked;
     restart_seen = joy->restart_asked;
+    lobby_seen = joy->version >= 5 ? joy->lobby_asked : 0;
     host_log("pads: the wrapper's (%s)", path);
 }
 
-/* the wrapper's pad turns so far, for the frame record (a version 2 page's; MISTER_FRAMES_NO_PADS without) */
-static uint32_t joy_turns(void)
+/* the buttons held, each player's as the wrapper's (CFJ_JOY_* bits); 0 when the program should end */
+static int read_held(uint32_t held[2])
 {
-    return joy != NULL && joy->version >= 2 ? joy->pad_turns : MISTER_FRAMES_NO_PADS;
-}
-
-/* the events and the pads for the frame: 0 when the program should end; *paused while the menu's open */
-static int poll(int test_run, int *paused)
-{
-    static unsigned quit_held;
-    static uint32_t menu_held[2];
     SDL_Event e;
-    uint32_t held[2];
-    int pl, asked = 0, hold;
+    int pl;
 
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_QUIT) {
@@ -380,8 +385,38 @@ static int poll(int test_run, int *paused)
     }
     for (pl = 0; pl < 2; pl++) {
         held[pl] = joy != NULL ? joy->joy_mask[pl] : read_pad(pads[pl]);
+    }
+    return 1;
+}
+
+/* the wrapper's pad turns so far, for the frame record (a version 2 page's; MISTER_FRAMES_NO_PADS without) */
+static uint32_t joy_turns(void)
+{
+    return joy != NULL && joy->version >= 2 ? joy->pad_turns : MISTER_FRAMES_NO_PADS;
+}
+
+/* the events and the pads for the frame: 0 when the program should end; *paused while the menu's open (1), the OSD's
+   Pause holds the game (2) or the lobby's open (3) */
+static int poll(int test_run, int *paused)
+{
+    static unsigned quit_held;
+    static uint32_t menu_held[2];
+    uint32_t held[2];
+    int pl, asked = 0, hold;
+
+    if (!read_held(held)) {
+        return 0;
+    }
+    for (pl = 0; pl < 2; pl++) {
         if (net_on()) {
             held[pl] &= ~(1u << CFJ_JOY_MENU); /* (a session doesn't wait: no menu, no pause) */
+        }
+    }
+    if (joy != NULL && joy->version >= 5 && joy->lobby_asked != lobby_seen) {
+        lobby_seen = joy->lobby_asked;
+        if (host_can_restart && !net_on()) {
+            menu_close();
+            mister_lobby_open();
         }
     }
     if (joy != NULL) {
@@ -393,9 +428,20 @@ static int poll(int test_run, int *paused)
         }
     }
     hold = mister_osd_poll() && !net_on();
-    *paused = !test_run && mister_menu_input(held, asked && !net_on());
+    if (mister_lobby_up()) {
+        *paused = mister_lobby_input(held) ? 3 : 0;
+        if (*paused == 0) {
+            menu_held[0] = held[0]; /* (the button that left it isn't the game's) */
+            menu_held[1] = held[1];
+        }
+    } else {
+        *paused = !test_run && mister_menu_input(held, asked && !net_on());
+        if (mister_lobby_up()) { /* (PLAY ONLINE) */
+            *paused = 3;
+        }
+    }
     if (joy != NULL) {
-        joy->menu_state = (uint32_t)*paused;
+        joy->menu_state = *paused != 0;
     }
     if (!*paused && hold && !test_run) {
         *paused = 2; /* (the OSD's Pause: the game held, the menu not open) */
@@ -638,11 +684,94 @@ static void pace(void)
     }
 }
 
+/* ---- the online lobby (port/net/lobby.c) and its matches, begun and ended without leaving the program ---- */
+
+static double alone_hz; /* the rate to go back to after a match */
+
+static void show_page(const uint32_t *page)
+{
+    gpu_gl1_frame(page, 640, 448);
+    present();
+}
+
+/* the lobby's match, or what follows it, in the game's place: the game started again */
+static int game_again(int match)
+{
+    mister_save_wait();
+    mister_movie_hold(match);
+    if (own_pace) {
+        pace_hz = match ? pace_hz : alone_hz;
+        mister_audio_pace(pace_hz);
+    }
+    return host_restart();
+}
+
+/* once a turn: what the others do, a player asking for a match, and the match (or the menu's session) to begin or
+   end. 0: the program is to end */
+static int lobby_turn(void)
+{
+    int in_match = net_on() && mister_net_inside(), kind = net_on() ? 0 : mister_menu_session(), lobby;
+
+    if (lobby_state() == LOBBY_OFF && !in_match && kind == 0) {
+        return 1;
+    }
+    if (kind != 0) {
+        lobby_close();
+    } else if (!in_match || lobby_meeting()) {
+        lobby_tick(host_clock_ns() / 1e6);
+    }
+    lobby = lobby_meeting();
+    if (in_match) {
+        if (!net_over() && !mister_net_leave_asked()) {
+            return 1;
+        }
+        mister_net_end();
+        if (!game_again(0)) {
+            return 0;
+        }
+        if (lobby) {
+            mister_lobby_open();
+        }
+        return 1;
+    }
+    if (net_on() || (kind == 0 && lobby_state() != LOBBY_MATCHED)) {
+        if (!net_on() && lobby_asked() != NULL && !mister_lobby_up() && !menu_capturing()) {
+            if (menu_active()) {
+                menu_close();
+            }
+            mister_lobby_open();
+        }
+        return 1;
+    }
+    mister_lobby_close();
+    if (menu_active()) {
+        menu_close();
+    }
+    alone_hz = pace_hz;
+    kind = kind != 0 ? kind : MISTER_NET_LOBBY;
+    if (mister_net_match(kind, joy, own_pace ? 0 : display_hz(), set_pace, read_held, show_page)) {
+        return game_again(1);
+    }
+    /* given up or refused: the game goes on from where it was, the lobby over it if it came from there */
+    mister_net_end();
+    pace_hz = alone_hz;
+    if (lobby) {
+        mister_lobby_open();
+    }
+    return 1;
+}
+
+static void shot_asked(int sig)
+{
+    (void)sig;
+    window_shot = shot_path;
+}
+
 int main(int argc, char **argv)
 {
     char log_path[600];
     const char *data = NULL, *s;
-    int i, have_log = 0, frames_given = 0, exit_code = 0, loops = 0, ran;
+    int i, have_log = 0, frames_given = 0, exit_code = 0, loops = 0, left = 0, ran;
     uint64_t t_second, t_game = 0, t_shown = 0;
     unsigned frames_second = 0;
 
@@ -653,6 +782,7 @@ int main(int argc, char **argv)
     }
     host_fatal_hook = show_fatal;
     front_program = FRONT_PROGRAM_ID;
+    net_keep_path = front_path;
     net_args(&argc, argv); /* --host, --join: MiSTer_CFJ's Netplay page */
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--log")) {
@@ -728,6 +858,10 @@ int main(int argc, char **argv)
         mister_save_start();
     }
     signal(SIGPIPE, SIG_IGN);
+    shot_path = getenv("CFJ_WINDOW_SHOT");
+    if (shot_path != NULL) {
+        signal(SIGUSR1, shot_asked);
+    }
     joy_open();
     mister_osd_open(joy);
     if (SDL_Init(joy != NULL ? SDL_INIT_VIDEO : SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) {
@@ -754,6 +888,7 @@ int main(int argc, char **argv)
         host_log("--gs-pipe: not here (the game's thread draws)");
         host_gs_pipe = 0;
     }
+    host_can_restart = !front_test_run && !net_on();
     host_start(); /* (draws nothing: the GL is opened after it) */
     mister_hold_start();
     /* (a session's movie, and a test's that loads or sums states, is the state's own; CFJ_MOVIE_AHEAD=0: a test's) */
@@ -784,6 +919,18 @@ int main(int argc, char **argv)
             exit_code = go < 0 ? CFJ_RESTART_EXIT : 0;
             break;
         }
+        if (host_can_restart) {
+            int was = net_on();
+
+            if (!lobby_turn()) {
+                break;
+            }
+            if (net_on() != was) {
+                owed = 0;
+                shown_at = 0;
+                continue; /* (the pads read again: the lobby's up, or a match begins) */
+            }
+        }
         t0 = host_clock_ns();
         if (owed > 0 && !paused) {
             int made;
@@ -805,7 +952,8 @@ int main(int argc, char **argv)
         }
         if (net_on()) {
             ran = mister_net_frame(front_test_run);
-            if (net_over() || (frames_given && host_vsyncs >= (unsigned)host_frames())) {
+            left = !mister_net_inside() && mister_net_leave_asked();
+            if (left || (net_over() && !mister_net_inside()) || (frames_given && host_vsyncs >= (unsigned)host_frames())) {
                 break;
             }
         } else if (!paused && (!host_frame() || (frames_given && host_vsyncs >= (unsigned)host_frames()))) {
@@ -820,7 +968,18 @@ int main(int argc, char **argv)
             prof_out(PROF_SOUND);
         }
         t1 = host_clock_ns();
-        gpu_gl1_frame(paused == 1 ? mister_menu_frame() : pause_frame(paused == 2), 640, 448);
+        if (paused == 3) {
+            int fresh;
+            const uint32_t *page = mister_lobby_frame(&fresh);
+
+            if (fresh) {
+                gpu_gl1_frame(page, 640, 448);
+            } else {
+                gpu_gl1_frame_again();
+            }
+        } else {
+            gpu_gl1_frame(paused == 1 ? mister_menu_frame() : pause_frame(paused == 2), 640, 448);
+        }
         prof_in(PROF_WAIT);
         present();
         prof_out(PROF_WAIT);
@@ -852,11 +1011,12 @@ int main(int argc, char **argv)
         }
     }
     if (net_on()) {
-        if (net_over() && joy != NULL) {
+        if ((net_over() || left) && joy != NULL) {
             exit_code = CFJ_RESTART_EXIT; /* (the player's own game again, after the session) */
         }
         mister_net_end();
     }
+    lobby_close();
     if (catch_up) {
         host_log("catch-up: %u frames run without their picture after turns that ended late (the swap past its vblank)",
                  caught);

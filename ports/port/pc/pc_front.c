@@ -18,8 +18,10 @@
 #include "pc_layer_gl.h"
 #include "pc_menu.h"
 #include "pc_net.h"
+#include "pc_netpage.h"
 #include "snd.h"
 #include "net_play.h"
+#include "net_stats.h"
 #include "update_check.h"
 
 enum { LAYER_W = 640, LAYER_H = 480, TEST_FRAMES = 10 };
@@ -235,6 +237,16 @@ static void to_layer(SDL_Event *e)
 
 int front_hidden;
 
+/* the menu, or the lobby's screen over it, on the clear layer */
+static void layer_draw(void)
+{
+    if (netpage_up()) {
+        netpage_draw(layer_px, LAYER_W, LAYER_H);
+    } else {
+        menu_draw(layer_px, LAYER_W, LAYER_H);
+    }
+}
+
 /* F12 with the menu open: the menu (its layer, the picture behind left out), as cfj_PROGRAM_menu_NNN.bmp beside
    the program */
 static void menu_shot(void)
@@ -244,19 +256,11 @@ static void menu_shot(void)
     SDL_Surface *s = SDL_CreateSurfaceFrom(LAYER_W, LAYER_H, SDL_PIXELFORMAT_XRGB8888, layer_px, LAYER_W * 4);
 
     memset(layer_px, 0, sizeof layer_px); /* (drawn here too: a hidden run draws no layer) */
-    menu_draw(layer_px, LAYER_W, LAYER_H);
+    layer_draw();
     snprintf(name, sizeof name, "cfj_%s_menu_%03d.bmp", front_programs[front_program].name, shots++);
     front_path(name, path, sizeof path);
     host_log("%s %s", s != NULL && SDL_SaveBMP(s, path) ? "shot" : "no picture for", path);
     SDL_DestroySurface(s);
-}
-
-/* a session from the menu: the game started again with it */
-static void net_ask(const char *option, const char *value)
-{
-    if (!pc_net_restart(option, value)) {
-        pc_net_said("The game couldn't be started again for the session.");
-    }
 }
 
 int front_event(const SDL_Event *e)
@@ -274,9 +278,13 @@ int front_event(const SDL_Event *e)
         return 1;
     }
     to_layer(&m);
-    if (e->type == SDL_EVENT_KEY_DOWN && !e->key.repeat && e->key.scancode == SDL_SCANCODE_F12 && menu_active()) {
+    if (e->type == SDL_EVENT_KEY_DOWN && !e->key.repeat && e->key.scancode == SDL_SCANCODE_F12 &&
+        (menu_active() || netpage_up())) {
         menu_shot();
         return 1;
+    }
+    if (netpage_up()) {
+        return netpage_event(&m);
     }
     if (menu_event(&m)) {
         switch (menu_take_ask()) {
@@ -297,22 +305,25 @@ int front_event(const SDL_Event *e)
             char port[8];
 
             snprintf(port, sizeof port, "%d", v != NULL && atoi(v) >= 1 && atoi(v) <= 65535 ? atoi(v) : 7000);
-            net_ask("--host", port);
+            pc_net_ask("--host", port);
             break;
         }
         case MENU_ASK_JOIN_LAN:
-            net_ask("--join", "lan");
+            pc_net_ask("--join", "lan");
             break;
         case MENU_ASK_JOIN_COPIED:
             if (pc_menu_copied()[0] != 0) {
-                net_ask("--join", pc_menu_copied());
+                pc_net_ask("--join", pc_menu_copied());
             }
             break;
         case MENU_ASK_COPY_CODE:
             SDL_SetClipboardText(net_code());
             break;
         case MENU_ASK_LEAVE:
-            net_ask("--net", "off");
+            pc_net_leave();
+            break;
+        case MENU_ASK_LOBBY:
+            netpage_open(1);
             break;
         case MENU_ASK_RESTART: {
             const char *v = config_get("version");
@@ -338,7 +349,7 @@ static int updated;
 int front_paused(void)
 {
     card_check();
-    if (!front_test_run && !menu_active() && !net_on() && update_note_due()) {
+    if (!front_test_run && !menu_active() && !netpage_up() && !net_on() && update_note_due()) {
         const char *now = getenv("CFJ_UPDATE_NOW"); /* (tests: UPDATE NOW picked) */
 
         menu_open_update(now != NULL && atoi(now) != 0);
@@ -352,7 +363,7 @@ int front_paused(void)
         }
         SDL_PushEvent(&quit);
     }
-    return menu_active();
+    return menu_active() || netpage_up();
 }
 
 void front_input(void)
@@ -405,18 +416,77 @@ SDL_ScaleMode front_filter(void)
     return filter_mode == 1 ? SDL_SCALEMODE_NEAREST : filter_mode == 2 ? SDL_SCALEMODE_PIXELART : SDL_SCALEMODE_LINEAR;
 }
 
-void front_overlay(void)
+/* a match's names, ping, frames rolled back and delay (net_stats.c), drawn as large as the window needs, so the small
+   letters stay sharp */
+static void stats_draw(void)
 {
-    int i, ww, wh;
+    enum { MOST = 6 };
+    static uint32_t px[STATS_W * STATS_H * MOST * MOST];
+    static SDL_Texture *tex;
+    static int made;
+    static Uint64 next; /* when the numbers are next read */
+    int ww, wh, k, fresh;
     SDL_FRect r;
 
-    if (!menu_active()) {
+    if (!net_stats_shown()) {
         return;
     }
-    memset(layer_px, 0, sizeof layer_px);
-    menu_draw(layer_px, LAYER_W, LAYER_H);
-    for (i = 0; i < LAYER_W * LAYER_H; i++) {
-        layer_px[i] = layer_px[i] == 0xFF000000u ? LOOK_CLEAR : layer_px[i];
+    if (renderer == NULL) {
+        SDL_GetWindowSizeInPixels(window, &ww, &wh);
+    } else {
+        SDL_GetRenderOutputSize(renderer, &ww, &wh);
+    }
+    r = front_fit(ww, wh);
+    k = (int)SDL_ceilf(SDL_max(r.w / LAYER_W, r.h / LAYER_H) - 0.01f);
+    k = k < 1 ? 1 : k > MOST ? MOST : k;
+    fresh = k != made;
+    if (fresh && tex != NULL) {
+        SDL_DestroyTexture(tex);
+        tex = NULL;
+    }
+    if (fresh && renderer != NULL) {
+        tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, STATS_W * k, STATS_H * k);
+        if (tex == NULL) {
+            return;
+        }
+        SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+    }
+    made = k;
+    if (fresh || SDL_GetTicks() >= next) {
+        next = SDL_GetTicks() + 500; /* twice a second, so the numbers can be read */
+        if (net_stats_read() || fresh) {
+            net_stats_paint(px, k, STATS_GAP);
+            if (tex != NULL) {
+                SDL_UpdateTexture(tex, NULL, px, STATS_W * k * 4);
+            }
+        }
+    }
+    r.x += STATS_X * r.w / LAYER_W;
+    r.y += STATS_Y * r.h / LAYER_H;
+    r.w = STATS_W * r.w / LAYER_W;
+    r.h = STATS_H * r.h / LAYER_H;
+    if (renderer == NULL) {
+        layer_gl_draw(px, STATS_W * k, STATS_H * k, ww, wh, r.x, r.y, r.w, r.h);
+    } else {
+        SDL_RenderTexture(renderer, tex, NULL, &r);
+    }
+}
+
+void front_overlay(void)
+{
+    int i, ww, wh, whole = pc_net_page(layer_px, LAYER_W, LAYER_H);
+    SDL_FRect r;
+
+    if (!whole) {
+        stats_draw();
+        if (!menu_active() && !netpage_up()) {
+            return;
+        }
+        memset(layer_px, 0, sizeof layer_px);
+        layer_draw();
+        for (i = 0; i < LAYER_W * LAYER_H; i++) {
+            layer_px[i] = layer_px[i] == 0xFF000000u ? LOOK_CLEAR : layer_px[i];
+        }
     }
     if (renderer == NULL) {
         SDL_GetWindowSizeInPixels(window, &ww, &wh);

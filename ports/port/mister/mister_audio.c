@@ -1,16 +1,20 @@
 /* mister_audio.c  The MiSTer's sound out: each vertical blank's samples (snd.c's, 48 kHz stereo) put in a ring that
    SDL's output (the core's: the GPU driver's "mraudio", /dev/MrAudio, at the same rate) takes them from, about three
    frames ahead. The taking is SDL's callback, on its own thread (the start script puts it on the second core), so the
-   game's thread only copies. The frames' timer and the core's clock drift apart, so the callback stretches the
-   samples by up to 0.5% to hold the ring there; where it runs dry (a pause, a slow frame), what's left fades out,
-   silence fills in until it holds three frames again, and they fade in. A frame rate away from the game's own
-   (cfj.cfg's rate, or a screen the swap waits for at another) is measured by the game's thread, over 64 frames'
-   lengths at a time, and the taking goes at that pace, so the sound keeps up, its pitch with the speed.
-   The game's slow frames (a fight's set-up, a load) mostly come in silence, so once the sound has been silent for a
-   few frames the game's thread pads the ring with more silence, sixteen frames deep, and the next sound's start the
-   callback finds with only silence before it: that silence is skipped down to six frames, and the stretch brings the
-   ring back to three from there. */
+   game's thread only copies, or not even that: a thread beside it makes the samples and queues them. The frames' timer
+   and the core's clock drift apart, so the callback stretches the samples by up to 0.5% to hold the ring there; where
+   it runs dry (a pause, a slow frame), what's left fades out, silence fills in until it holds three frames again, and
+   they fade in. A frame rate away from the game's own (cfj.cfg's rate, or a screen the swap waits for at another) is
+   measured by the game's thread, over 64 frames' lengths at a time, and the taking goes at that pace, so the sound
+   keeps up, its pitch with the speed. The game's slow frames (a fight's set-up, a load) mostly come in silence, so once
+   the sound has been silent for a few frames the game's thread pads the ring with more silence, sixteen frames deep,
+   and the next sound's start the callback finds with only silence before it: that silence is skipped down to six
+   frames, and the stretch brings the ring back to three from there. */
+#define _GNU_SOURCE /* pthread_setname_np */
+
 #include <SDL.h>
+#include <pthread.h>
+#include <semaphore.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -32,6 +36,7 @@ static SDL_AudioDeviceID out;
 static int16_t ring[RING * 2];
 static uint32_t head, tail; /* samples put in (by the game's thread) and taken (by the callback), ever */
 static int volume = 100;
+static unsigned waited; /* the game's thread's waits for the maker */
 static unsigned played, dry, dropped, dry_seen, dry_logs; /* (dry: the callback's count) */
 /* the callback's own */
 static double level = -1; /* the ring, smoothed, in frames */
@@ -50,6 +55,8 @@ static double frame_samples(void)
 {
     return SND_RATE * snd_base_us() / 1e6;
 }
+
+static void feed(void);
 
 static int silent(const int16_t *s, uint32_t n)
 {
@@ -161,11 +168,60 @@ static void callback(void *user, Uint8 *stream, int len)
     phase = p - (uint32_t)p;
 }
 
+/* the thread that makes each blank's sound and queues it, on the second CPU, while the game makes its next frame
+   (snd.h's SND_WORKER): real-time below the callback, as the game's thread may come to wait for it */
+static sem_t to_make, made;
+
+static void *maker(void *arg)
+{
+    (void)arg;
+    mister_on_cpu(1);
+    mister_fifo("CFJ_MAKER_FIFO", 4, "the sound's making");
+    for (;;) {
+        while (sem_wait(&to_make) != 0) {
+        }
+        snd_make();
+        feed();
+        sem_post(&made);
+    }
+    return NULL;
+}
+
+static void maker_start(void)
+{
+    sem_post(&to_make);
+}
+
+static void maker_wait(void)
+{
+    if (sem_trywait(&made) != 0) {
+        waited++;
+        while (sem_wait(&made) != 0) {
+        }
+    }
+}
+
+static void maker_open(void)
+{
+    static const SND_WORKER worker = { maker_start, maker_wait };
+    const char *s = getenv("CFJ_SOUND_THREAD"); /* (a test's: 0 for the game's thread) */
+    pthread_t t;
+
+    if ((s != NULL && atoi(s) == 0) || sem_init(&to_make, 0, 0) != 0 || sem_init(&made, 0, 0) != 0 ||
+        pthread_create(&t, NULL, maker, NULL) != 0) {
+        return;
+    }
+    pthread_setname_np(t, "cfj-sound");
+    pthread_detach(t);
+    snd_worker = &worker;
+}
+
 void mister_audio_open(int percent)
 {
     SDL_AudioSpec want, have;
 
     volume = percent < 0 ? 0 : percent > 100 ? 100 : percent;
+    maker_open();
     if (!snd_enabled() || SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
         return;
     }
@@ -264,13 +320,13 @@ static int put(const int16_t *s, uint32_t n)
     return 1;
 }
 
-void mister_audio_frame(void)
+/* the sound made queued: the maker's after each, or the game's thread's when that made it */
+static void feed(void)
 {
     const int16_t *s;
     int n;
     unsigned d;
 
-    measure();
     while ((n = snd_heard(&s)) > 0) {
         int hush;
 
@@ -316,8 +372,20 @@ void mister_audio_frame(void)
     }
 }
 
+void mister_audio_frame(void)
+{
+    measure();
+    if (!snd_making()) {
+        feed();
+    }
+}
+
 void mister_audio_close(void)
 {
+    snd_settle();
+    if (snd_worker != NULL) {
+        host_log("audio: made by its own thread, waited for %u times", waited);
+    }
     if (out != 0) {
         SDL_CloseAudioDevice(out);
         host_log("audio: %u frames played, %u ran dry, %u dropped; %u sounds after the padding (%.1f frames padded), "

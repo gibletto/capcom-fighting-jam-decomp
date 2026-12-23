@@ -2242,6 +2242,9 @@ static void pass_draw(const GpuPass *p)
         }
         if (quads) {
             off_centres_quads(o, quads, tme);
+        } else if (d->flags & GPU_DRAW_MESH) { /* (its edges as they are: no sprite's) */
+            stat_corners += (unsigned)d->nx;
+            stat_corners_shared += (unsigned)(d->nx - d->count);
         } else if (d->nx > 0) { /* (the triangles it moves have their three vertices to themselves, in a row) */
             const uint16_t *x = p->x + d->x0;
 
@@ -2788,12 +2791,81 @@ static const uint32_t *frame_argb;
 static int frame_w, frame_h;
 static GLuint frame_tex;
 static uint8_t *frame_rgba;
+static int frame_sent; /* the texture has it */
 
 void gpu_gl1_frame(const uint32_t *argb, int w, int h)
 {
     frame_argb = w <= 1024 && h <= 512 ? argb : NULL;
     frame_w = w;
     frame_h = h;
+    frame_sent = 0;
+}
+
+void gpu_gl1_frame_again(void)
+{
+    frame_sent = frame_argb != NULL && frame_tex != 0;
+}
+
+/* the strip over the picture (gpu_gl1_over), its texture 512 by 32 */
+enum { OVER_W = 512, OVER_H = 32 };
+static uint8_t over_rgba[OVER_W * OVER_H * 4];
+static GLuint over_tex;
+static int over_on, over_new, over_x, over_y, over_w, over_h;
+
+void gpu_gl1_over(const uint32_t *argb, int x, int y, int w, int h)
+{
+    int i;
+
+    over_on = argb != NULL && w <= OVER_W && h <= OVER_H;
+    if (!over_on) {
+        return;
+    }
+    over_x = x;
+    over_y = y;
+    over_w = w;
+    over_h = h;
+    over_new = 1;
+    for (i = 0; i < w * h; i++) {
+        uint8_t *to = over_rgba + (i / w * OVER_W + i % w) * 4;
+        uint32_t c = argb[i];
+
+        to[0] = (uint8_t)(c >> 16);
+        to[1] = (uint8_t)(c >> 8);
+        to[2] = (uint8_t)c;
+        to[3] = (uint8_t)(c >> 24);
+    }
+}
+
+/* drawn over the picture at (dx, dy), dw by dh, with the window's state set */
+static void present_over(int window_h, int dx, int dy, int dw, int dh)
+{
+    float x0, y0, x1, y1;
+
+    if (!over_on) {
+        return;
+    }
+    if (over_tex == 0) {
+        gl.GenTextures(1, &over_tex);
+        bind_texture(over_tex);
+        gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, OVER_W, OVER_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    }
+    bind_texture(over_tex);
+    if (over_new) {
+        over_new = 0;
+        gl.TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, OVER_W, over_h, GL_RGBA, GL_UNSIGNED_BYTE, over_rgba);
+    }
+    plain_state();
+    blend_state(GPU_KEY_BLEND | GPU_KEY(GPU_F_SRC_A, GPU_F_INV_SRC_A, GPU_OP_ADD) | 15u << 12, 0.0f, 0);
+    x0 = (float)(dx + over_x * dw / 640);
+    x1 = (float)(dx + (over_x + over_w) * dw / 640);
+    y0 = (float)(window_h - dy - over_y * dh / 448);
+    y1 = (float)(window_h - dy - (over_y + over_h) * dh / 448);
+    quad(x0, y0, x1, y1, 0.0f, 0.0f, (float)over_w / OVER_W, (float)over_h / OVER_H);
+    plain_state();
 }
 
 /* the frame into its texture (as bytes R, G, B, A) and drawn at (dx, dy), dw by dh */
@@ -2813,7 +2885,7 @@ static int present_frame(int window_h, int dx, int dy, int dw, int dh)
         gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     }
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n && !frame_sent; i++) {
         uint32_t c = frame_argb[i];
 
         frame_rgba[i * 4] = (uint8_t)(c >> 16);
@@ -2822,7 +2894,10 @@ static int present_frame(int window_h, int dx, int dy, int dw, int dh)
         frame_rgba[i * 4 + 3] = 255;
     }
     bind_texture(frame_tex);
-    gl.TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, frame_w, frame_h, GL_RGBA, GL_UNSIGNED_BYTE, frame_rgba);
+    if (!frame_sent) {
+        gl.TexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, frame_w, frame_h, GL_RGBA, GL_UNSIGNED_BYTE, frame_rgba);
+        frame_sent = 1;
+    }
     quad((float)dx, (float)(window_h - dy), (float)(dx + dw), (float)(window_h - dy - dh), 0.0f, 0.0f,
          (float)frame_w / 1024.0f, (float)frame_h / 512.0f);
     return 1;
@@ -3094,6 +3169,7 @@ int gpu_gl1_present(int window_w, int window_h, int dx, int dy, int dw, int dh, 
             borders(window_w, window_h, dx, dy, dw, dh);
         }
         if (r == 1) {
+            present_over(window_h, dx, dy, dw, dh);
             window_frame_end();
         }
         return r;
@@ -3114,6 +3190,7 @@ int gpu_gl1_present(int window_w, int window_h, int dx, int dy, int dw, int dh, 
     /* the GS's row y at the window's top: OpenGL's window rows count up from the bottom */
     quad((float)dx, (float)(window_h - dy), (float)(dx + dw), (float)(window_h - dy - dh), (float)x / (float)im->tw,
          (float)y / (float)im->th, (float)(x + w) / (float)im->tw, (float)(y + h) / (float)im->th);
+    present_over(window_h, dx, dy, dw, dh);
     window_frame_end();
     if (fits && !im->no_window && im->kind != GPU_DEPTH && im->tex != 0 &&
         nwins < (int)(sizeof wins / sizeof wins[0])) {

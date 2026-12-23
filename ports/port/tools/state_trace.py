@@ -31,6 +31,9 @@ that differ between two hosts' runs of one route, or the two sides of a session 
 port/game/host_test.c), compared blank by blank (those before V: a session's desync ends it on guesses), as FILE's
 lines, on stdout.
 
+state_trace.py cut TABLE FILE: FILE's words taken out of the table's lists where they stand (words found since the
+table was made from its traces).
+
 state_trace.py typewords TABLE FILE PS2_ELF ARCADE_ELF: the words of the table's lists whose C type is a pointer (or a
 union with one), from the programs' DWARF (Linux builds with -g: pyelftools), and every word at the same offset in an
 element of an array as a word FILE lists, in either program (the game keeps addresses in plain integers, and casts
@@ -38,6 +41,7 @@ its works to other types: one element seen holding one says the place does), as 
 """
 import bisect
 import os
+import re
 import subprocess
 import sys
 from collections import defaultdict
@@ -284,6 +288,46 @@ def table_parts(path, prog):
     return parts
 
 
+def cut(argv):
+    """cut TABLE FILE: FILE's words (its lines) left out of TABLE's lists, in place"""
+    if len(argv) != 3:
+        sys.exit(cut.__doc__)
+    host = defaultdict(set)
+    for line in open(argv[2]):
+        w = line.split()
+        if len(w) == 3 and not line.startswith("#"):
+            host[w[0]].add((w[1], int(w[2], 16) & ~3))
+    out, prog, count = [], None, {}
+    for line in open(argv[1]):
+        m = re.match(r"    \{ (\w+), 0x([0-9a-f]+), (\d+) \},$", line)
+        if line.startswith("#ifdef TARGET_PS2"):
+            prog = "ps2"
+        elif line.startswith("#else"):
+            prog = "arcade"
+        if not m:
+            out.append((prog, line))
+            continue
+        name, at, end = m[1], int(m[2], 16), int(m[2], 16) + int(m[3])
+        c = count.setdefault(prog, [0, 0])
+        while at < end:
+            if (name, at & ~3) in host[prog]:
+                at = (at & ~3) + 4
+                continue
+            to = at
+            while to < end and (name, to & ~3) not in host[prog]:
+                to = min(end, (to & ~3) + 4)
+            out.append((prog, "    { %s, 0x%x, %d },\n" % (name, at, to - at)))
+            c[0] += 1
+            c[1] += to - at
+            at = to
+    with open(argv[1], "w", newline="\n") as f:
+        for prog, line in out:
+            if re.match(r"/\* \d+ parts, \d+ bytes", line):
+                line = re.sub(r"\d+ parts, \d+ bytes", "%d parts, %d bytes" % tuple(count[prog]), line, count=1)
+            f.write(line)
+    print(", ".join("%s: %d parts, %d bytes" % (k, *v) for k, v in count.items()))
+
+
 def hostwords(argv):
     """hostwords [--before V] TABLE ps2|arcade A.bin B.bin [A.bin B.bin...]: the listed words two runs differ in"""
     before = 1 << 32
@@ -451,6 +495,8 @@ def main():
         return table(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "hostwords":
         return hostwords(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "cut":
+        return cut(sys.argv[1:])
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     exe, dirs = sys.argv[1], sys.argv[2:]

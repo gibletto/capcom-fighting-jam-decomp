@@ -4,6 +4,7 @@
 #define _GNU_SOURCE /* pthread_setname_np, gettid's syscall */
 
 #include <pthread.h>
+#include <semaphore.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/resource.h>
@@ -45,6 +46,43 @@ static void *reader(void *arg)
     return NULL;
 }
 
+/* the music's next piece, read by a thread of its own: 8 KB every ten frames, whose CHD hunk took the game's thread up
+   to 3.4 ms to unpack */
+static sem_t music_asked;
+
+static void music_wake(void)
+{
+    sem_post(&music_asked);
+}
+
+static void *music(void *arg)
+{
+    DISC_READER *r = arg;
+
+    mister_on_cpu(1);
+    for (;;) {
+        while (sem_wait(&music_asked) != 0) {
+        }
+        disc_ahead_run(r);
+    }
+    return NULL;
+}
+
+static void music_start(void)
+{
+    const char *s = getenv("CFJ_MUSIC_AHEAD"); /* (a test's: 0 for none) */
+    DISC_READER *r;
+    pthread_t t;
+
+    if ((s != NULL && atoi(s) == 0) || (r = disc_reader_open()) == NULL || sem_init(&music_asked, 0, 0) != 0 ||
+        pthread_create(&t, NULL, music, r) != 0) {
+        return;
+    }
+    pthread_setname_np(t, "cfj-music");
+    pthread_detach(t);
+    disc_ahead_wake = music_wake;
+}
+
 void mister_hold_start(void)
 {
     const char *s = getenv("CFJ_HOLD"); /* (a test's: 0 for none) */
@@ -53,6 +91,7 @@ void mister_hold_start(void)
     pthread_t t;
     int h;
 
+    music_start();
     if ((s != NULL && atoi(s) == 0) || (h = disc_open("AFS_DATA.AFS")) < 0) {
         return;
     }

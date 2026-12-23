@@ -25,6 +25,10 @@ void state_add_host_zone(void *p, size_t n, const char *name);
 void state_zone_restored(const void *zone, void (*fn)(void *p, size_t n));
 /* before a write into a zone that the log doesn't see (a system call's: it fails on a read-only page) */
 void state_touch(void *p, size_t n);
+/* a moment's number (never 0), and whether n bytes at p in a zone have stayed as they were at that moment (0: written or
+   put back by a load since, or not known) */
+uint32_t state_moment(void);
+int state_untouched(const void *p, size_t n, uint32_t moment);
 /* each zone's pages written once, each byte as it was: their first touches (page faults) made now, not in play (a
    test run's switch: --prefault). Before the first save */
 void state_prefault(void);
@@ -36,6 +40,11 @@ int state_log_on(void);
 void state_on_load(void (*fn)(void));
 /* run before each save, load or dump: a layer's thread done with its part of the state */
 void state_before(void (*fn)(void));
+
+/* the regions' first bytes kept, after the lists and before the first frame, and put back: the game's data as a new
+   run finds it (host_restart). 0 when they weren't kept (no room) */
+void state_keep_first(void);
+int state_first(void);
 
 /* a saved state, in room of state_most() bytes (a netplay session's, or a test's) */
 typedef struct STATE STATE;

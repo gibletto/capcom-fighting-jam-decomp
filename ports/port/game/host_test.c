@@ -8,6 +8,8 @@
  *   CFJ_MASH=V[,V2]         from vertical blank V, player 1 presses buttons of a hash of the time (each held three
  *                           frames), the same in every run: a fight with things happening in it; from V2, player 2
  *                           too, on a hash of its own (a session's two sides, each playing its own player)
+ *   CFJ_PADS=FILE           both pads' buttons, two 16-bit words a vertical blank from the start: a desync.pads that
+ *                           a netplay match left, or a script's
  *   CFJ_RESIDENT=V1-V2      (Linux) the pages first touched in vertical blanks V1 to V2, by mapping, logged at V2's
  *                           end: where a slow frame's page faults are (the heap, a stack, the executable's data)
  *   CFJ_DRAW_SKIP=N         each Nth frame run without its picture (as a front end's catch-up runs one), to see that
@@ -48,7 +50,7 @@
 
 static int set_up;
 static unsigned mis_n, mis_from, mash_from[2], skip_n, flip_at, flip_part, parts_every;
-static FILE *parts_file;
+static FILE *parts_file, *pads_file;
 static int mash[2];
 static STATE *mis_state;
 static STATE **every; /* (CFJ_SAVE_EVERY) the last N + 1 frames' saves, by vertical blank */
@@ -214,6 +216,9 @@ static void set_up_once(void)
         mash[0] = 1;
         mash[1] = sscanf(e, "%u,%u", &mash_from[0], &mash_from[1]) == 2;
     }
+    if ((e = getenv("CFJ_PADS")) != NULL && (pads_file = fopen(e, "rb")) == NULL) {
+        host_fatal("CFJ_PADS: %s can't be read", e);
+    }
     if ((e = getenv("CFJ_SUM_PARTS")) != NULL && strchr(e, ',') != NULL && atoi(e) > 0) {
         parts_every = (unsigned)atoi(e);
         if ((parts_file = fopen(strchr(e, ',') + 1, "wb")) == NULL) {
@@ -274,6 +279,15 @@ void host_test_pads(void)
         if (mash[pad] && host_vsyncs >= mash_from[pad]) {
             host_pad[pad].buttons = mash_buttons(pad);
         }
+    }
+    if (pads_file != NULL) {
+        uint16_t b[2] = { 0, 0 };
+
+        if (fseek(pads_file, (long)(host_vsyncs * sizeof b), SEEK_SET) != 0 || fread(b, sizeof b, 1, pads_file) != 1) {
+            b[0] = b[1] = 0; /* (past its end) */
+        }
+        host_pad[0].buttons = b[0];
+        host_pad[1].buttons = b[1];
     }
     if (skip_n > 0) {
         host_draw_skip = host_vsyncs % skip_n == skip_n - 1;

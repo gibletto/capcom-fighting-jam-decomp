@@ -274,6 +274,12 @@ int (*sceGsSyncVCallback(int (*func)(int)))(int)
 static int mc_result;
 static int mc_loaded;
 
+void sce_host_restart(void)
+{
+    mc_loaded = 0;
+    mcard_load(NULL);
+}
+
 int sceMcInit(void)
 {
     if (!mc_loaded) {

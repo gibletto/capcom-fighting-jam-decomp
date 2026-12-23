@@ -4,5 +4,8 @@
 
 /* its thread started, and cri_host.c's player given it (movie_ahead) */
 void mister_movie_start(void);
+/* a netplay session's movie is the state's own: on, nothing is played ahead (called as the game starts again); off, it
+   is again */
+void mister_movie_hold(int on);
 
 #endif

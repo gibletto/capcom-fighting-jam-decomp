@@ -39,6 +39,11 @@ extern int host_test_run; /* --test-run's seconds, or 0 */
 void host_prof_clock(uint64_t (*now)(void), uint64_t ticks_per_second);
 void host_start(void);
 int host_frame(void);
+/* the game started again from its first frame, in this run (the menu's restart, a netplay session begun or ended):
+   0 when it can't be. host_can_restart is set before host_start by a front end that will ask. The paths of the card
+   and the backup memory, changed before the call, are read again */
+extern int host_can_restart;
+int host_restart(void);
 void host_end(void);
 /* netplay's frames: the press list's pads for the next frame (when there is one, a test's), and a frame run with
    host_pad as it is; again: run a second time after a load, so nothing shown, logged or heard */
@@ -79,10 +84,15 @@ int disc_same(int a, int b); /* both open, and the same file */
 int disc_hold(const char *path);
 uint32_t disc_hold_run(void);
 void disc_hold_report(void);
+/* a read the game will make later: a thread of the front end's (one that calls disc_ahead_run whenever
+   disc_ahead_wake is called) makes it before, and the game's costs a copy. Without disc_ahead_wake, nothing */
+void disc_ahead(int handle, uint32_t offset, uint32_t size);
+extern void (*disc_ahead_wake)(void);
 /* the disc for a thread of the front end's: its own reader, that reads files the game's thread has open */
 typedef struct DISC_READER DISC_READER;
 DISC_READER *disc_reader_open(void);
 int disc_reader_read(DISC_READER *r, int handle, uint32_t offset, void *buf, uint32_t size);
+void disc_ahead_run(DISC_READER *r);
 /* a file of the security card: its bytes (malloc'd) and size, or NULL */
 uint8_t *card_file(const char *name, uint32_t *size);
 /* the card's pages let go where memory is short (the game reads its files at its start), to be read again from its
@@ -168,7 +178,7 @@ extern HOST_PAD host_pad[2];
 #define HOST_CAB_SERVICE 0x02
 extern uint8_t host_cabinet;
 
-/* host_fight.c: the fight's state as the game keeps it, for OSC (a front end's) */
+/* host_fight.c: the fight's state as the game keeps it, for OSC (a front end's) and a netplay match's report */
 typedef struct {
     int pl_type;           /* the character, as the game numbers them */
     int vital, vital_max;  /* the vitality left, of the most */
@@ -177,6 +187,11 @@ typedef struct {
     int rounds;            /* rounds won */
     int dead;              /* knocked out */
     int in;                /* in the fight */
+    int cpu;               /* played by the game */
+    int team[2], team_n;   /* the side's fighters, in the order picked */
+    int order;             /* the one of them in this round */
+    int combo;             /* the hits it has just now in a row */
+    int finish;            /* the attack it won the round with (player.h's WAZA_), -1 none */
 } HOST_FIGHTER;
 typedef struct {
     HOST_FIGHTER pl[2];
@@ -185,6 +200,11 @@ typedef struct {
     int winner;            /* the round's: 0 or 1, -1 none yet */
     int time_over;
     int training;
+    int versus;            /* two sides' match, not training */
+    int rounds_each;       /* a fighter's rounds don't end with it: the first to win so many (0: a fighter a round) */
+    int decided;           /* the round has ended */
+    int end;               /* (decided) how: 0 a KO, 1 both, 2 as much life left, 3 the time up */
+    int won;               /* the sides that have won the match, a bit each */
 } HOST_FIGHT;
 /* 1 and the state when a fight is on */
 int host_fight(HOST_FIGHT *f);

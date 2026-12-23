@@ -17,6 +17,11 @@ void gpu_gl1_want_picture(void);
 /* a frame (w by h, at most 1024 by 512, 0xAARRGGBB, its alpha not used) shown by gpu_gl1_present in the picture's
    place, until NULL: the menu's. It's read at each present */
 void gpu_gl1_frame(const uint32_t *argb, int w, int h);
+/* the frame gpu_gl1_frame last gave, unchanged: its texture is drawn again, not sent again */
+void gpu_gl1_frame_again(void);
+/* a strip w by h (512 by 32 at most) over the picture from (x, y) of its 640 by 448, in every
+   present until NULL is given; its pixels 0xAARRGGBB, those of alpha 0 left out */
+void gpu_gl1_over(const uint32_t *argb, int x, int y, int w, int h);
 /* the window's framebuffer as it is now (after a present, before the swap), w by h from its top left, into argb
    (0xAARRGGBB); 0 if it can't */
 int gpu_gl1_read_window(int w, int h, uint32_t *argb);

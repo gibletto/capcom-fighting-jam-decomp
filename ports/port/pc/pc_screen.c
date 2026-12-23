@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "host.h"
+#include "logo.h"
 #include "menu_font.h"
 #include "menu_look.h"
 #include "pc_front.h"
@@ -113,7 +114,7 @@ static int wrapped(int x, int y, int cols, const char *s, uint32_t color)
     return y;
 }
 
-/* the ground: the menus' tint, the title */
+/* the ground: the menus' tint, the logo */
 static void ground(const char *under)
 {
     int i;
@@ -121,9 +122,14 @@ static void ground(const char *under)
     for (i = 0; i < W * H; i++) {
         frame[i] = LOOK_TINT;
     }
-    centred(36, "CAPCOM FIGHTING JAM", LOOK_VALUE, 4);
+    for (i = 0; i < LOGO_W * LOGO_H; i++) {
+        uint32_t *p = &frame[(6 + i / LOGO_W) * W + (W - LOGO_W) / 2 + i % LOGO_W], c = logo_pixels[i], a = c >> 24;
+        uint32_t rb = (c & 0xFF00FF) * a + (*p & 0xFF00FF) * (255 - a), g = (c & 0xFF00) * a + (*p & 0xFF00) * (255 - a);
+
+        *p = 0xFF000000 | (rb >> 8 & 0xFF00FF) | (g >> 8 & 0xFF00);
+    }
     if (under != NULL) {
-        centred(100, under, LOOK_LABEL, 2);
+        centred(112, under, LOOK_LABEL, 2);
     }
 }
 

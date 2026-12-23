@@ -115,6 +115,8 @@ Pause and the game's menu aren't there in a netplay session: the other player's 
 Two players over a network, against another MiSTer or a PC running the same release and the same version of the
 game (US, JP, EU or arcade). On the OSD's **Netplay** page:
 
+- **Play online:** the online lobby, over the game: the players there now, and who is hosting. The first time it
+  shows a code and a web address to sign in with, on a phone or a computer. `NETPLAY.md` describes the lobby.
 - **Host a game:** the game starts again and waits for the other player. The page, and a message on the screen,
   show a code for the other player.
 - **Join on this network:** joins a game hosted on your own network.
@@ -122,7 +124,11 @@ game (US, JP, EU or arcade). On the OSD's **Netplay** page:
   Select joins.
 - **Join ADDRESS** shows when `cfj.cfg` has `net_join = ADDRESS:PORT` (another machine's address), and joins it.
 - **Input delay:** auto (set from the ping as the match starts) or 1 to 6 frames.
-- **Leave** ends the session, or stops waiting.
+- **Leave** ends the session, or stops waiting. After a match from the lobby you are back in the lobby.
+
+The game's own menu has a NETPLAY page too, with PLAY ONLINE, HOST and JOIN LAN, how the next session plays (PLAY,
+rollback or delay-based, and DELAY) and what a match shows at the top of the picture (SHOW STATS). The two set the
+same things: use either. Joining with a code is on the OSD only.
 
 Both sides start a fresh game, as a new console finds it: your saves aren't read or written in a session, and your
 own game comes back when it ends. Play uses rollback: when the other player's buttons come late, the game guesses
@@ -172,9 +178,9 @@ The game runs at 59.94 frames a second, the PlayStation 2's own rate for these v
 refreshes at the same rate, so no frame is repeated or dropped. To change it, set `rate` in `cfj.cfg`, any rate from
 57 to 61; the sound keeps up, its pitch with the speed.
 
-A frame has 16.7 ms. The game's own work takes about 5.5 ms of it in a fight and 6.2 ms on the character select, at the
+A frame has 16.7 ms. The game's own work takes about 3.9 ms of it in a fight and 2.9 ms on the character select, at the
 ARM's default 1000 MHz with the sound on (measured on the arcade version). Netplay adds the frames it runs again:
-about 8.7 ms a frame against a PC at 125 ms ping, where about one frame in fifty came late.
+about 7.2 ms a frame against a PC at 127 ms ping, where 2 frames in 1,179 came late.
 
 The game waits for the screen before each frame (vsync). HDMI follows the game's rate only with `vsync_adjust=1` or
 `vsync_adjust=2` in MiSTer.ini's `[CFJ Pinedra]` section (MiSTer's own setting: see its documentation); without that,

@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "cse_drv.h"
+#include "snd.h"
 #include "spu.h"
 
 #define CLAMP(v, lo, hi) ((v) > (hi) ? (hi) : (v) < (lo) ? (lo) : (v))
@@ -263,6 +264,7 @@ void cse_drv_reset(void)
 {
     int i;
 
+    snd_settle();
     memset(works, 0, sizeof works);
 #ifdef TARGET_PS2
     for (i = 0; i < 256; i++) {
@@ -282,6 +284,7 @@ uint32_t cse_drv_start(const CseReq *rq, const CseSound *snd)
     Work *w = NULL;
     int i, core;
 
+    snd_settle();
     if (!drop(rq)) {
         return 0;
     }
@@ -334,6 +337,7 @@ void cse_drv_stop_started(uint32_t started)
 {
     int i;
 
+    snd_settle();
     for (i = 0; i < SPU_VOICES; i++) {
         if (works[i].active && works[i].started == started) {
             spu_voice_stop(i);
@@ -345,6 +349,7 @@ void cse_drv_key_off(const CseReq *rq)
 {
     int i;
 
+    snd_settle();
     for (i = 0; i < SPU_VOICES; i++) {
         if (works[i].active && matches(&works[i], rq) && rq->prio >= works[i].prio) {
             spu_voice_key_off(i);
@@ -356,6 +361,7 @@ void cse_drv_stop(const CseReq *rq)
 {
     int i;
 
+    snd_settle();
     for (i = 0; i < SPU_VOICES; i++) {
         if (works[i].active && matches(&works[i], rq) && rq->prio >= works[i].prio) {
             spu_voice_stop(i);
@@ -367,6 +373,7 @@ void cse_drv_lfo(const CseReq *rq, uint16_t pmd_speed, uint16_t pmd_depth, uint1
 {
     int i;
 
+    snd_settle();
     for (i = 0; i < SPU_VOICES; i++) {
         if (works[i].active && matches(&works[i], rq)) {
             works[i].lfo_pitch.state = 0;
@@ -383,6 +390,7 @@ void cse_drv_bank_volume(int bank, int vol)
 {
     int i, v = vol ? vol * 0x3FFF / 0x7F : 0;
 
+    snd_settle();
     if (bank == 0xFF) {
         master = (int16_t)v;
     } else {
@@ -395,11 +403,13 @@ void cse_drv_bank_volume(int bank, int vol)
 
 void cse_drv_mono(int on)
 {
+    snd_settle();
     mono = on;
 }
 
 void cse_drv_force_stereo(int on)
 {
+    snd_settle();
     stereo = on;
 }
 

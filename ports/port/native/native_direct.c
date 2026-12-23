@@ -9,6 +9,7 @@
 #include "gs.h"
 #include "gs_gpu.h"
 #include "host.h"
+#include "clay_xform.h"
 #include "native.h"
 #include "../sys/prof.h"
 
@@ -471,6 +472,9 @@ static void dma_chain(int channel, const void *tagp, int tte, int tie)
         }
         if (!gs_sends_off) {
             send(channel, data, (int)qwc);
+            if (id == 5 && channel == 1 && native_clay_chain(next)) { /* (a material's strips, drawn at once) */
+                next = stack[--sp];
+            }
         }
         if (next == NULL || (tag[0] >> 31 && tie)) {
             return;

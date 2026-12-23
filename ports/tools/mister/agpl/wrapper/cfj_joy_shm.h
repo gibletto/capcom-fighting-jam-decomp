@@ -8,7 +8,8 @@
 // Version 2 adds pad_turns at the end, the old fields where they were; version 3 the OSD's Pause and its Game
 // settings page after it: the game publishes each setting (set_value, and set_running as this run started with it)
 // and is the one that writes cfj.cfg, the wrapper asks it to turn one (set_ask). Version 4 the Netplay page: the
-// output's refresh from the wrapper, the session's state from the game (net_*), and Leave while it connects.
+// output's refresh from the wrapper, the session's state from the game (net_*), and Leave (net_cancel). Version 5 the
+// online lobby asked for.
 #ifndef CFJ_JOY_SHM_H
 #define CFJ_JOY_SHM_H
 
@@ -16,7 +17,7 @@
 
 #define CFJ_JOY_SHM_PATH    "/dev/shm/cfj-joy"
 #define CFJ_JOY_SHM_MAGIC   0x4A464321u   /* "!CFJ" */
-#define CFJ_JOY_SHM_VERSION 4
+#define CFJ_JOY_SHM_VERSION 5
 #define CFJ_JOY_PLAYERS     2
 
 enum {
@@ -67,7 +68,8 @@ typedef struct {
 	uint32_t net_serial;             // one more each time the game changes net_text or net_code
 	char     net_text[96];           // what the session does now (connecting), or why it couldn't start or ended
 	char     net_code[28];           // the room code while hosting, "" until there is one
-	uint32_t net_cancel;             // one more each time the OSD's Leave is chosen while it connects
+	uint32_t net_cancel;             // one more each time the OSD's Leave is chosen
+	uint32_t lobby_asked;            // one more each time the OSD's Play online is chosen (version 5)
 } CfjJoyShm;
 
 #define CFJ_RESTART_EXIT 21          // the game asked to be started again (a version change from its menu)

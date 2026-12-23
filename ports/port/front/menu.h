@@ -78,6 +78,7 @@ typedef struct {
 void menu_init(const MENU_HOOKS *hooks);
 int menu_active(void);
 void menu_open(int player);
+void menu_open_netplay(void); /* at its NETPLAY page, as the lobby is left */
 /* the note at the start: a newer release is out; now: UPDATE NOW picked in it (tests) */
 void menu_open_update(int now);
 void menu_close(void);

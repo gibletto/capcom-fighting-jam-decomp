@@ -21,6 +21,8 @@ uint16_t mister_controls_read(int pl, uint32_t held);
 int mister_menu_input(const uint32_t held[2], int asked);
 /* MISTER_RESTART or MISTER_EXIT once chosen, else MISTER_GO_ON */
 int mister_menu_go(void);
+/* the netplay session chosen (mister_net.h's MISTER_NET_HOST or MISTER_NET_JOIN_LAN), once; else 0 */
+int mister_menu_session(void);
 /* the menu's frame, 640 by 448, while it's open; else NULL */
 const uint32_t *mister_menu_frame(void);
 /* the volume set (and kept in cfj.cfg); the filter and stereo taken again from cfj.cfg (the OSD's settings page) */

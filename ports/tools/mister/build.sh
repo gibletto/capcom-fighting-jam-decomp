@@ -63,6 +63,6 @@ MSYS_NO_PATHCONV=1 docker run --rm -i -e SOURCE_DATE_EPOCH -e WRAPPER=/hps/MiSTe
     -v "$(host "$out"):/out" -w / cfj-bullseye-armhf sh -c \
     "tar -xf - && cd port &&
      cmake -S . -B $build -G Ninja -DCMAKE_TOOLCHAIN_FILE=port/cmake/mister.cmake -DCMAKE_BUILD_TYPE= \
-        -DCFJ_DECOMP=/decomp -DCFJ_GPU_SDK=/sdk -DCFJ_PGO=none -DCFJ_PGO_DIR= > /dev/null &&
+        -DCFJ_DECOMP=/decomp -DCFJ_GPU_SDK=/sdk -DCFJ_PGO=none -DCFJ_PGO_DIR= -DCFJ_VERSION=$v > /dev/null &&
      { NINJA_CHECK_QUIET=1 sh tools/ninja_check.sh $build; r=\$?; cp $build/ninja.log /log/; [ \$r = 0 ]; } &&
      sh tools/mister/package.sh $v $build /out" < "$tree/tree.tar"

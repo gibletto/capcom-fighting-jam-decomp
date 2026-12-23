@@ -16,6 +16,7 @@ ports/port/ext/gekkonet/include/private/compression.h	gibletto/cvs2-naomi-dc	por
 ports/port/ext/gekkonet/include/private/event.h	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/include/private/event.h		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/include/private/gekko_types.h	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/include/private/gekko_types.h		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/include/private/input.h	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/include/private/input.h		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
+ports/port/ext/gekkonet/include/private/log.h	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/include/private/log.h		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/include/private/net.h	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/include/private/net.h		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/include/private/replay.h	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/include/private/replay.h		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/include/private/session/game_session.h	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/include/private/session/game_session.h		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
@@ -30,6 +31,7 @@ ports/port/ext/gekkonet/src/event.cpp	gibletto/cvs2-naomi-dc	ports/port/ext/gekk
 ports/port/ext/gekkonet/src/game_session.cpp	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/src/game_session.cpp		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/src/gekkonet.cpp	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/src/gekkonet.cpp		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/src/input.cpp	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/src/input.cpp		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
+ports/port/ext/gekkonet/src/log.cpp	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/src/log.cpp		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/src/net.cpp	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/src/net.cpp		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/src/player.cpp	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/src/player.cpp		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
 ports/port/ext/gekkonet/src/replay.cpp	gibletto/cvs2-naomi-dc	ports/port/ext/gekkonet/src/replay.cpp		taken as the other port has it: GekkoNet, with the local changes in its VERSION.txt
@@ -164,6 +166,7 @@ ports/port/sys/coro_win32.c	gibletto/cvs2-naomi-dc	ports/port/sys/coro_win32.c		
 ports/port/sys/set_zip.c	gibletto/cvs2-naomi-dc	ports/port/naomi/naomi_zip.c		taken: MAME's zip of a set, for the arcade's security card; renamed (naomi_zip to set_zip)
 ports/port/tools/art.py	gibletto/cvs2-naomi-dc	ports/port/tools/art.py		adapted: this game's logo and icon alone, as the Windows icon, the 3DS's icon and banner, and the launcher's logo as C
 ports/port/tools/check_3dsx.py	gibletto/cvs2-naomi-dc	ports/port/tools/check_3dsx.py		taken as it is: the 3dsx's relocations the Homebrew Launcher refuses
+ports/port/tools/libs_check.py	gibletto/cvs2-naomi-dc	ports/tools/maint/libs_check.py		adapted: its place in this tree
 ports/port/tools/gpu_shaders.sh	gibletto/cvs2-naomi-dc	ports/port/tools/gpu_shaders.sh		adapted: this port's one shader, port/gpu/gpu_gs.hlsl, as DXBC and SPIR-V (no exact-edges or count variants)
 .github/notes.sh	gibletto/cvs2-naomi-dc	.github/notes.sh		adapted: this game's Windows, Linux and 3DS packages and their data; no QR code, PSP or MiSTer yet
 .github/pkg_check.sh	gibletto/cvs2-naomi-dc	.github/pkg_check.sh		adapted: game data looked for too

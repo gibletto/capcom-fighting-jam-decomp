@@ -39,8 +39,9 @@ start, and offers to install that when it's newer (`port/pc/update_check.c`, `up
 - CI takes the version from the tag (a leading `v` dropped), or the commit's short hash when there's no tag. The
   build scripts, `tools/windows/build.sh VERSION OUTDIR` and `tools/linux/build.sh` (`dev` for none), pass it on.
 - The 3DS and PSP have no update check, so their builds take no version. It's only in their packages' names.
-- The MiSTer's programs take none either. `tools/mister/package.sh VERSION` writes it to `games/cfj/VERSION`, and
-  `cfj_update` (`tools/mister/cfj_setup.sh --update`) compares that with the version in the newest release's
+- The MiSTer's programs take it for the lobby, which pairs only players of one version; they make no update check.
+  `tools/mister/package.sh VERSION` stops if a program lacks it, and writes it to `games/cfj/VERSION`. `cfj_update`
+  (`tools/mister/cfj_setup.sh --update`) compares that with the version in the newest release's
   `cfj-mister-VERSION.tar.gz`.
 
 ## The MiSTer package

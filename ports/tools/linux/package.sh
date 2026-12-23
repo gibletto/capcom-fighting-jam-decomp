@@ -19,6 +19,10 @@ for f in cfj cfj_arcade cfj_us cfj_jp cfj_eu libSDL3.so.0; do
 done
 # the exact renderer's programs (cfj.cfg's renderer exact or soft), in a folder of their own beside them
 [ ! -d "$s/exact" ] || mv "$s/exact" "$app/"
+# (the lobby pairs players of one version, and the update check compares it)
+for f in "$app"/cfj_*; do
+    grep -aqF "$v" "$f" || { echo "package.sh: $(basename "$f") wasn't built as $v" >&2; exit 1; }
+done
 [ -f "$app/cfj" ] && [ -f "$app/libSDL3.so.0" ] || { echo "package.sh: no launcher or SDL in $build's install"; exit 1; }
 # SDL's Wayland needs libxkbcommon, which SteamOS lacks in 32 bits; SDL loads it from its own folder first
 cp -L /usr/lib/i386-linux-gnu/libxkbcommon.so.0 "$app/libxkbcommon.so.0"

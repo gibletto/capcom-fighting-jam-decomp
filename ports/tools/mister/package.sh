@@ -12,6 +12,10 @@ build=$(cd "$build" && pwd)
 wrapper=${WRAPPER:-$port/build-mister-hps/MiSTer_CFJ}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
+# (the lobby pairs players of one version: a program without it would find nobody)
+for m in arcade us jp eu; do
+    grep -aqF "$v" "$build/cfj_mister_$m" || { echo "package.sh: cfj_mister_$m wasn't built as $v" >&2; exit 1; }
+done
 name=cfj-mister-$v
 stage=$(mktemp -d)
 s=$stage/$name

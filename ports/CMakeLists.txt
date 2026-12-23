@@ -375,7 +375,8 @@ endif()
 enable_language(CXX)
 set(GEKKONET ${PORT}/ext/gekkonet)
 add_library(gekkonet STATIC ${GEKKONET}/src/backend.cpp ${GEKKONET}/src/event.cpp ${GEKKONET}/src/game_session.cpp
-            ${GEKKONET}/src/gekkonet.cpp ${GEKKONET}/src/input.cpp ${GEKKONET}/src/net.cpp ${GEKKONET}/src/player.cpp
+            ${GEKKONET}/src/gekkonet.cpp ${GEKKONET}/src/input.cpp ${GEKKONET}/src/log.cpp ${GEKKONET}/src/net.cpp
+            ${GEKKONET}/src/player.cpp
             ${GEKKONET}/src/replay.cpp ${GEKKONET}/src/replay_session.cpp ${GEKKONET}/src/spectator_session.cpp
             ${GEKKONET}/src/storage.cpp ${GEKKONET}/src/stress_session.cpp ${GEKKONET}/src/sync.cpp)
 target_compile_features(gekkonet PRIVATE cxx_std_20)

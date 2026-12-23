@@ -63,7 +63,7 @@ zstd's `LICENSE` as their releases have them, dr_flac's in its header.
 
 `port/ext/gekkonet` is [GekkoNet](https://github.com/HeatXD/GekkoNet) (BSD-2-Clause), with zpp_bits (MIT), for
 netplay's sessions; it has local changes, listed in its `VERSION.txt`. `port/ext/monocypher` is
-[Monocypher](https://monocypher.org) (BSD-2-Clause or CC0), for netplay's encryption and
+[Monocypher](https://monocypher.org) 4.0.3 (BSD-2-Clause or CC0), for netplay's encryption and
 the MiSTer updates' signatures.
 
 Capcom Fighting Jam, Capcom Fighting Evolution and Capcom are trademarks of Capcom. This project is not

@@ -61,7 +61,8 @@ right change it, and L and R turn the page. Cross selects, circle closes, triang
 | page | what |
 |---|---|
 | CONTROLS | each action's buttons: cross on a row sets it and the rows below it in turn, from the next button pressed (hold SELECT to skip one, hold START to finish) |
-| SETTINGS | the sound (on or off) and its volume; on the arcade, the TEST MENU switch; EXIT THE GAME |
+| SETTINGS | the menu's language, English or Japanese (Square changes it too); on the arcade, the TEST MENU switch; EXIT THE GAME |
+| SOUND | the sound (on or off) and its volume |
 | DISPLAY | the renderer: `gu` (the PSP's graphics chip, the default) or `soft` (the reference renderer, very slow); the picture: `aspect` (4:3, with bars at the sides) or `stretch` (the whole screen) |
 
 A setting marked * takes effect from the next start. Everything is kept in `cfj.cfg`.

@@ -15,6 +15,7 @@
 #include "host.h"
 #include "menu.h"
 #include "menu_look.h"
+#include "menu_words.h"
 #include "mister_audio.h"
 #include "mister_lobby.h"
 #include "mister_menu.h"
@@ -166,17 +167,18 @@ static const char *const net_delays[] = { "auto", "auto_delay", "auto_rollback",
                                           "7", "8", "9", "10" };
 static const char *const net_shows[] = { "all", "ping", "names", "off" };
 
-enum { ROW_SOUND, ROW_STEREO, ROW_VOLUME, ROW_FILTER, ROW_TEST, ROW_RESTART, ROW_EXIT, ROW_LOBBY, ROW_HOST, ROW_JOIN_LAN, ROW_NET_MODE,
-       ROW_NET_DELAY, ROW_NET_STATS };
+enum { ROW_SOUND, ROW_STEREO, ROW_VOLUME, ROW_FILTER, ROW_WORDS, ROW_TEST, ROW_RESTART, ROW_EXIT, ROW_LOBBY, ROW_HOST,
+       ROW_JOIN_LAN, ROW_NET_MODE, ROW_NET_DELAY, ROW_NET_STATS };
 enum { ASK_TEST = 1, ASK_RESTART, ASK_EXIT, ASK_LOBBY, ASK_HOST, ASK_JOIN_LAN };
 
 #define WORDS(w) w, (int)(sizeof w / sizeof w[0])
 static const MENU_ROW rows[] = {
     { ROW_FILTER, MENU_PAGE_DISPLAY, "FILTER", "SCREEN", LOOK_SCREEN, "filter", WORDS(filters) },
-    { ROW_SOUND, MENU_PAGE_SETTINGS, "SOUND*", "SOUND", LOOK_SOUND, "sound", WORDS(sounds), MENU_NEXT_START },
-    { ROW_STEREO, MENU_PAGE_SETTINGS, "STEREO", NULL, 0, "stereo", WORDS(stereos) },
-    { ROW_VOLUME, MENU_PAGE_SETTINGS, "VOLUME", NULL, 0, NULL, NULL, 0, MENU_METER },
-    { ROW_TEST, MENU_PAGE_SETTINGS, "TEST MENU", "GAME", LOOK_GAME, NULL, NULL, 0, MENU_DO, ASK_TEST },
+    { ROW_SOUND, MENU_PAGE_SOUND, "SOUND*", "SOUND", LOOK_SOUND, "sound", WORDS(sounds), MENU_NEXT_START },
+    { ROW_STEREO, MENU_PAGE_SOUND, "STEREO", NULL, 0, "stereo", WORDS(stereos) },
+    { ROW_VOLUME, MENU_PAGE_SOUND, "VOLUME", NULL, 0, NULL, NULL, 0, MENU_METER },
+    { ROW_WORDS, MENU_PAGE_SETTINGS, words_row, "GAME", LOOK_GAME },
+    { ROW_TEST, MENU_PAGE_SETTINGS, "TEST MENU", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_TEST },
     { ROW_RESTART, MENU_PAGE_SETTINGS, "RESTART THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_RESTART },
     { ROW_EXIT, MENU_PAGE_SETTINGS, "EXIT THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_EXIT },
     { ROW_LOBBY, MENU_PAGE_NETPLAY, "PLAY ONLINE", "PLAY", LOOK_NETPLAY, NULL, NULL, 0, MENU_DO, ASK_LOBBY },
@@ -208,6 +210,9 @@ static const char *value(int id, char *buf, size_t size)
         snprintf(buf, size, "%3d", volume); /* three wide, so the meter after it stays put */
         return buf;
     }
+    if (id == ROW_WORDS) {
+        return words_own(words_japanese());
+    }
     if (id == ROW_LOBBY) {
         return "FIND SOMEONE TO PLAY";
     }
@@ -237,6 +242,8 @@ static void turn(int id, int way)
 {
     if (id == ROW_VOLUME) {
         set_volume((volume + 2) / 5 * 5 + way * 5);
+    } else if (id == ROW_WORDS) {
+        words_turn();
     }
 }
 
@@ -326,6 +333,7 @@ void mister_menu_init(void)
         snd_force_stereo(1);
     }
     controls_load();
+    words_offer(0);
     menu_init(&hooks);
 }
 
@@ -380,7 +388,7 @@ int mister_menu_input(const uint32_t held[2], int asked)
     } nav[] = {
         { B(UP), MENU_UP },     { B(DOWN), MENU_DOWN },       { B(LEFT), MENU_LEFT },        { B(RIGHT), MENU_RIGHT },
         { B(CROSS), MENU_OK },  { B(CIRCLE), MENU_BACK },     { B(TRIANGLE), MENU_RESET },   { B(L1), MENU_PAGE_BACK },
-        { B(R1), MENU_PAGE_ON },
+        { B(R1), MENU_PAGE_ON },  { B(SQUARE), MENU_LANGUAGE },
     };
     static uint32_t was[2];
     uint32_t down[2], up[2];

@@ -49,6 +49,11 @@ GPU](https://github.com/catallo/pinedra-gpu): its core (GPL 3) and its driver an
 package carries. Each package has this file, the GNU AGPL-3.0 as `LICENSE.txt`, and the licenses of the libraries in
 it in `licenses/`.
 
+The menus' Japanese letters (`port/front/menu_font_ja.inc`) are from M+ BITMAP FONTS 2.2.4, Copyright 2002-2005 COZ
+(Debian's xfonts-mplus, `mplus_j10r.bdf`). Its licence: "Unlimited permission is granted to use, copy, and distribute
+it, with or without modification, either commercially and noncommercially. THESE FONTS ARE PROVIDED "AS IS" WITHOUT
+WARRANTY."
+
 `port/gpu/gpu_gs_shaders.h` is compiled shader code, built from `port/gpu/gpu_gs.hlsl` with the Windows SDK's
 fxc and with [DirectXShaderCompiler](https://github.com/microsoft/DirectXShaderCompiler) (University of
 Illinois/NCSA and MIT licenses). Neither is shipped or linked, and their licenses don't cover what they compile.

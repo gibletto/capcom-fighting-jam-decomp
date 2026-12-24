@@ -314,11 +314,11 @@ static void test_stall(void)
    runs */
 static int menu_test_step(int frame)
 {
-    static const char *const names[] = { "menu_1.bmp", "menu_2.bmp", "menu_3.bmp" };
+    static const char *const names[] = { "menu_1.bmp", "menu_2.bmp", "menu_3.bmp", "menu_4.bmp", "menu_5.bmp" };
     int k = frame - menu_test;
     const uint32_t *f;
 
-    if (menu_test < 0 || k < 0 || k > 3) {
+    if (menu_test < 0 || k < 0 || k > MENU_PAGES) {
         return 0;
     }
     if (k == 0) {
@@ -337,7 +337,7 @@ static int menu_test_step(int frame)
     if (k == 1) {
         window_shot = "menu_window.bmp";
     }
-    if (k < 3) {
+    if (k < MENU_PAGES) {
         menu_button(MENU_PAGE_ON);
     } else {
         menu_close();

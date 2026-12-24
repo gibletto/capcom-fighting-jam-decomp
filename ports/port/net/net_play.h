@@ -71,7 +71,8 @@ int net_port(void);                     /* the host's UDP port (0 when joining) 
 const char* net_peer(void);             /* the other side's IP:PORT, "" until known */
 int net_relayed(void);                  /* through a relay: hosting on one (net_relay), or the lobby's */
 int net_lane(const char* relay, const char* ticket);   /* before net_start: both sides through the lobby's relay
-                                           (lobby_relay.h) at NAME:PORT; 0 when they're no good */
+                                           (lobby_relay.h) at NAME:PORT; 0 when they're no good.
+                                           A ticket of two words is a login for a TURN service there (lobby_turn.h) */
 void net_port_told(void);               /* before net_start: the joiner is told the host's port, so any does when its
                                            own is taken */
 int net_open_way(const char* code);     /* the host, while waiting: the other side's code; 0 when it isn't one */

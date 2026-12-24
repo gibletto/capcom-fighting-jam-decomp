@@ -5,7 +5,7 @@
 - `port/front/` is the part every platform shares, in plain C with no SDL:
   - `front.h`, `front_config.c`: cfj.cfg (read, the template, a setting changed in place through
     `host_save_file`) and the versions' table;
-  - `menu.c`: the in-game menu (CONTROLS, SETTINGS, DISPLAY, NETPLAY where the platform has rows for it, the
+  - `menu.c`: the in-game menu (CONTROLS, SETTINGS, DISPLAY, SOUND, NETPLAY where the platform has rows for it, the
     update note), worked by logical buttons (`menu_button`) and a pointer (`menu_point`, `menu_wheel`: a mouse or
     a touch screen), drawn into the platform's ARGB buffer of any size: the full look from 640x448, the half
     below it (320x240 for the 3DS's bottom screen, 480x272 for the PSP). Its rows and their values come from the
@@ -18,6 +18,8 @@
   - `pc_start.c`: the versions as programs of their own, the relaunch, the window's place, and the PC's own
     settings;
   - `pc_screen.c`: the start screen;
+  - `menu_words.c`: the menus' words in Japanese, found by their English. After changing one, run
+    `port/tools/menu_font_ja.py` with M+'s `mplus_j10r.bdf`: it writes `menu_font_ja.inc`, the letters they use.
   - `pc_menu.c`, `pc_input.c`: the PC's rows and hooks for F1's menu, its keys, controllers and mouse as the
     menu's buttons and pointer, and the controls;
   - `pc_front.c`: what `pc_main.c` calls each frame;

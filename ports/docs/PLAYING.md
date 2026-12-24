@@ -46,9 +46,12 @@ Gamepads work too: the first is player 1, the second player 2, with the punches 
 one and the right shoulder, and the kicks on the bottom, right and right trigger. F1's CONTROLS changes any of
 them, for keys and pads alike.
 
-- F1 opens the menu and holds the game: CONTROLS, SETTINGS (sound, the version, the memory card, the test menu,
-  restarting), DISPLAY (renderer, resolution, scaling, filter, full screen, vsync) and NETPLAY (the online
-  lobby, hosting and joining: see NETPLAY.md). A setting marked * takes effect at the next start.
+- F1 opens the menu and holds the game: CONTROLS, SETTINGS (the menus' language, the version, the memory
+  card, the test menu, restarting), DISPLAY (renderer, resolution, scaling, filter, full screen, vsync), SOUND and
+  NETPLAY (the online lobby, hosting and joining: see NETPLAY.md). A setting marked * takes effect at the next start.
+- The menus and the lobby are in English or Japanese. F5, or Y on a pad, changes the language; the way to the other
+  one is at the top right, in its own words, and can be clicked. They start in the computer's language
+  (`menu_language` in `cfj.cfg`: `en`, `ja` or `auto`).
 - F2 is the arcade's test switch, 9 its service button.
 - F11 or Alt+Enter switches full screen, P pauses, F12 saves the picture (with F1's menu open, the menu), Esc
   quits.
@@ -74,7 +77,7 @@ changes most of them. The others:
 ## Updates
 
 On Windows and Linux the game checks GitHub once a day for a newer release. If there is one, it asks when the game
-starts: UPDATE NOW, LATER, or DON'T REMIND ME. F1 also shows it at the top right, whatever you picked: press up from a
+starts: UPDATE NOW, LATER, or DON'T REMIND ME. F1 also shows it near the top right (on CONTROLS, at the bottom), whatever you picked: press up from a
 tab's top row to reach it, or click it.
 
 UPDATE NOW downloads the release, checks its signature, installs it over this copy, and restarts the game. Your

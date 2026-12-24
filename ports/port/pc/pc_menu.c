@@ -12,6 +12,7 @@
 #include "host.h"
 #include "menu.h"
 #include "menu_look.h"
+#include "menu_words.h"
 #include "net_code.h"
 #include "net_opts.h"
 #include "net_play.h"
@@ -46,7 +47,7 @@ static const char *const net_shows[] = { "all", "ping", "names", "off" };
 
 enum {
     ROW_RENDERER, ROW_RESOLUTION, ROW_SCALE, ROW_FILTER, ROW_CRTC, ROW_FULL, ROW_VSYNC, ROW_SOUND, ROW_OUTPUT,
-    ROW_STEREO, ROW_VOLUME, ROW_VERSION, ROW_CARD, ROW_TEST, ROW_RESTART, ROW_UPDATE, ROW_DONE, ROW_EXIT,
+    ROW_STEREO, ROW_VOLUME, ROW_VERSION, ROW_CARD, ROW_TEST, ROW_RESTART, ROW_UPDATE, ROW_DONE, ROW_EXIT, ROW_WORDS,
     ROW_ONLINE, ROW_HOST, ROW_JOIN_LAN, ROW_JOIN_COPIED, ROW_PEER, ROW_PING, ROW_CODE, ROW_LEAVE, ROW_NET_MODE, ROW_NET_DELAY,
     ROW_NET_STATS
 };
@@ -61,11 +62,12 @@ static const MENU_ROW rows[] = {
     { ROW_CRTC, MENU_PAGE_DISPLAY, "CRTC", NULL, 0, "crtc", WORDS(crtcs) },
     { ROW_FULL, MENU_PAGE_DISPLAY, "FULL SCREEN" },
     { ROW_VSYNC, MENU_PAGE_DISPLAY, "VSYNC*", NULL, 0, "vsync", WORDS(syncs), MENU_NEXT_START },
-    { ROW_SOUND, MENU_PAGE_SETTINGS, "SOUND*", "SOUND", LOOK_SOUND, "sound", WORDS(sounds), MENU_NEXT_START },
-    { ROW_OUTPUT, MENU_PAGE_SETTINGS, "OUTPUT" },
-    { ROW_STEREO, MENU_PAGE_SETTINGS, "STEREO", NULL, 0, "stereo", WORDS(stereos) },
-    { ROW_VOLUME, MENU_PAGE_SETTINGS, "VOLUME", NULL, 0, NULL, NULL, 0, MENU_METER },
-    { ROW_VERSION, MENU_PAGE_SETTINGS, "VERSION*", "GAME", LOOK_GAME, NULL, NULL, 0, MENU_NEXT_START },
+    { ROW_SOUND, MENU_PAGE_SOUND, "SOUND*", "SOUND", LOOK_SOUND, "sound", WORDS(sounds), MENU_NEXT_START },
+    { ROW_OUTPUT, MENU_PAGE_SOUND, "OUTPUT" },
+    { ROW_STEREO, MENU_PAGE_SOUND, "STEREO", NULL, 0, "stereo", WORDS(stereos) },
+    { ROW_VOLUME, MENU_PAGE_SOUND, "VOLUME", NULL, 0, NULL, NULL, 0, MENU_METER },
+    { ROW_WORDS, MENU_PAGE_SETTINGS, words_row, "GAME", LOOK_GAME },
+    { ROW_VERSION, MENU_PAGE_SETTINGS, "VERSION*", NULL, 0, NULL, NULL, 0, MENU_NEXT_START },
     { ROW_CARD, MENU_PAGE_SETTINGS, "MEMORY CARD", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_CARD },
     { ROW_TEST, MENU_PAGE_SETTINGS, "TEST MENU", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_TEST },
     { ROW_RESTART, MENU_PAGE_SETTINGS, "RESTART THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_RESTART },
@@ -239,13 +241,13 @@ static const char *value(int id, char *buf, size_t size)
     case ROW_RESOLUTION: {
         const char *v = config_word("resolution", resolutions, 9);
 
-        snprintf(buf, size, "%s%s%s", v, v == resolutions[0] ? "" : "x",
-                 front_renderer() == RENDERER_SOFT ? "  (GPU AND GL)" : "");
+        snprintf(buf, size, "%s%s%s", tr(v), v == resolutions[0] ? "" : "x",
+                 front_renderer() == RENDERER_SOFT ? tr("  (GPU AND GL)") : "");
         return buf;
     }
     case ROW_CRTC:
-        snprintf(buf, size, "%s%s", config_word("crtc", crtcs, 2),
-                 front_renderer() == RENDERER_SOFT ? "" : "  (SOFT ONLY)");
+        snprintf(buf, size, "%s%s", tr(config_word("crtc", crtcs, 2)),
+                 front_renderer() == RENDERER_SOFT ? "" : tr("  (SOFT ONLY)"));
         return buf;
     case ROW_FULL:
         return front_is_fullscreen() ? "on" : "off";
@@ -257,7 +259,9 @@ static const char *value(int id, char *buf, size_t size)
         snprintf(buf, size, "%3d", front_volume()); /* three wide, so the meter after it stays put */
         return buf;
     case ROW_VERSION:
-        return front_programs[version()].label;
+        return tr_in("edition", front_programs[version()].label);
+    case ROW_WORDS:
+        return words_own(words_japanese());
     case ROW_CARD:
         return off(id) ? "(PS2 ONLY)" : "IMPORT A PCSX2 CARD...";
     case ROW_TEST:
@@ -269,26 +273,26 @@ static const char *value(int id, char *buf, size_t size)
     case ROW_NET_STATS:
         return net_opt_stats_name();
     case ROW_HOST:
-        snprintf(buf, size, "ON PORT %d", host_port());
+        snprintf(buf, size, tr("ON PORT %d"), host_port());
         return buf;
     case ROW_JOIN_LAN:
         return "THE FIRST HOST ON THIS NETWORK";
     case ROW_JOIN_COPIED:
         return off(id) ? "COPY THE HOST'S CODE OR IP:PORT" : pc_menu_copied();
     case ROW_PEER:
-        snprintf(buf, size, "%s %s", net_hosting() ? "HOSTING," : "JOINED,",
-                 net_peer()[0] != 0 ? net_peer() : "WAITING");
+        snprintf(buf, size, tr(net_hosting() ? "HOSTING, %s" : "JOINED, %s"),
+                 net_peer()[0] != 0 ? net_peer() : tr("WAITING"));
         return buf;
     case ROW_PING:
         if (net_ping() >= 0) {
-            snprintf(buf, size, "%d MS, DELAY %d, %s", net_ping(), net_delay(),
-                     net_lockstep() ? "DELAY-BASED" : "ROLLBACK");
+            snprintf(buf, size, tr("%d MS, DELAY %d, %s"), net_ping(), net_delay(),
+                     tr(net_lockstep() ? "DELAY-BASED" : "ROLLBACK"));
         } else {
             snprintf(buf, size, "-");
         }
         return buf;
     case ROW_CODE:
-        snprintf(buf, size, "%s   COPY", net_code());
+        snprintf(buf, size, tr("%s   COPY"), net_code());
         return buf;
     }
     return NULL;
@@ -308,6 +312,9 @@ static void turn(int id, int way)
         break;
     case ROW_VERSION:
         change_version(way);
+        break;
+    case ROW_WORDS:
+        words_turn();
         break;
     case ROW_UPDATE:
         update_remind_set(!update_remind());
@@ -477,10 +484,21 @@ static void remind_off(void)
     update_remind_set(0);
 }
 
+/* the computer's first language is Japanese */
+static int system_japanese(void)
+{
+    SDL_Locale **l = SDL_GetPreferredLocales(NULL);
+    int ja = l != NULL && l[0] != NULL && strcmp(l[0]->language, "ja") == 0;
+
+    SDL_free(l);
+    return ja;
+}
+
 void pc_menu_init(void)
 {
     static MENU_HOOKS h;
 
+    words_offer(!front_test_run && system_japanese());
     h = hooks;
     h.remind_off = remind_off;
     h.cannot = update_cannot;
@@ -588,6 +606,8 @@ int menu_event(const SDL_Event *e)
             menu_button(MENU_RESET);
         } else if ((k == SDL_SCANCODE_ESCAPE || k == SDL_SCANCODE_F1) && !e->key.repeat) {
             menu_button(MENU_BACK);
+        } else if (k == SDL_SCANCODE_F5 && !e->key.repeat) {
+            menu_button(MENU_LANGUAGE);
         }
     } else if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         static const int buttons[][2] = {
@@ -595,7 +615,7 @@ int menu_event(const SDL_Event *e)
             { SDL_GAMEPAD_BUTTON_DPAD_UP, MENU_UP },               { SDL_GAMEPAD_BUTTON_DPAD_DOWN, MENU_DOWN },
             { SDL_GAMEPAD_BUTTON_DPAD_LEFT, MENU_LEFT },           { SDL_GAMEPAD_BUTTON_DPAD_RIGHT, MENU_RIGHT },
             { SDL_GAMEPAD_BUTTON_SOUTH, MENU_OK },                 { SDL_GAMEPAD_BUTTON_WEST, MENU_RESET },
-            { SDL_GAMEPAD_BUTTON_EAST, MENU_BACK },
+            { SDL_GAMEPAD_BUTTON_EAST, MENU_BACK },                 { SDL_GAMEPAD_BUTTON_NORTH, MENU_LANGUAGE },
         };
         size_t i;
 

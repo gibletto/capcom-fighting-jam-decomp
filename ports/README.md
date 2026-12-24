@@ -196,8 +196,9 @@ compare the whole state. Two that don't (Windows with Linux) compare the game's 
 the fighters'. The build id is a hash of the sources (`port/tools/game_id.py`), so every platform built from one
 tree plays the others.
 
-`port/net/lobby.c` is the online lobby's client (its connection in `lobby_link.c`, the relay in `lobby_relay.c`, a
-match's result in `lobby_report.c` and `net_report.c`), drawn by `port/front/lobby_view.c`.
+`port/net/lobby.c` is the online lobby's client (its connection in `lobby_link.c`, a match's result in
+`lobby_report.c` and `net_report.c`), drawn by `port/front/lobby_view.c`. `lobby_turn.c` takes a match through a TURN
+service (`net_turn.c` is the client), and `lobby_relay.c` through the lobby's own relay.
 
 **The front end.** `port/front` is shared by every platform. `docs/FRONT_END.md` describes it, and how to drive a
 window in a test. `docs/OSC.md` covers sending the fight's state as OSC messages.

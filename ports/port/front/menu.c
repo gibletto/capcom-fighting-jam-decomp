@@ -1,5 +1,5 @@
 /*
- * menu.c  The in-game menu on tabs: CONTROLS (each player's controls), SETTINGS and DISPLAY (the platform's rows, in
+ * menu.c  The in-game menu on tabs: CONTROLS (each player's controls), SETTINGS, DISPLAY and SOUND (the platform's rows, in
  * groups). A newer release shows at the top on every tab, and its note can open over the rest. Drawn in
  * menu_look.c's look at full size (640 by 448 and up) or half; no allocation, nothing read or written but through
  * the hooks and cfj.cfg's table
@@ -12,6 +12,7 @@
 #include "menu.h"
 #include "menu_font.h"
 #include "menu_look.h"
+#include "menu_words.h"
 
 enum { ROWS_MOST = 48, LIST_MOST = 64 };
 
@@ -23,6 +24,7 @@ static int line_h;
 
 #define CW (6 * k)
 #define CH (9 * k)
+#define TALL (11 * k) /* a line of Japanese */
 #define LEFT (16 * k)
 #define TOP (8 * k)
 #define BOX_LEFT (LEFT - 5 * k)
@@ -31,13 +33,11 @@ enum { VALUE = 14 };
 
 static void draw_text(int col, int line, const char *s, uint32_t color)
 {
+    char fits[200];
     int x = LEFT + col * CW;
 
-    for (; *s != 0 && x + CW <= dst_w - LEFT / 2; s++, x += CW) {
-        char c[2] = { *s, 0 };
-
-        menu_text(dst, dst_w, dst_h, x, TOP + line * line_h, c, color, k);
-    }
+    snprintf(fits, sizeof fits, "%.*s", menu_clip(s, dst_w - LEFT / 2 - x, k), s);
+    menu_text(dst, dst_w, dst_h, x, TOP + line * line_h, fits, color, k);
 }
 
 /* ---- the rows: CONTROLS' are 0 to actions (DEFAULT CONTROLS); the others index hk->rows ---- */
@@ -190,20 +190,21 @@ int menu_changes_waiting(void)
 static const char *setting(int a, char *buf, size_t size)
 {
     const char *v = hk->value != NULL ? hk->value(R(a)->id, buf, size) : NULL;
-    int fit = (dst_w - LEFT - LEFT / 2) / CW - VALUE - 4;
-    size_t i;
+    int fit = dst_w - LEFT - LEFT / 2 - (VALUE + 4) * CW;
+    size_t i, cut;
 
     if (v == NULL) {
         snprintf(buf, size, "%s",
-                 R(a)->key != NULL && has_value(a) ? config_word(R(a)->key, R(a)->words, R(a)->words_n) : "");
+                 R(a)->key != NULL && has_value(a) ? tr(config_word(R(a)->key, R(a)->words, R(a)->words_n)) : "");
     } else if (v != buf) {
-        snprintf(buf, size, "%s", v);
+        snprintf(buf, size, "%s", tr(v));
     }
     for (i = 0; buf[i] != 0; i++) {
         buf[i] = buf[i] >= 'a' && buf[i] <= 'z' ? buf[i] - 'a' + 'A' : buf[i];
     }
-    if (has_value(a) && fit >= 3 && (size_t)fit < size && strlen(buf) > (size_t)fit) {
-        strcpy(buf + fit - 2, "..");
+    if (has_value(a) && buf[menu_clip(buf, fit, k)] != 0) {
+        cut = (size_t)menu_clip(buf, fit - 2 * CW, k);
+        snprintf(buf + cut, size - cut, "..");
     }
     return buf;
 }
@@ -239,10 +240,10 @@ int menu_capturing(void)
 
 /* ---- the drawing: each group in a box of its colour, its name in the box's top line ---- */
 
-static const char *const page_names[MENU_PAGES] = { "CONTROLS", "SETTINGS", "DISPLAY", "NETPLAY" };
-static const uint32_t page_accents[MENU_PAGES] = { LOOK_CONTROLS, LOOK_SOUND, LOOK_SCREEN, LOOK_NETPLAY };
+static const char *const page_names[MENU_PAGES] = { "CONTROLS", "SETTINGS", "DISPLAY", "SOUND", "NETPLAY" };
+static const uint32_t page_accents[MENU_PAGES] = { LOOK_CONTROLS, LOOK_GAME, LOOK_SCREEN, LOOK_SOUND, LOOK_NETPLAY };
 static int tab_left[MENU_PAGES], tab_right[MENU_PAGES];
-static int news_left = -1, news_right;
+static int news_left = -1, news_right, news_y;
 
 static int line_y(int line)
 {
@@ -270,7 +271,7 @@ static void row_bar(int line, uint32_t accent)
 /* a value between its arrows, the chosen row's in LOOK_PICK; the column past it */
 static int draw_value(int line, const char *v, int chosen)
 {
-    int col = VALUE + 3 + (int)strlen(v);
+    int col = VALUE + 3 + (menu_width(v, k) + CW - 1) / CW;
 
     draw_text(VALUE, line, "<", LOOK_ARROW);
     draw_text(VALUE + 2, line, v, chosen ? LOOK_PICK : LOOK_VALUE);
@@ -308,27 +309,34 @@ static void update_now(int from_menu)
     }
 }
 
-/* this build's version, small and dim at the top right; a newer release's under it, which up from a tab's top row
-   (or the pointer) chooses */
+/* this build's version, small and dim at the top right; under it the way to the other language, and a newer release's,
+   which up from a tab's top row (or the pointer) chooses: on CONTROLS, whose controller's name is there, by the
+   last row */
 static void draw_news(void)
 {
-    char text[40];
+    char text[80];
     const char *mine = hk->mine != NULL ? hk->mine() : "";
-    int left, top = line_y(1) - k, bottom = line_y(1) + HALF(15);
+    int left, y = TOP + 21 * k / 2;
 
     menu_text(dst, dst_w, dst_h, dst_w - 6 * k - (int)strlen(mine) * 6, TOP + 2 * k, mine, LOOK_ARROW, 1);
+    left = look_language(dst, dst_w, dst_h, dst_w - 7 * k, y);
     news_left = -1;
     if (newer() == NULL) {
         news_on = 0;
         return;
     }
-    snprintf(text, sizeof text, "%s IS OUT: %s", newer(), hk->install != NULL ? "UPDATE NOW" : "GET IT");
-    left = dst_w - 8 * k - (int)strlen(text) * CW;
+    snprintf(text, sizeof text, tr("%s IS OUT: %s"), newer(), tr(hk->install != NULL ? "UPDATE NOW" : "GET IT"));
+    if (page == MENU_PAGE_CONTROLS) {
+        left = dst_w - 5 * k;
+        y = line_y(row_line(hk->actions));
+    }
+    left -= 9 * k + menu_width(text, k);
+    news_y = y;
     news_left = left - 3 * k;
-    news_right = dst_w - 5 * k;
-    look_fill(dst, dst_w, dst_h, news_left, top, news_right, bottom, (news_on ? LOOK_VALUE : LOOK_PICK) & 0xFFFFFFu,
-              255);
-    menu_text(dst, dst_w, dst_h, left, line_y(1), text, LOOK_TINT, k);
+    news_right = left + menu_width(text, k) + 2 * k;
+    look_fill(dst, dst_w, dst_h, news_left, y - 2 * k, news_right, y + 17 * k / 2,
+              (news_on ? LOOK_VALUE : LOOK_PICK) & 0xFFFFFFu, 255);
+    menu_text(dst, dst_w, dst_h, left, y, text, LOOK_TINT, k);
 }
 
 /* ---- the update's box: the note at the start (UPDATE NOW, or GET IT where the page is opened; LATER; DON'T REMIND
@@ -337,21 +345,14 @@ static void draw_news(void)
 enum { BUTTONS = 3 };
 static int button_left[BUTTONS], button_right[BUTTONS], button_y, buttons;
 
-/* text broken at spaces to the box's width, from y: the line after it */
+/* text broken between words to the box's width, from y: the line after it */
 static int box_text(int y, const char *text, uint32_t colour)
 {
-    char line[96];
-    int most = (dst_w - 80 * k) / CW;
+    char line[200];
 
-    most = most < (int)sizeof line - 1 ? most : (int)sizeof line - 1;
     while (*text != 0) {
-        int n = (int)strlen(text), cut = n;
+        int cut = menu_fit(text, dst_w - 80 * k, k);
 
-        if (n > most) {
-            for (cut = most; cut > 0 && text[cut] != ' '; cut--) {
-            }
-            cut = cut > 0 ? cut : most;
-        }
         snprintf(line, sizeof line, "%.*s", cut, text);
         menu_text(dst, dst_w, dst_h, 40 * k, y, line, colour, k);
         y += 11 * k;
@@ -368,14 +369,14 @@ static void box_buttons(int n, const char *const *names)
     buttons = n;
     box_pick = box_pick < n ? box_pick : 0;
     for (i = 0; i < n; i++) {
-        width += (int)strlen(names[i]) * CW + 6 * k + (i > 0 ? 8 * k : 0);
+        width += menu_width(tr(names[i]), k) + 6 * k + (i > 0 ? 8 * k : 0);
     }
     for (i = 0, x = (dst_w - width) / 2; i < n; i++) {
-        int right = x + (int)strlen(names[i]) * CW + 6 * k;
+        int right = x + menu_width(tr(names[i]), k) + 6 * k;
 
         look_fill(dst, dst_w, dst_h, x, button_y - 2 * k, right, button_y + HALF(17), LOOK_UPDATE & 0xFFFFFFu,
                   i == box_pick ? 255 : 48);
-        menu_text(dst, dst_w, dst_h, x + 3 * k, button_y, names[i], i == box_pick ? LOOK_TINT : LOOK_LABEL, k);
+        menu_text(dst, dst_w, dst_h, x + 3 * k, button_y, tr(names[i]), i == box_pick ? LOOK_TINT : LOOK_LABEL, k);
         button_left[i] = x;
         button_right[i] = right;
         x = right + 8 * k;
@@ -403,7 +404,7 @@ static void draw_box(void)
     static const char *const page_or_not[] = { "OPEN THE PAGE", "CLOSE" };
     static const char *const getting[] = { "STOP" };
     const char *v = newer() != NULL ? newer() : "", *why, *no = hk->cannot != NULL ? hk->cannot() : NULL;
-    char text[240];
+    char text[400];
     int pct, st = install_status(&pct, &why);
     int x0 = 30 * k, x1 = dst_w - x0, y0 = dst_h / 2 - 46 * k, y1 = y0 + 94 * k, y = y0 + 13 * k;
 
@@ -411,39 +412,39 @@ static void draw_box(void)
     look_box(dst, dst_w, dst_h, x0, y0, x1, y1, LOOK_UPDATE, "UPDATE");
     button_y = y1 - 20 * k;
     if (box == BOX_ASK) {
-        snprintf(text, sizeof text, "%s IS OUT. YOU HAVE %s.", v, hk->mine != NULL ? hk->mine() : "");
+        snprintf(text, sizeof text, tr("%s IS OUT. YOU HAVE %s."), v, hk->mine != NULL ? hk->mine() : "");
         y = box_text(y, text, LOOK_VALUE) + 4 * k;
         if (hk->install == NULL) {
-            box_text(y, "GET IT OPENS THE RELEASES PAGE.", LOOK_WORD);
+            box_text(y, tr("GET IT OPENS THE RELEASES PAGE."), LOOK_WORD);
         } else {
-            box_text(y, no == NULL ? "UPDATE NOW DOWNLOADS AND INSTALLS IT, THEN RESTARTS THE GAME."
-                                   : "UPDATE NOW OPENS THE RELEASES PAGE.", LOOK_WORD);
+            box_text(y, tr(no == NULL ? "UPDATE NOW DOWNLOADS AND INSTALLS IT, THEN RESTARTS THE GAME."
+                                      : "UPDATE NOW OPENS THE RELEASES PAGE."), LOOK_WORD);
         }
         box_buttons(3, hk->install == NULL ? ask_page : ask);
     } else if (st == MENU_UPDATE_READY) {
-        snprintf(text, sizeof text, "%s IS INSTALLED. RESTARTING...", v);
+        snprintf(text, sizeof text, tr("%s IS INSTALLED. RESTARTING..."), v);
         box_text(y, text, LOOK_VALUE);
         buttons = 0;
     } else if (st == MENU_UPDATE_GETTING) {
         int left = x0 + 10 * k, right = x1 - 10 * k, top = y + 15 * k;
 
-        snprintf(text, sizeof text, "DOWNLOADING %s: %d%%", v, pct);
+        snprintf(text, sizeof text, tr("DOWNLOADING %s: %d%%"), v, pct);
         box_text(y, text, LOOK_VALUE);
         look_fill(dst, dst_w, dst_h, left, top, right, top + 9 * k, LOOK_UPDATE & 0xFFFFFFu, 48);
         look_fill(dst, dst_w, dst_h, left, top, left + (right - left) * pct / 100, top + 9 * k,
                   LOOK_UPDATE & 0xFFFFFFu, 255);
         box_buttons(1, getting);
     } else if (st == MENU_UPDATE_FAILED) {
-        snprintf(text, sizeof text, "%s WASN'T INSTALLED: %s.", v, why);
+        snprintf(text, sizeof text, tr("%s WASN'T INSTALLED: %s."), v, tr_said(why));
         upper(text);
         y = box_text(y, text, LOOK_WARN) + 4 * k;
-        box_text(y, "NOTHING WAS CHANGED.", LOOK_WORD);
+        box_text(y, tr("NOTHING WAS CHANGED."), LOOK_WORD);
         box_buttons(2, page_or_not);
     } else {
-        snprintf(text, sizeof text, "THIS COPY CAN'T UPDATE ITSELF: %s.", no != NULL ? no : "TRY AGAIN");
+        snprintf(text, sizeof text, tr("THIS COPY CAN'T UPDATE ITSELF: %s."), tr_said(no != NULL ? no : "TRY AGAIN"));
         upper(text);
         y = box_text(y, text, LOOK_VALUE) + 4 * k;
-        box_text(y, "GET IT FROM THE RELEASES PAGE.", LOOK_WORD);
+        box_text(y, tr("GET IT FROM THE RELEASES PAGE."), LOOK_WORD);
         box_buttons(2, page_or_not);
     }
 }
@@ -491,7 +492,7 @@ static void group_box(int first, int last_line)
 {
     if (first >= 0 && last_line >= 0 && group_name(first)[0] != 0) {
         look_box(dst, dst_w, dst_h, BOX_LEFT, line_mid(row_line(first) - 1), box_right(), line_mid(last_line + 1),
-                 R(group_head(first))->accent, group_name(first));
+                 R(group_head(first))->accent, tr_in("group", group_name(first)));
     }
 }
 
@@ -509,7 +510,7 @@ static void hints(int n, int first)
 
 static void draw_settings(int n)
 {
-    char one[80];
+    char one[200];
     int list[LIST_MOST], count = page_list(page, list), i, star = 0, first = -1, last = -1;
 
     for (i = 0; i < count; i++) {
@@ -525,7 +526,7 @@ static void draw_settings(int n)
         if (chosen) {
             row_bar(last, group_name(a)[0] != 0 ? R(group_head(a))->accent : LOOK_PICK);
         }
-        draw_text(1, last, row_name(a), row_off(a) ? LOOK_OFF : chosen ? LOOK_VALUE : LOOK_LABEL);
+        draw_text(1, last, tr_in(page_names[page], row_name(a)), row_off(a) ? LOOK_OFF : chosen ? LOOK_VALUE : LOOK_LABEL);
         if (!has_value(a)) {
             if (setting(a, one, sizeof one)[0] != 0) {
                 draw_text(VALUE, last, one,
@@ -535,24 +536,24 @@ static void draw_settings(int n)
             int col = draw_value(last, setting(a, one, sizeof one), chosen);
 
             if (row_new(a)) {
-                draw_text(col + 1, last, "(NEW)", LOOK_PICK);
+                draw_text(col + 1, last, tr("(NEW)"), LOOK_PICK);
             }
             if ((R(a)->flags & MENU_METER) && hk->level != NULL) {
                 int level = hk->level(R(a)->id);
 
                 look_meter(dst, dst_w, dst_h, LEFT + (col + 1) * CW, line_y(last) + 1, 20, level);
                 if (level == 0) {
-                    draw_text(col + 22, last, "OFF", LOOK_WORD);
+                    draw_text(col + 22, last, tr("OFF"), LOOK_WORD);
                 }
             }
             if (R(a)->note != NULL) {
-                draw_text(col + 1, last, R(a)->note, LOOK_WORD);
+                draw_text(col + 1, last, tr(R(a)->note), LOOK_WORD);
             }
         }
     }
     group_box(first, last);
     if (star) {
-        draw_text(0, n - 2, "* FROM THE NEXT START", LOOK_WORD);
+        draw_text(0, n - 2, tr("* FROM THE NEXT START"), LOOK_WORD);
     }
     hints(n, 0);
 }
@@ -561,15 +562,16 @@ static void draw_controls(int n)
 {
     char line[200], one[120];
     const char *pad = hk->pad != NULL ? hk->pad(player) : NULL;
-    int a;
+    int a, after;
 
     snprintf(line, sizeof line, "PLAYER %d", player + 1);
+    after = 5 + menu_width(tr(line), k) / CW;
     if (hk->players > 1) {
         draw_text(0, 2, "<", LOOK_ARROW);
-        draw_text(11, 2, ">", LOOK_ARROW);
+        draw_text(after - 2, 2, ">", LOOK_ARROW);
     }
-    draw_text(2, 2, line, LOOK_VALUE);
-    draw_text(13, 2, pad != NULL ? pad : "NO CONTROLLER", LOOK_WORD);
+    draw_text(2, 2, tr(line), LOOK_VALUE);
+    draw_text(after, 2, tr(pad != NULL ? pad : "NO CONTROLLER"), LOOK_WORD);
     look_box(dst, dst_w, dst_h, BOX_LEFT, line_mid(row_line(0) - 1), box_right(),
              line_mid(row_line(hk->actions - 1) + 1), LOOK_CONTROLS, "KEYS AND BUTTONS");
     for (a = 0; a <= hk->actions; a++) {
@@ -579,12 +581,12 @@ static void draw_controls(int n)
             row_bar(l, a < hk->actions ? LOOK_CONTROLS : LOOK_PICK);
         }
         if (a == hk->actions) {
-            draw_text(0, l, "DEFAULT CONTROLS", chosen ? LOOK_PICK : LOOK_LABEL);
+            draw_text(0, l, tr("DEFAULT CONTROLS"), chosen ? LOOK_PICK : LOOK_LABEL);
             continue;
         }
-        draw_text(1, l, hk->label(a), chosen ? LOOK_VALUE : LOOK_LABEL);
+        draw_text(1, l, tr_in("CONTROLS", hk->label(a)), chosen ? LOOK_VALUE : LOOK_LABEL);
         if (capturing && a == row) {
-            draw_text(VALUE, l, hk->capture_text != NULL ? hk->capture_text() : "PRESS A BUTTON", LOOK_PICK);
+            draw_text(VALUE, l, tr(hk->capture_text != NULL ? hk->capture_text() : "PRESS A BUTTON"), LOOK_PICK);
             continue;
         }
         hk->bound(player, a, one, sizeof one);
@@ -595,22 +597,24 @@ static void draw_controls(int n)
 
 void menu_draw(uint32_t *frame, int w, int h)
 {
-    int p, x, n = row_line_on(MENU_PAGE_CONTROLS, hk->actions), room;
+    int p, x, n = page == MENU_PAGE_CONTROLS ? row_line_on(page, hk->actions) - 1 : 0, tall = words_japanese() ? TALL : CH, room;
 
     dst = frame;
     dst_w = w;
     dst_h = h;
     k = w >= 640 && h >= 448 ? 2 : 1;
     look_scale(k);
-    /* the last line, the hints' second, after the footnote: the same on every tab */
-    for (p = MENU_PAGE_SETTINGS; p < MENU_PAGES; p++) {
+    /* CONTROLS' lines, or the longest of the other tabs', with the hints' two (after the footnote, but on CONTROLS) */
+    for (p = MENU_PAGE_SETTINGS; page != MENU_PAGE_CONTROLS && p < MENU_PAGES; p++) {
         n = row_line_on(p, -1) > n ? row_line_on(p, -1) : n;
     }
     n += 3;
-    room = (h - TOP - 7 * k) / n;
-    line_h = room < CH ? room : CH;
+    room = (h - TOP - (tall - 2 * k)) / n;
+    line_h = room < tall ? room : tall;
+    n = (h - TOP - 11 * k) / line_h; /* the last line, the hints' second */
     look_back(frame, w, h);
     if (box) {
+        look_language(frame, w, h, w - 7 * k, TOP);
         draw_box();
         return;
     }
@@ -807,6 +811,10 @@ void menu_button(int b)
     if (!open_ || capturing) {
         return;
     }
+    if (b == MENU_LANGUAGE) {
+        words_turn();
+        return;
+    }
     if (b == MENU_PAGE_BACK || b == MENU_PAGE_ON) {
         if (!box) {
             turn_page(b == MENU_PAGE_BACK ? -1 : 1);
@@ -834,12 +842,12 @@ static int row_at(int line)
 
 static int value_end(int a)
 {
-    char one[80];
+    char one[200];
 
     if (page == MENU_PAGE_CONTROLS || !has_value(a)) {
         return -1;
     }
-    return VALUE + 3 + (int)strlen(setting(a, one, sizeof one)) + 1;
+    return VALUE + 4 + menu_width(setting(a, one, sizeof one), k) / CW;
 }
 
 void menu_wheel(int way)
@@ -870,6 +878,10 @@ void menu_point(int x, int y, int click)
         capturing = click ? 0 : capturing;
         return;
     }
+    if (click == 1 && words_offered() && look_language_at(x, y)) {
+        words_turn();
+        return;
+    }
     if (box) {
         for (p = 0; p < buttons; p++) {
             if (x >= button_left[p] && x <= button_right[p] && y >= button_y - 3 * k && y <= button_y + HALF(19)) {
@@ -881,7 +893,7 @@ void menu_point(int x, int y, int click)
         }
         return;
     }
-    if (news_left >= 0 && x >= news_left && x <= news_right && line == 1) {
+    if (news_left >= 0 && x >= news_left && x <= news_right && y >= news_y - 2 * k && y <= news_y + HALF(17)) {
         news_on = 1;
         if (click == 1) {
             update_now(1);

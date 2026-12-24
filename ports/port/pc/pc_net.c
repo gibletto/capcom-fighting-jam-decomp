@@ -178,6 +178,7 @@ int pc_net_quit_asked(void)
 
 static void say_error(const char *text)
 {
+    lobby_meet_leave();
     pc_net_said(text, 1);
 }
 

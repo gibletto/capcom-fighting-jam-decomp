@@ -11,7 +11,7 @@
 #include <stdint.h>
 
 /* a page with no rows shown on this platform has no tab */
-enum { MENU_PAGE_CONTROLS, MENU_PAGE_SETTINGS, MENU_PAGE_DISPLAY, MENU_PAGE_NETPLAY, MENU_PAGES };
+enum { MENU_PAGE_CONTROLS, MENU_PAGE_SETTINGS, MENU_PAGE_DISPLAY, MENU_PAGE_SOUND, MENU_PAGE_NETPLAY, MENU_PAGES };
 
 /* a row's flags */
 enum {
@@ -23,7 +23,7 @@ enum {
 
 typedef struct {
     int id;                   /* the platform's, for its hooks */
-    int page;                 /* MENU_PAGE_SETTINGS, MENU_PAGE_DISPLAY or MENU_PAGE_NETPLAY */
+    int page;                 /* a MENU_PAGE_ after CONTROLS */
     const char *name;         /* "RENDERER*" */
     const char *group;        /* a group begins here: its name, or "" for a gap alone; NULL: in the group above */
     uint32_t accent;          /* the group's colour, on its first row */
@@ -44,7 +44,8 @@ typedef struct {
     int (*visible)(int id);                                /* 0: not on this platform (no line) */
     int (*off)(int id);                                    /* 1: dim, can't be chosen */
     const char *(*name)(int id);                           /* NULL: the row's */
-    const char *(*value)(int id, char *buf, size_t size); /* NULL: the key's word; a MENU_DO row's note */
+    /* NULL: the key's word; a MENU_DO row's note. In English, or put together from words already translated */
+    const char *(*value)(int id, char *buf, size_t size);
     void (*turn)(int id, int way);                         /* a row with no key */
     void (*changed)(int id);                               /* after any row's turn */
     void (*reset)(int id);                                 /* MENU_RESET on a setting */
@@ -86,7 +87,8 @@ void menu_close(void);
    the half */
 void menu_draw(uint32_t *frame, int w, int h);
 
-enum { MENU_UP, MENU_DOWN, MENU_LEFT, MENU_RIGHT, MENU_OK, MENU_BACK, MENU_RESET, MENU_PAGE_BACK, MENU_PAGE_ON };
+enum { MENU_UP, MENU_DOWN, MENU_LEFT, MENU_RIGHT, MENU_OK, MENU_BACK, MENU_RESET, MENU_PAGE_BACK, MENU_PAGE_ON,
+       MENU_LANGUAGE };
 void menu_button(int button);
 /* a pointer at x, y in the frame last drawn: button 0 moved, 1 the main (a tap), 2 the other */
 void menu_point(int x, int y, int button);

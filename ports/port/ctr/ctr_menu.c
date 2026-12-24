@@ -18,6 +18,7 @@
 #include "host.h"
 #include "menu.h"
 #include "menu_look.h"
+#include "menu_words.h"
 
 #define W 320
 #define H 240
@@ -164,7 +165,7 @@ static const char *const renderers[] = { "gpu", "soft" };
 static const char *const scales[] = { "fit", "stretch" };
 static const char *const sounds[] = { "on", "off" };
 
-enum { ROW_RENDERER, ROW_SCALE, ROW_SOUND, ROW_VOLUME, ROW_TEST, ROW_EXIT };
+enum { ROW_RENDERER, ROW_SCALE, ROW_SOUND, ROW_VOLUME, ROW_WORDS, ROW_TEST, ROW_EXIT };
 enum { ASK_TEST = 1, ASK_EXIT };
 
 #define WORDS(w) w, (int)(sizeof w / sizeof w[0])
@@ -172,9 +173,10 @@ static const MENU_ROW rows[] = {
     { ROW_RENDERER, MENU_PAGE_DISPLAY, "RENDERER*", "SCREEN", LOOK_SCREEN, "renderer", WORDS(renderers),
       MENU_NEXT_START },
     { ROW_SCALE, MENU_PAGE_DISPLAY, "SCALE", NULL, 0, "scale", WORDS(scales) },
-    { ROW_SOUND, MENU_PAGE_SETTINGS, "SOUND*", "SOUND", LOOK_SOUND, "sound", WORDS(sounds), MENU_NEXT_START },
-    { ROW_VOLUME, MENU_PAGE_SETTINGS, "VOLUME", NULL, 0, NULL, NULL, 0, MENU_METER },
-    { ROW_TEST, MENU_PAGE_SETTINGS, "TEST MENU", "GAME", LOOK_GAME, NULL, NULL, 0, MENU_DO, ASK_TEST },
+    { ROW_SOUND, MENU_PAGE_SOUND, "SOUND*", "SOUND", LOOK_SOUND, "sound", WORDS(sounds), MENU_NEXT_START },
+    { ROW_VOLUME, MENU_PAGE_SOUND, "VOLUME", NULL, 0, NULL, NULL, 0, MENU_METER },
+    { ROW_WORDS, MENU_PAGE_SETTINGS, words_row, "GAME", LOOK_GAME },
+    { ROW_TEST, MENU_PAGE_SETTINGS, "TEST MENU", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_TEST },
     { ROW_EXIT, MENU_PAGE_SETTINGS, "EXIT THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, ASK_EXIT },
 };
 
@@ -197,6 +199,9 @@ static int visible(int id)
 
 static const char *value(int id, char *buf, size_t size)
 {
+    if (id == ROW_WORDS) {
+        return words_own(words_japanese());
+    }
     if (id == ROW_VOLUME) {
         snprintf(buf, size, "%3d", volume); /* three wide, so the meter after it stays put */
         return buf;
@@ -218,6 +223,8 @@ static void turn(int id, int way)
 {
     if (id == ROW_VOLUME) {
         set_volume((volume + 2) / 5 * 5 + way * 5);
+    } else if (id == ROW_WORDS) {
+        words_turn();
     }
 }
 
@@ -291,6 +298,20 @@ static const MENU_HOOKS hooks = {
     NULL, NULL, NULL, NULL,
 };
 
+/* the 3DS's own language is Japanese */
+static int system_japanese(void)
+{
+    u8 lang = CFG_LANGUAGE_EN;
+
+    if (R_SUCCEEDED(cfguInit())) {
+        if (R_FAILED(CFGU_GetSystemLanguage(&lang))) {
+            lang = CFG_LANGUAGE_EN;
+        }
+        cfguExit();
+    }
+    return lang == CFG_LANGUAGE_JP;
+}
+
 void ctr_menu_init(void)
 {
     const char *v = config_get("volume");
@@ -299,6 +320,7 @@ void ctr_menu_init(void)
     volume = volume < 0 ? 0 : volume > 100 ? 100 : volume;
     ctr_audio_volume(volume);
     ctr_controls_load();
+    words_offer(system_japanese());
     menu_init(&hooks);
 }
 
@@ -334,7 +356,7 @@ int ctr_menu_input(u32 down, u32 up, u32 held)
         { KEY_DLEFT | KEY_CPAD_LEFT, MENU_LEFT }, { KEY_DRIGHT | KEY_CPAD_RIGHT, MENU_RIGHT },
         { KEY_A, MENU_OK },                       { KEY_B, MENU_BACK },
         { KEY_Y, MENU_RESET },                    { KEY_L, MENU_PAGE_BACK },
-        { KEY_R, MENU_PAGE_ON },
+        { KEY_R, MENU_PAGE_ON },                  { KEY_X, MENU_LANGUAGE },
     };
     touchPosition t;
     size_t i;

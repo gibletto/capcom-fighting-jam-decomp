@@ -324,6 +324,8 @@ set(HOST_SOURCES
     ${PORT}/net/net_host.c
     ${PORT}/net/net_report.c
     ${PORT}/net/lobby_relay.c
+    ${PORT}/net/lobby_turn.c
+    ${PORT}/net/net_turn.c
     ${PORT}/native/clay_xform.c
     ${PORT}/native/native_clay.c
     ${PORT}/native/native_mesh.c)
@@ -396,13 +398,21 @@ set(NET_SAN)
 if(CFJ_NET_SAN)
     set(NET_SAN -fsanitize=address,undefined -fno-omit-frame-pointer)
     set_source_files_properties(${PORT}/net/net_play.c ${PORT}/net/net_udp.c ${PORT}/net/net_code.c
-                                ${PORT}/net/net_relay.c ${PORT}/net/net_host.c PROPERTIES COMPILE_OPTIONS "${NET_SAN}")
+                                ${PORT}/net/net_relay.c ${PORT}/net/net_host.c
+                                ${PORT}/net/lobby_turn.c ${PORT}/net/net_turn.c PROPERTIES COMPILE_OPTIONS "${NET_SAN}")
     target_compile_options(gekkonet PRIVATE ${NET_SAN})
     target_compile_options(monocypher PRIVATE ${NET_SAN})
     add_link_options(-fsanitize=address,undefined)
 endif()
 add_executable(test_net_code EXCLUDE_FROM_ALL ${PORT}/net/test_net_code.c ${PORT}/net/net_code.c)
 target_compile_options(test_net_code PRIVATE -std=gnu11 -O1 -g -Wall -Wextra ${NET_SAN})
+# the TURN client's (ninja test_net_turn)
+add_executable(test_net_turn EXCLUDE_FROM_ALL ${PORT}/net/test_net_turn.c ${PORT}/net/net_turn.c)
+target_include_directories(test_net_turn PRIVATE ${GEKKONET}/include)
+target_compile_options(test_net_turn PRIVATE -std=gnu11 -O1 -g -Wall -Wextra ${NET_SAN})
+if(WIN32)
+    target_link_libraries(test_net_turn PRIVATE ws2_32)
+endif()
 # libchdr, for an image in a CHD (MAME's arcade DVD), with the decoders it carries
 set(CHDR ${PORT}/ext/libchdr)
 file(GLOB CHDR_SOURCES ${CHDR}/src/*.c)
@@ -424,7 +434,7 @@ endif()
 # the front end's, in each program and the launcher: cfj.cfg and the menu's font and look (port/front, every
 # platform's), the versions and the start screen (port/pc)
 set(FRONT_SOURCES ${PORT}/front/front_config.c ${PORT}/front/menu_font.c ${PORT}/front/menu_look.c
-                  ${PORT}/pc/pc_start.c ${PORT}/pc/pc_screen.c)
+                  ${PORT}/front/menu_words.c ${PORT}/pc/pc_start.c ${PORT}/pc/pc_screen.c)
 # the online lobby's client (NETPLAY.md): the PC's and the MiSTer's
 set(LOBBY_SOURCES ${PORT}/net/lobby.c ${PORT}/net/lobby_link.c ${PORT}/net/lobby_report.c ${PORT}/net/net_opts.c
                   ${PORT}/net/net_stats.c ${PORT}/net/qr.c ${PORT}/front/lobby_view.c)
@@ -555,7 +565,7 @@ function(ctr_program program defines stubs)
     set(sources ${PORT}/ctr/main_3ds.c ${PORT}/ctr/ctr_video.c ${PORT}/ctr/ctr_audio.c ${PORT}/ctr/ctr_gpu.c
                 ${PORT}/ctr/ctr_menu.c ${PORT}/ctr/ctr_save.c ${gpu_side} ${PORT}/gpu/gpu_draw.c
                 ${PORT}/front/front_config.c ${PORT}/front/menu.c ${PORT}/front/menu_font.c ${PORT}/front/menu_look.c
-                ${SHADERS}/ctr_video_shbin.h)
+                ${PORT}/front/menu_words.c ${SHADERS}/ctr_video_shbin.h)
     add_executable(${target} ${sources} ${stubs} $<TARGET_OBJECTS:game_begin> $<TARGET_OBJECTS:game_${program}>
                    $<TARGET_OBJECTS:render_${program}_${CFJ_RENDER}> $<TARGET_OBJECTS:game_end> ${host_objects})
     set_source_files_properties(${sources} TARGET_DIRECTORY ${target} PROPERTIES COMPILE_OPTIONS "${PORT_OPTIONS}")
@@ -599,7 +609,8 @@ function(psp_program program defines stubs)
     set(sources ${PORT}/psp/main_psp.c ${PORT}/psp/psp_video.c ${PORT}/psp/psp_audio.c ${PORT}/psp/psp_gu.c
                 ${PORT}/psp/psp_crash.c
                 ${PORT}/psp/psp_menu.c ${gpu_side} ${PORT}/gpu/gpu_draw.c ${PORT}/front/front_config.c
-                ${PORT}/front/menu.c ${PORT}/front/menu_font.c ${PORT}/front/menu_look.c)
+                ${PORT}/front/menu.c ${PORT}/front/menu_font.c ${PORT}/front/menu_look.c
+                ${PORT}/front/menu_words.c)
     add_executable(${target} ${sources} ${stubs} $<TARGET_OBJECTS:game_begin> $<TARGET_OBJECTS:game_${program}>
                    $<TARGET_OBJECTS:render_${program}_${CFJ_RENDER}> $<TARGET_OBJECTS:game_end> ${host_objects})
     set_source_files_properties(${sources} TARGET_DIRECTORY ${target} PROPERTIES COMPILE_OPTIONS "${PORT_OPTIONS}")
@@ -788,7 +799,7 @@ foreach(program ${programs})
                                ${PORT}/mister/mister_lobby.c
                                ${gpu_side} ${PORT}/native/native_direct.c ${PORT}/gpu/gpu_draw.c ${PORT}/gpu/gpu_gl1.c
                                ${PORT}/front/front_config.c ${PORT}/front/menu.c ${PORT}/front/menu_font.c
-                               ${PORT}/front/menu_look.c ${LOBBY_SOURCES})
+                               ${PORT}/front/menu_look.c ${PORT}/front/menu_words.c ${LOBBY_SOURCES})
             add_executable(cfj_mister_${program} ${mister_sources} ${stubs} ${game_objects} ${direct_objects})
             set_source_files_properties(${mister_sources} TARGET_DIRECTORY cfj_mister_${program}
                                         PROPERTIES COMPILE_OPTIONS "${PORT_OPTIONS}")

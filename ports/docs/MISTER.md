@@ -90,9 +90,13 @@ goes back, and Menu closes it.
 
 - CONTROLS: each player's buttons for each of the game's controls. Cross on a line sets it and those below it in
   turn (hold Select to skip one, Start to finish), Triangle puts a line back to its default.
-- SETTINGS: SOUND (from the next start), STEREO (always stereo, even where the game is set to mono, as the arcade
-  is from the factory), VOLUME, TEST MENU (on the arcade: its own test program), RESTART THE GAME and EXIT THE GAME.
+- SETTINGS: LANGUAGE, TEST MENU (on the arcade: its own test program), RESTART THE GAME and EXIT THE GAME.
 - DISPLAY: FILTER, smooth (linear) or sharp pixels (nearest).
+- SOUND: SOUND (from the next start), STEREO (always stereo, even where the game is set to mono, as the arcade is
+  from the factory) and VOLUME.
+
+The menu and the lobby are in English or Japanese: Square changes the language, on any page. It's kept in `cfj.cfg`
+(`menu_language`: `en` or `ja`). The OSD's own page stays in English.
 
 ## The OSD's lines
 

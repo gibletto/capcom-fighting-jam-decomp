@@ -39,7 +39,8 @@ This is where you meet other players.
 
 Nobody about? Pick **HOST A GAME** and go back to playing. The game tells you when someone wants to join.
 
-The ping is a guess from where you both are. Green is good, yellow is playable, and red will feel laggy.
+The pings are guesses from where you both are: through the relay, then direct in brackets. Green is good, yellow is
+playable, and red will feel laggy.
 
 When someone wants to play, you decide:
 
@@ -75,13 +76,21 @@ after two hours with no matches and nobody new.
 
 | | RELAY (the normal setting) | DIRECT |
 |---|---|---|
-| How it goes | through the lobby's server | straight from you to them |
+| How it goes | through a relay server near you | straight from you to them |
 | Your IP address | hidden from the other player | they can see it, and you can see theirs |
 | Ping | a bit higher | as low as it gets |
 | Routers | works when a router would block you | a router can get in the way |
 
+The relay is [Cloudflare's](https://developers.cloudflare.com/realtime/turn/), with servers all over the world, so it
+usually adds only a few ms. What the games send each other is encrypted, so the relay can't read it. If one of you can't
+reach it, that match doesn't start: try again, and you play through the lobby's own relay, which can be further away.
+
 Direct is only used when you've **both** picked it, so only pick it with people you trust. If one of you is on RELAY,
 you both get the relay. If the relay is ever down, the game asks you both before connecting directly.
+
+When direct would be much better, you can pick **JOIN
+DIRECT** or **CHALLENGE DIRECT** for that match alone. The other player then picks **PLAY DIRECT** or **PLAY BY RELAY**,
+and it's only direct if they pick direct too.
 
 ### During a match
 
@@ -202,7 +211,7 @@ In `cfj.cfg`, the same on both sides or each side's own:
   as it's played, which becomes the one to go back to if its inputs come as guessed. So nothing runs again only to
   save, and a correction goes back a few frames more than it must. `full` saves every frame, so a correction goes
   back only as far as the wrong guess. If either side asks for limited, both use it.
-- `net_mode = delay`: delay-based play, with no rollback (NETPLAY's PLAY sets it too). Both sides then wait for
+- `net_mode = delay`: Delay, with no rollback (NETPLAY's PLAY sets it too). Both sides then wait for
   each other's input every frame. It suits steady, short connections only.
 - `net_port`: the host's port (7000), and the joining side's own (any, by default).
 - `net_lobby`, `net_challenges`, `net_direct`: the lobby's server, whether idle players there may challenge you, and
@@ -251,8 +260,8 @@ What the netplay does with what comes in from the network:
 What it can't do:
 
 - Without a relay, the other player sees your address, and you theirs. A relay (the lobby's, or a host's own) hides
-  each from the other, but the relay sees both. The lobby's relay only passes the sealed packets on,
-  but its server also passes the two sides' codes, so you trust it as you would the host's own relay.
+  each from the other, but the relay sees both. The lobby's relays only pass the sealed packets
+  on, but its server also passes the two sides' codes, so you trust it as you would the host's own relay.
 - Either player can leave, stall or lag a session; the counts at its end show the stalls.
 - The room code's key is short enough to type: it keeps strangers out but is not a password. Someone on the path
   between the two players as they connect (or a relay) could find it from a hello and stand between them; a game's
@@ -277,6 +286,9 @@ the top of `port/net/net_play.c`.
 The session's report ends with the frames shown by how many frames were run again before each, the mean time of
 such a frame, its most, and how many took longer than a frame. That is the measure of what rollback costs on a
 host.
+
+`test_net_turn` (a CMake target) checks the TURN client's hashes, and measures the ping through a TURN server when it's
+given one. `CFJ_LOGIN_MS=12000` has a lobby match change its TURN login every 12 seconds instead of ten minutes.
 
 Two gates test the netplay against hostile input, both in Docker on one PC:
 

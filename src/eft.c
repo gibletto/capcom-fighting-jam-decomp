@@ -6156,8 +6156,13 @@ static void eft4f_move(WORK *w)
 static void eft4f_i(WORK *w)
 {
     PLW *plw = (PLW *)w->master_add;
+#ifdef HOST_PORT /* hosts differ on a negative float made unsigned: some give 0 */
+    short xx;
+    short yy;
+#else
     unsigned short xx;
     unsigned short yy;
+#endif
 
     w->routine_0++;
     w->in_screen = 1;
@@ -6201,8 +6206,13 @@ static void eft4f_i(WORK *w)
 static void eft4f_m(WORK *w)
 {
     PLW *plw = (PLW *)w->master_add;
+#ifdef HOST_PORT /* hosts differ on a negative float made unsigned: some give 0 */
+    short xx;
+    short yy;
+#else
     unsigned short xx;
     unsigned short yy;
+#endif
 
     w->disp_pos.xx.w.h = plw->disp_pos.xx.w.h;
     w->disp_pos.yy.w.h = plw->disp_pos.yy.w.h + 20;

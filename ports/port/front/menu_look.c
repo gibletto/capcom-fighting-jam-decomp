@@ -3,10 +3,12 @@
  * bar of pills, a meter, and key hints with the keys picked out
  */
 
+#include <stdio.h>
 #include <string.h>
 
 #include "menu_font.h"
 #include "menu_look.h"
+#include "menu_words.h"
 
 static int k = 2; /* the look's size: 2 full, 1 half */
 
@@ -51,9 +53,10 @@ void look_fill(uint32_t* f, int w, int h, int x0, int y0, int x1, int y1, uint32
 /* lines two pixels wide (one at half size), the corners cut round */
 void look_box(uint32_t* f, int w, int h, int x0, int y0, int x1, int y1, uint32_t color, const char* title) {
     int x, y, i, t0 = 0, t1 = 0, c = k + 1;
+    title = title != NULL ? tr(title) : NULL;
     if (title != NULL && title[0] != 0) {
         t0 = x0 + 5 * k;
-        t1 = t0 + 4 * k + (int)strlen(title) * 6 * k;
+        t1 = t0 + 4 * k + menu_width(title, k);
     }
     for (x = x0 + c; x <= x1 - c; x++) {
         for (i = 0; i < k; i++) {
@@ -80,13 +83,13 @@ void look_box(uint32_t* f, int w, int h, int x0, int y0, int x1, int y1, uint32_
 }
 
 int look_tab(uint32_t* f, int w, int h, int x, int y, const char* name, uint32_t accent, int on) {
-    int end = x + (int)strlen(name) * 6 * k - k, bottom = y + 15 * k / 2;
+    int end = x + menu_width(tr(name), k) - k, bottom = y + 15 * k / 2;
     if (on) {
         look_fill(f, w, h, x - 3 * k, y - k, end + 3 * k, bottom, accent, 255);
         dot(f, w, h, x - 3 * k, y - k, 0xFF000000u), dot(f, w, h, end + 3 * k, y - k, 0xFF000000u);
         dot(f, w, h, x - 3 * k, bottom, 0xFF000000u), dot(f, w, h, end + 3 * k, bottom, 0xFF000000u);
     }
-    menu_text(f, w, h, x, y, name, on ? LOOK_TINT : LOOK_TAB_OFF, k);
+    menu_text(f, w, h, x, y, tr(name), on ? LOOK_TINT : LOOK_TAB_OFF, k);
     return end + 3 * k;
 }
 
@@ -102,19 +105,48 @@ void look_meter(uint32_t* f, int w, int h, int x, int y, int cells, int pct) {
 }
 
 void look_hint(uint32_t* f, int w, int h, int x, int y, const char* s, int scale) {
-    int key = 1, begun = 0;     /* in a part's first word; that word begun */
-    char c[2] = { 0, 0 };
-    for (; *s != 0; s++, x += 6 * scale) {
-        if (*s == ' ') {
-            if (s[1] == ' ') {
-                key = 1, begun = 0;     /* two spaces: a new part */
-            } else if (begun) {
-                key = 0;                /* the key's word ends */
-            }
-            continue;
+    s = tr(s);
+    while (*s != 0) {
+        char part[64];
+        const char *end = strstr(s, "  "), *does;
+        size_t n = end != NULL ? (size_t)(end - s) : strlen(s), key;
+        snprintf(part, sizeof part, "%.*s", (int)n, s);
+        key = strcspn(part, " ");       /* the key, then what it does */
+        does = part + key + (part[key] != 0);
+        part[key] = 0;
+        menu_text(f, w, h, x, y, tr(part), LOOK_PICK, scale);
+        x += menu_width(tr(part), scale) + 6 * scale;
+        menu_text(f, w, h, x, y, tr(does), LOOK_WORD, scale);
+        x += menu_width(tr(does), scale);
+        for (s += n; *s == ' '; s++) {
+            x += 6 * scale;
         }
-        begun = 1;
-        c[0] = *s;
-        menu_text(f, w, h, x, y, c, key ? LOOK_PICK : LOOK_WORD, scale);
     }
+}
+
+#if defined(CFJ_MISTER) || defined(__PSP__)
+#define LANGUAGE_KEY "SQUARE"
+#elif defined(__3DS__)
+#define LANGUAGE_KEY "X"
+#else
+#define LANGUAGE_KEY "F5/Y"
+#endif
+
+static int language_x0, language_x1 = -1, language_y;
+
+int look_language(uint32_t* f, int w, int h, int x, int y) {
+    const char *other = words_own(!words_japanese()), *press = tr(LANGUAGE_KEY);
+    int x0 = x - menu_width(other, k) - 6 * k - menu_width(press, k);
+    if (!words_offered()) {
+        return x;
+    }
+    look_fill(f, w, h, x0 - 3 * k, y - 2 * k, x + 2 * k, y + 17 * k / 2, LOOK_TAB_OFF & 0xFFFFFFu, 90);
+    menu_text(f, w, h, x0, y, press, LOOK_PICK, k);
+    menu_text(f, w, h, x - menu_width(other, k), y, other, LOOK_VALUE, k);
+    language_x0 = x0 - 3 * k, language_x1 = x + 2 * k, language_y = y;
+    return x0 - 3 * k;
+}
+
+int look_language_at(int x, int y) {
+    return x >= language_x0 && x <= language_x1 && y >= language_y - 2 * k && y <= language_y + 17 * k / 2;
 }

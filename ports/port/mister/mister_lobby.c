@@ -13,6 +13,7 @@
 #include "lobby_view.h"
 #include "menu_font.h"
 #include "menu_look.h"
+#include "menu_words.h"
 #include "mister_lobby.h"
 #include "mister_menu.h"
 #include "net_play.h"
@@ -91,6 +92,8 @@ int mister_lobby_input(const uint32_t held[2])
         if (move != 0) {
             lobby_view_move(move);
         }
+    } else if (p & B(SQUARE)) {
+        words_turn();
     } else if (p != 0) {
         up = lobby_view_act((p & B(UP)) != 0, (p & B(DOWN)) != 0, (p & B(LEFT)) != 0, (p & B(RIGHT)) != 0,
                             (p & (B(CROSS) | B(START))) != 0, (p & (B(CIRCLE) | B(MENU))) != 0);
@@ -115,18 +118,18 @@ const uint32_t *mister_lobby_frame(int *fresh)
 
 static void line(int y, const char *s, uint32_t color, int scale)
 {
-    menu_text(page, W, H, (W - (int)strlen(s) * 6 * scale) / 2, y, s, color, scale);
+    menu_text(page, W, H, (W - menu_width(s, scale)) / 2, y, s, color, scale);
 }
 
 /* a session of the menu's: what it does, and this side's code for the other player */
 static void draw_own(void)
 {
-    line(140, net_doing(), LOOK_VALUE, 2);
+    line(140, tr(net_doing()), LOOK_VALUE, 2);
     if (net_code()[0] != 0) {
-        line(190, net_hosting() ? "YOUR CODE" : "YOUR CODE, IF THE HOST ASKS", LOOK_WORD, 2);
+        line(190, tr(net_hosting() ? "YOUR CODE" : "YOUR CODE, IF THE HOST ASKS"), LOOK_WORD, 2);
         line(216, net_code(), LOOK_PICK, 3);
     } else if (net_hosting()) {
-        line(190, "GETTING YOUR CODE...", LOOK_WORD, 2);
+        line(190, tr("GETTING YOUR CODE..."), LOOK_WORD, 2);
     }
 }
 
@@ -164,15 +167,15 @@ int mister_lobby_connecting(const uint32_t held[2], int first, int late, const u
         memset(page, 0, sizeof page);
         look_back(page, W, H);
         if (lobby_meeting()) {
-            line(170, "CONNECTING TO", LOOK_VALUE, 2);
+            line(170, tr("CONNECTING TO"), LOOK_VALUE, 2);
             line(206, lobby_meet_name(), LOOK_PICK, 4);
         } else {
             draw_own();
         }
         if (now & 2) {
-            line(270, "BOTH NEED THE SAME RELEASE", LOOK_WARN, 2);
+            line(270, tr("BOTH NEED THE SAME RELEASE"), LOOK_WARN, 2);
         } else if ((now & 1) && lobby_meeting()) {
-            line(270, "STILL TRYING. SOME ROUTERS BLOCK THIS", LOOK_WORD, 2);
+            line(270, tr("STILL TRYING. SOME ROUTERS BLOCK THIS"), LOOK_WORD, 2);
         }
         look_hint(page, W, H, 32, H - 28, "CIRCLE CANCEL", 2);
         *frame = page;

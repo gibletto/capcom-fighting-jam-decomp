@@ -104,6 +104,8 @@ static const FRONT_SETTING settings[] = {
       "Which version cfj starts: arcade, us, jp or eu (asked the first time when more than one is found; F1's\n"
       "VERSION sets it too)" },
     { "sound", "on", "The sound: on or off (from the next start)" },
+    { "menu_language", "auto",
+      "The menus' language: en, ja, or auto, the system's own (English on the MiSTer; F5 in the menu changes it too)" },
     { "volume", "100", "The game's volume, 0 (off) to 100 (F1's VOLUME sets it too)" },
     { "stereo", "off", "on: stereo even when the game is set to mono (the arcade's factory setting is)" },
     { "memcard", "cfj_memcard1.ps2",

@@ -98,8 +98,11 @@ ports/port/front/lobby_view.h	gibletto/cvs2-naomi-dc	ports/port/sdl/lobby_view.h
 ports/port/front/menu.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_sdl.c		adapted: its drawing and working without SDL, for every platform: logical buttons, a pointer, a frame of any size; the rows and their values the platform's
 ports/port/front/menu_font.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_font.c		adapted: as it is
 ports/port/front/menu_font.h	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_font.h		adapted: as it is
+ports/port/front/menu_font_ja.inc	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_font_ja.inc		adapted: the letters this port's words use
 ports/port/front/menu_look.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_look.c		adapted: drawn at full size or half (look_scale)
 ports/port/front/menu_look.h	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_look.h		adapted: the groups' accents, look_scale
+ports/port/front/menu_words.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_words.c		adapted: this game's words and settings; the language asked once, on every platform
+ports/port/front/menu_words.h	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_words.h		adapted: as menu_words.c
 ports/port/front/osc.c	gibletto/cvs2-naomi-dc	ports/port/sdl/osc.c		adapted: this game's fight, without the groove state
 ports/port/front/osc.h	gibletto/cvs2-naomi-dc	ports/port/sdl/osc.h		adapted: this game's fight
 ports/port/mister/cfj-pinedra.sh	gibletto/cvs2-naomi-dc	ports/port/mister/cvs2-pinedra.sh		adapted: starts cfj_mister_us or cfj_mister_arcade with the Pinedra driver's settings; the ARM's clock left alone
@@ -119,6 +122,8 @@ ports/port/net/lobby_relay.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_relay.c
 ports/port/net/lobby_relay.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_relay.h		adapted: as it is
 ports/port/net/lobby_report.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_report.c		adapted: as it is
 ports/port/net/lobby_report.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_report.h		adapted: as it is
+ports/port/net/lobby_turn.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_turn.c		adapted: as it is
+ports/port/net/lobby_turn.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_turn.h		adapted: as it is
 ports/port/net/net_code.c	gibletto/cvs2-naomi-dc	ports/port/net/net_code.c		adapted: as it is
 ports/port/net/net_code.h	gibletto/cvs2-naomi-dc	ports/port/net/net_code.h		adapted: as it is
 ports/port/net/net_opts.c	gibletto/cvs2-naomi-dc	ports/port/net/net_opts.c		adapted: cfj.cfg
@@ -131,10 +136,13 @@ ports/port/net/net_report.c	gibletto/cvs2-naomi-dc	ports/port/net/net_report.c		
 ports/port/net/net_report.h	gibletto/cvs2-naomi-dc	ports/port/net/net_report.h		adapted: as it is
 ports/port/net/net_stats.c	gibletto/cvs2-naomi-dc	ports/port/net/net_stats.c		adapted: drawn over this port's picture
 ports/port/net/net_stats.h	gibletto/cvs2-naomi-dc	ports/port/net/net_stats.h		adapted: as it is
+ports/port/net/net_turn.c	gibletto/cvs2-naomi-dc	ports/port/net/net_turn.c		adapted: as it is
+ports/port/net/net_turn.h	gibletto/cvs2-naomi-dc	ports/port/net/net_turn.h		adapted: as it is
 ports/port/net/net_udp.c	gibletto/cvs2-naomi-dc	ports/port/net/net_udp.c		adapted: the port's host.h and names; CFJ_NET_BIND for tests on one machine
 ports/port/net/net_udp.h	gibletto/cvs2-naomi-dc	ports/port/net/net_udp.h		adapted: as it is
 ports/port/net/qr.c	gibletto/cvs2-naomi-dc	ports/port/net/qr.c		adapted: as it is
 ports/port/net/qr.h	gibletto/cvs2-naomi-dc	ports/port/net/qr.h		adapted: as it is
+ports/port/net/test_net_turn.c	gibletto/cvs2-naomi-dc	ports/port/net/test_net_turn.c		adapted: as it is
 ports/port/net/test_net_code.c	gibletto/cvs2-naomi-dc	ports/port/net/test_net_code.c		not taken yet: netplay, with netplay
 ports/port/pc/cfj.rc.in	gibletto/cvs2-naomi-dc	ports/port/sdl/cvs2.rc.in		adapted: the Windows programs' icon and version, this project's names
 ports/port/pc/pc_audio.c	gibletto/cvs2-naomi-dc	ports/port/sdl/sdl_audio.c		adapted: the queue held about three frames ahead and its 0.5% stretch, on SDL3's stream ratio
@@ -168,6 +176,7 @@ ports/port/tools/art.py	gibletto/cvs2-naomi-dc	ports/port/tools/art.py		adapted:
 ports/port/tools/check_3dsx.py	gibletto/cvs2-naomi-dc	ports/port/tools/check_3dsx.py		taken as it is: the 3dsx's relocations the Homebrew Launcher refuses
 ports/port/tools/libs_check.py	gibletto/cvs2-naomi-dc	ports/tools/maint/libs_check.py		adapted: its place in this tree
 ports/port/tools/gpu_shaders.sh	gibletto/cvs2-naomi-dc	ports/port/tools/gpu_shaders.sh		adapted: this port's one shader, port/gpu/gpu_gs.hlsl, as DXBC and SPIR-V (no exact-edges or count variants)
+ports/port/tools/menu_font_ja.py	gibletto/cvs2-naomi-dc	ports/tools/menu_font_ja.py		adapted: its paths
 .github/notes.sh	gibletto/cvs2-naomi-dc	.github/notes.sh		adapted: this game's Windows, Linux and 3DS packages and their data; no QR code, PSP or MiSTer yet
 .github/pkg_check.sh	gibletto/cvs2-naomi-dc	.github/pkg_check.sh		adapted: game data looked for too
 .github/tree_check.py	gibletto/cvs2-naomi-dc	.github/tree_check.py		adapted: this tree's four LCFs and the ports' tools; its data files

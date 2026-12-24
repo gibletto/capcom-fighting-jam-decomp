@@ -49,9 +49,12 @@ Touch the bottom screen to open it. The game waits while it's open. Up and down 
 R turn the page, A selects and B closes it; the touch screen works too.
 
 - DISPLAY: SCALE, `fit` (4:3, the screen's height) or `stretch` (the screen's width).
-- SETTINGS: SOUND (from the next start), VOLUME, TEST MENU (on the arcade: its own test program) and EXIT THE GAME.
+- SOUND: SOUND (from the next start) and VOLUME.
+- SETTINGS: LANGUAGE, TEST MENU (on the arcade: its own test program) and EXIT THE GAME.
 - CONTROLS: each of the game's controls and its 3DS buttons. A on a line sets it and those below it in turn, from
   the next button pressed; Y puts a line back to its default.
+
+The menu is in English or Japanese, the 3DS's own language at first: X changes it.
 
 Everything is kept in `cfj.cfg`. `old3ds = on` there runs a New 3DS as an Old one, to see how it runs on one.
 

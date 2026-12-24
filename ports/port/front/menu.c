@@ -119,7 +119,7 @@ static int row_line_on(int p, int a)
     }
     for (i = 0; i < n; i++) {
         if (begins(list, i)) {
-            line += group_name(list[i])[0] != 0 ? 2 : 1;
+            line += i == 0 || group_name(list[i])[0] != 0 ? 2 : 1; /* (the first clear of the language's key) */
         }
         if (list[i] == a) {
             return line;
@@ -530,7 +530,7 @@ static void draw_settings(int n)
         if (!has_value(a)) {
             if (setting(a, one, sizeof one)[0] != 0) {
                 draw_text(VALUE, last, one,
-                          row_off(a) ? LOOK_OFF : (R(a)->flags & MENU_SHOWN) ? LOOK_VALUE : LOOK_ARROW);
+                          row_off(a) ? LOOK_OFF : (R(a)->flags & (MENU_SHOWN | MENU_CHECK)) ? LOOK_VALUE : LOOK_ARROW);
             }
         } else {
             int col = draw_value(last, setting(a, one, sizeof one), chosen);
@@ -799,6 +799,12 @@ static void act(int up, int down, int left, int right, int enter, int reset, int
     } else if (has_value(row)) {
         if (!(enter && (R(row)->flags & MENU_METER))) {
             turn(row, left ? -1 : 1);
+        }
+    } else if (enter && (R(row)->flags & MENU_CHECK)) {
+        if (newer() != NULL) {
+            update_now(1);
+        } else {
+            hk->turn(R(row)->id, 1);
         }
     } else if (enter) {
         menu_close();

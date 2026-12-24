@@ -81,7 +81,7 @@ static int connecting(int first)
     uint32_t held[2];
 
     if (!match_pads(held) || mister_net_leave_asked() ||
-        !mister_lobby_connecting(held, first, now_ms() - match_from > 20000, &frame)) {
+        !mister_lobby_connecting(held, first, lobby_meet_slow(now_ms() - match_from), &frame)) {
         return 0;
     }
     if (frame != NULL) {

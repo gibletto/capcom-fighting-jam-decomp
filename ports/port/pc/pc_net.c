@@ -16,8 +16,6 @@
 #include "pc_net.h"
 #include "pc_netpage.h"
 
-enum { LONG_MS = 20000 };
-
 static SDL_Window *win;
 static void (*show)(void);
 static int quit_asked;
@@ -66,13 +64,20 @@ static void draw_page(int which)
     }
 }
 
-/* a lobby's match: this side's code told, and the host's way opened to the joiner's. 1 when their code came */
-static int meet(char theirs[24], int *port)
-{
-    int got = lobby_meet_tick(now(), net_code(), net_port(), theirs, port);
+static char their_code[24];
+static int their_port, their_got; /* 1 when their code has come, -1 when the meeting failed */
 
-    if (got > 0 && lobby_meet_host() && strcmp(theirs, "NONE") != 0) {
-        net_open_way(theirs);
+/* a lobby's match: this side's code told, and the host's way opened to the joiner's. Their code comes only once, so
+   it's kept. Below 0 when the meeting failed */
+static int meet(void)
+{
+    int got = lobby_meet_tick(now(), net_code(), net_port(), their_code, &their_port);
+
+    if (got > 0 && lobby_meet_host() && strcmp(their_code, "NONE") != 0) {
+        net_open_way(their_code);
+    }
+    if (got != 0) {
+        their_got = got;
     }
     if (lobby_from == 0) {
         lobby_from = now();
@@ -83,7 +88,7 @@ static int meet(char theirs[24], int *port)
 
 int pc_net_waited(void)
 {
-    return lobby_from != 0 && now() - lobby_from > LONG_MS;
+    return lobby_from != 0 && lobby_meet_slow(now() - lobby_from);
 }
 
 /* drawn again only when something changed: a frame shown waits for the display, which the ping would count */
@@ -93,12 +98,10 @@ static int waiting(void)
 
     if (lobby_meeting()) {
         static int asks;
-        char theirs[24];
-        int port;
 
         redraw |= asks != lobby_meet_asks();
         asks = lobby_meet_asks();
-        if (meet(theirs, &port) < 0 && lobby_meet_host()) {
+        if (meet() < 0 && lobby_meet_host()) {
             pc_net_said(lobby_note(), 1);
             return 0;
         }
@@ -188,8 +191,8 @@ static NET_FRONT front = { now, wait_ms, waiting, title, say_error, NULL, NULL, 
 static int find_match(void)
 {
     const char *relay, *ticket;
-    char theirs[24], to[32], *args[4] = { "", "--join", to, NULL };
-    int way, got, port = 0, n = 3;
+    char to[32], *args[4] = { "", "--join", to, NULL };
+    int way, n = 3;
 
     while ((way = lobby_meet_way(&relay, &ticket)) == 0) {
         if (!waiting()) {
@@ -206,21 +209,21 @@ static int find_match(void)
         return 1;
     }
     /* the joiner has nothing to join till the host's code comes */
-    while ((got = meet(theirs, &port)) == 0) {
+    while (their_got == 0) {
         if (!waiting()) {
             return 0;
         }
         SDL_Delay(5);
     }
-    if (got < 0) {
+    if (their_got < 0) {
         pc_net_said(lobby_note(), 1);
         return 0;
     }
     /* a host with no code can still be found on this network */
-    if (strcmp(theirs, "NONE") == 0) {
-        snprintf(to, sizeof to, "lan:%d", port);
+    if (strcmp(their_code, "NONE") == 0) {
+        snprintf(to, sizeof to, "lan:%d", their_port);
     } else {
-        snprintf(to, sizeof to, "%s/%d", theirs, port);
+        snprintf(to, sizeof to, "%s/%d", their_code, their_port);
     }
     net_args(&n, args);
     return 1;
@@ -235,6 +238,7 @@ int pc_net_connect(void)
     front.screen_hz = m != NULL ? m->refresh_rate : 0;
     front.fought = lobby_meeting() ? net_report_frame : NULL;
     net_report_begin();
+    their_got = 0;
     if (lobby_meeting() && !find_match()) {
         return 0;
     }

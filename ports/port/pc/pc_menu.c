@@ -47,7 +47,7 @@ static const char *const net_shows[] = { "all", "ping", "names", "off" };
 
 enum {
     ROW_RENDERER, ROW_RESOLUTION, ROW_SCALE, ROW_FILTER, ROW_CRTC, ROW_FULL, ROW_VSYNC, ROW_SOUND, ROW_OUTPUT,
-    ROW_STEREO, ROW_VOLUME, ROW_VERSION, ROW_CARD, ROW_TEST, ROW_RESTART, ROW_UPDATE, ROW_DONE, ROW_EXIT, ROW_WORDS,
+    ROW_STEREO, ROW_VOLUME, ROW_VERSION, ROW_CARD, ROW_TEST, ROW_RESTART, ROW_UPDATE, ROW_CHECK, ROW_DONE, ROW_EXIT, ROW_WORDS,
     ROW_ONLINE, ROW_HOST, ROW_JOIN_LAN, ROW_JOIN_COPIED, ROW_PEER, ROW_PING, ROW_CODE, ROW_LEAVE, ROW_NET_MODE, ROW_NET_DELAY,
     ROW_NET_STATS
 };
@@ -66,13 +66,14 @@ static const MENU_ROW rows[] = {
     { ROW_OUTPUT, MENU_PAGE_SOUND, "OUTPUT" },
     { ROW_STEREO, MENU_PAGE_SOUND, "STEREO", NULL, 0, "stereo", WORDS(stereos) },
     { ROW_VOLUME, MENU_PAGE_SOUND, "VOLUME", NULL, 0, NULL, NULL, 0, MENU_METER },
-    { ROW_WORDS, MENU_PAGE_SETTINGS, words_row, "GAME", LOOK_GAME },
-    { ROW_VERSION, MENU_PAGE_SETTINGS, "VERSION*", NULL, 0, NULL, NULL, 0, MENU_NEXT_START },
+    { ROW_WORDS, MENU_PAGE_SETTINGS, words_row, "", LOOK_GAME },
+    { ROW_VERSION, MENU_PAGE_SETTINGS, "VERSION*", "GAME", LOOK_GAME, NULL, NULL, 0, MENU_NEXT_START },
     { ROW_CARD, MENU_PAGE_SETTINGS, "MEMORY CARD", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_CARD },
     { ROW_TEST, MENU_PAGE_SETTINGS, "TEST MENU", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_TEST },
     { ROW_RESTART, MENU_PAGE_SETTINGS, "RESTART THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_RESTART },
     { ROW_UPDATE, MENU_PAGE_SETTINGS, "REMIND ME", "UPDATES", LOOK_UPDATE, NULL, NULL, 0, 0, 0,
       "WHEN THERE'S A NEW VERSION" },
+    { ROW_CHECK, MENU_PAGE_SETTINGS, "CHECK NOW", NULL, 0, NULL, NULL, 0, MENU_DO | MENU_CHECK },
     { ROW_DONE, MENU_PAGE_SETTINGS, "DONE", "", LOOK_UPDATE, NULL, NULL, 0, MENU_DO, MENU_ASK_DONE },
     { ROW_EXIT, MENU_PAGE_SETTINGS, "EXIT THE GAME", NULL, 0, NULL, NULL, 0, MENU_DO, MENU_ASK_EXIT },
     /* NETPLAY: a session to begin, or the one playing */
@@ -208,9 +209,12 @@ const char *pc_menu_copied(void)
     return text;
 }
 
-/* the rows to start a session, or those of the one playing */
+/* the rows to start a session, or those of the one playing; the update's check in a build with a version */
 static int visible(int id)
 {
+    if (id == ROW_CHECK) {
+        return update_can_ask();
+    }
     if (id == ROW_ONLINE || id == ROW_HOST || id == ROW_JOIN_LAN || id == ROW_JOIN_COPIED) {
         return !net_on();
     }
@@ -232,7 +236,25 @@ static int off(int id)
 
 static const char *name(int id)
 {
+    if (id == ROW_CHECK) {
+        return update_newer() != NULL ? "UPDATE NOW" : NULL;
+    }
     return id == ROW_RESTART && menu_changes_waiting() ? "RESTART TO TAKE THE CHANGES" : NULL;
+}
+
+/* beside CHECK NOW: how the check went */
+static const char *check_said(char *buf, size_t size)
+{
+    int st = update_asked();
+
+    if (st == UPDATE_ASKING) {
+        return "CHECKING...";
+    }
+    if (update_newer() != NULL) {
+        snprintf(buf, size, tr("%s IS OUT"), update_newer());
+        return buf;
+    }
+    return st == UPDATE_CHECKED ? "YOU HAVE THE LATEST" : st == UPDATE_UNKNOWN ? "COULDN'T CHECK" : NULL;
 }
 
 static const char *value(int id, char *buf, size_t size)
@@ -268,6 +290,8 @@ static const char *value(int id, char *buf, size_t size)
         return off(id) ? "F2  (ARCADE ONLY)" : "F2   SERVICE: 9";
     case ROW_UPDATE:
         return update_remind() ? "on" : "off";
+    case ROW_CHECK:
+        return check_said(buf, size);
     case ROW_ONLINE:
         return "FIND SOMEONE TO PLAY";
     case ROW_NET_STATS:
@@ -318,6 +342,9 @@ static void turn(int id, int way)
         break;
     case ROW_UPDATE:
         update_remind_set(!update_remind());
+        break;
+    case ROW_CHECK:
+        update_ask();
         break;
     }
 }

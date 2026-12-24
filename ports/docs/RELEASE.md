@@ -32,8 +32,8 @@ aren't signed: `cfj_update` skips it, and `cfj_setup` installs it from the packa
 
 ## The version: CFJ_VERSION
 
-The PC programs' update check compares `CFJ_VERSION` with the tag of the newest release on GitHub, once a day at the
-start, and offers to install that when it's newer (`port/pc/update_check.c`, `update_install.c`). Set it with CMake:
+The PC programs' update check compares `CFJ_VERSION` with the tag of the newest release on GitHub, at each start
+and by F1's CHECK NOW, and offers to install that when it's newer (`port/pc/update_check.c`, `update_install.c`). Set it with CMake:
 `-DCFJ_VERSION=0.9.0`. A build without it is a test build: it reports itself as `dev` and makes no check.
 
 - CI takes the version from the tag (a leading `v` dropped), or the commit's short hash when there's no tag. The
@@ -121,4 +121,5 @@ that it refuses a package signed with the test key.
 
 The PC's is tested with a build of its own: `-DCFJ_UPDATE_KEY_FILE` a test key's public half and `-DCFJ_VERSION` one
 below the latest release. `CFJ_UPDATE_FROM=FOLDER` takes the release's files from a folder instead of GitHub (signed
-with the test key by `release_sign`, and checked the same), and `CFJ_UPDATE_NOW=1` picks UPDATE NOW at the start.
+with the test key by `release_sign`, and checked the same), with GitHub's answer to the check in its `latest.json`
+(`{"tag_name": "0.0.2"}`), and `CFJ_UPDATE_NOW=1` picks UPDATE NOW at the start.

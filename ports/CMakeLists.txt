@@ -494,6 +494,7 @@ endfunction()
 
 if(WIN32)
     set(FRONT_LIBS winhttp ws2_32)
+    list(APPEND FRONT_SOURCES ${PORT}/pc/pad_fix.c)
 else()
     set(FRONT_LIBS dl pthread)
 endif()

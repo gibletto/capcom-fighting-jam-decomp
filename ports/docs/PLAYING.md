@@ -70,15 +70,16 @@ changes most of them. The others:
 - `audio_device`: part of an output's name, to play on that one;
 - `stereo = on`: stereo even where the game asks for mono (the arcade's factory setting does);
 - `gpu_driver = vulkan` or `direct3d12`: the GPU renderer's back end;
-- `update_check = off`: no check for a newer release (below);
+- `update_check = off`: no check for a newer release when the game starts (below);
 - `osc`: where to send the fight's state as OSC messages (`docs/OSC.md`);
 - the `net_` settings: `docs/NETPLAY.md`.
 
 ## Updates
 
-On Windows and Linux the game checks GitHub once a day for a newer release. If there is one, it asks when the game
-starts: UPDATE NOW, LATER, or DON'T REMIND ME. F1 also shows it near the top right (on CONTROLS, at the bottom), whatever you picked: press up from a
-tab's top row to reach it, or click it.
+On Windows and Linux the game checks GitHub for a newer release each time it starts. If there is one, it asks: UPDATE
+NOW, LATER, or DON'T REMIND ME. F1 also shows it near the top right (on CONTROLS, at the bottom), whatever you picked:
+press up from a tab's top row to reach it, or click it. CHECK NOW, on F1's SETTINGS, checks again whenever you like,
+and becomes UPDATE NOW when there's a newer one.
 
 UPDATE NOW downloads the release, checks its signature, installs it over this copy, and restarts the game. Your
 settings and saves stay as they are. If anything goes wrong, nothing is changed. The signature is made with a key that

@@ -19,6 +19,7 @@ enum {
     MENU_DO = 2,         /* a thing to do: OK closes the menu and leaves its ask for menu_take_ask */
     MENU_METER = 4,      /* the hooks' level (0 to 100) as a meter after the value; OK doesn't turn it */
     MENU_SHOWN = 8,      /* the hooks' value, shown alone: the row can't be chosen */
+    MENU_CHECK = 16,     /* with MENU_DO, the update's: OK is the hooks' turn, or UPDATE NOW once a newer one is known */
 };
 
 typedef struct {

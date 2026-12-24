@@ -23,6 +23,7 @@
   - `pc_menu.c`, `pc_input.c`: the PC's rows and hooks for F1's menu, its keys, controllers and mouse as the
     menu's buttons and pointer, and the controls;
   - `pc_front.c`: what `pc_main.c` calls each frame;
+  - `pad_fix.c`: Windows, before SDL starts: keeps SDL from freezing as it opens a DirectInput pad with rumble;
   - `pc_launch.c`: the launcher, `cfj`;
   - `update_check.c`: the release check, and `update_install.c`: UPDATE NOW, a release's package downloaded, checked
     against the release key and swapped in.

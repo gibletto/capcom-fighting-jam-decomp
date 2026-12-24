@@ -34,6 +34,7 @@
 #include "gpu_sdl.h"
 #include "host.h"
 #include "lobby.h"
+#include "pad_fix.h"
 #include "pc_audio.h"
 #include "pc_front.h"
 #include "pc_menu.h"
@@ -384,6 +385,9 @@ int main(int argc, char **argv)
     snprintf(base, sizeof base, "%s", front_base());
     open_log(argc, argv);
     host_fatal_hook = show_fatal;
+#ifdef _WIN32
+    pad_fix();
+#endif
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         host_fatal("SDL_Init: %s", SDL_GetError());
     }

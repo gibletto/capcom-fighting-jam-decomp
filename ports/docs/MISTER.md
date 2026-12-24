@@ -8,9 +8,7 @@ core.
 - Pinedra GPU: [download and install it](https://www.patreon.com/pinedragpu/posts/pinedra-gpu-for-175129847) as its
   author describes on [Patreon](https://www.patreon.com/pinedragpu).
 
-Fights run at full speed, with time to spare (Speed, below). The only frames held on screen come as a round
-starts and loads. Where a frame is dropped, the sound can break up with it. The slow frames when a fight or
-a screen loads mostly come in silence, and the sound is buffered more deeply through silence to cover them.
+The game runs at full speed, with time to spare (Speed, below).
 
 ## Installing
 
@@ -143,8 +141,7 @@ only; keep the delay at auto then, or raise it if the game stutters. A host on t
 router to pass UDP port 7000 (`net_port` in `cfj.cfg`) on to the MiSTer. The connection is encrypted, and over the
 internet only someone with your code can join.
 
-Rollback is exact: both games stay the same frame for frame. On the MiSTer its corrections still drop pictures now
-and then; that's being worked on.
+Rollback is exact: both games stay the same frame for frame.
 
 ## Settings
 

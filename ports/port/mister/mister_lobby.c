@@ -174,6 +174,9 @@ int mister_lobby_connecting(const uint32_t held[2], int first, int late, const u
         }
         if (now & 2) {
             line(270, tr("BOTH NEED THE SAME RELEASE"), LOOK_WARN, 2);
+        } else if ((now & 1) && lobby_meeting() && lobby_meet_direct()) {
+            line(270, tr("STILL TRYING. SOME ROUTERS BLOCK DIRECT PLAY."), LOOK_WORD, 2);
+            line(300, tr("THE RELAY CAN HELP: CANCEL, THEN PLAY BY RELAY."), LOOK_PICK, 2);
         } else if ((now & 1) && lobby_meeting()) {
             line(270, tr("STILL TRYING. SOME ROUTERS BLOCK THIS"), LOOK_WORD, 2);
         }

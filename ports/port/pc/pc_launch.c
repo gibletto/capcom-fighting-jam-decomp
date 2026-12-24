@@ -13,6 +13,7 @@
 #include <stdlib.h>
 
 #include "host.h"
+#include "pad_fix.h"
 #include "pc_front.h"
 
 static FILE *log_file;
@@ -53,6 +54,9 @@ int main(int argc, char **argv)
 
     SDL_SetMainReady();
     log_file = fopen(front_path("cfj.log", path, sizeof path), "w");
+#ifdef _WIN32
+    pad_fix();
+#endif
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         host_log("SDL_Init: %s", SDL_GetError());
         return 1;

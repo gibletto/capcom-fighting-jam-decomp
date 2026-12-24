@@ -1,16 +1,15 @@
 /*
- * update_check.c  Whether a newer release is out: at most once a day, at the start, one request in the background
- * for GitHub's latest release of the public repo, of which only its version (tag_name) is read. A newer one is shown
- * in F1, and by a note at the start unless the player said not to (update_remind); update_install.c puts it in.
- * Windows asks through WinHTTP, Linux through libcurl when the system has it (loaded at run time); both check the
- * server's certificate. No check with update_check = off in cfj.cfg, in a test run, with CFJ_UPDATE_CHECK=0, or in a
- * build without a version (CFJ_VERSION_STR)
+ * update_check.c  Whether a newer release is out: at each start, and when F1's CHECK NOW is chosen, one request in the
+ * background for GitHub's latest release of the public repo, of which only its version (tag_name) is read. A newer one
+ * is shown in F1, and by a note at the start unless the player said not to (update_remind); update_install.c puts it
+ * in. Windows asks through WinHTTP, Linux through libcurl when the system has it (loaded at run time); both check the
+ * server's certificate. No check at the start with update_check = off in cfj.cfg, in a test run or with
+ * CFJ_UPDATE_CHECK=0, and none at all in a build without a version (CFJ_VERSION_STR)
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #include <SDL3/SDL.h>
 
@@ -30,17 +29,15 @@
 #endif
 
 #define PAGE "https://github.com/" UPDATE_REPO "/releases"
-#define CACHE "update_check.txt"
-#define DAY (24 * 60 * 60)
+#define OLD_CACHE "update_check.txt" /* up to 0.6.0 a check was good for a day, kept here */
 #define MOST (256 * 1024) /* the most of the answer read */
 #define NOTE_MS 60000     /* the note at the start: only if the answer comes in the first minute */
 #define VER 16
 
-static char latest[VER];     /* the latest release's version, as checked or as the cache had it */
-static long long checked_at; /* when latest was checked, in seconds since 1970 */
-static SDL_AtomicInt ready;  /* latest is known, or the check is over */
-static int started, noted;
-static char cache[1100];
+static char latest[VER];     /* the latest release's version, once a check has found it */
+static char found[VER];      /* the check's own, until the game's thread takes it */
+static SDL_AtomicInt answer; /* the check is over: UPDATE_CHECKED or UPDATE_UNKNOWN, taken once */
+static int state, started, noted;
 
 /* a version's numbers: 0.9.7, v0.9.7, or 0.9.7-nightly as 0.9.7; 0 when it isn't one */
 static int numbers(const char *v, int n[3])
@@ -87,37 +84,6 @@ static int tag_ok(const char *t)
         }
     }
     return len > 0 && len < VER && numbers(t, n);
-}
-
-/* the cache's lines: the latest version, when it was checked, and the build that checked */
-static void cache_read(char *by, size_t size)
-{
-    char line[3][64];
-    int i;
-    FILE *f = fopen(cache, "r");
-
-    if (f == NULL) {
-        return;
-    }
-    for (i = 0; i < 3 && fgets(line[i], sizeof line[i], f) != NULL; i++) {
-        line[i][strcspn(line[i], "\r\n")] = 0;
-    }
-    fclose(f);
-    if (i == 3 && tag_ok(line[0])) {
-        snprintf(latest, sizeof latest, "%.15s", line[0]);
-        checked_at = atoll(line[1]);
-        snprintf(by, size, "%s", line[2]);
-    }
-}
-
-static void cache_write(void)
-{
-    FILE *f = fopen(cache, "w");
-
-    if (f != NULL) {
-        fprintf(f, "%s\n%lld\n%s\n", latest, checked_at, CFJ_VERSION_STR);
-        fclose(f);
-    }
 }
 
 /* the body's growing buffer, up to most bytes and one more for a 0 after it */
@@ -350,41 +316,93 @@ static int tag_from(const char *json, char *tag)
     return tag_ok(tag);
 }
 
-static int SDLCALL check(void *unused)
+/* GitHub's answer, or for a test the file latest.json in the folder CFJ_UPDATE_FROM */
+static int ask(char **buf, char *why, size_t why_size)
 {
-    char why[80], tag[VER], *buf;
+    const char *from = getenv("CFJ_UPDATE_FROM");
+    char path[1200];
+    FILE *f;
     int n;
 
+    if (from == NULL) {
+        return update_get("api.github.com", "/repos/" UPDATE_REPO "/releases/latest", buf, &n, MOST, NULL, NULL, why,
+                          why_size);
+    }
+    snprintf(path, sizeof path, "%s/latest.json", from);
+    snprintf(why, why_size, "no latest.json in CFJ_UPDATE_FROM");
+    *buf = calloc(1, MOST + 1);
+    f = *buf != NULL ? fopen(path, "rb") : NULL;
+    if (f == NULL) {
+        return -1;
+    }
+    n = (int)fread(*buf, 1, MOST, f);
+    fclose(f);
+    return n;
+}
+
+static int SDLCALL check(void *unused)
+{
+    char why[80], *buf;
+    int got = UPDATE_UNKNOWN;
+
     (void)unused;
-    if (update_get("api.github.com", "/repos/" UPDATE_REPO "/releases/latest", &buf, &n, MOST, NULL, NULL, why,
-                   sizeof why) < 0) {
+    if (ask(&buf, why, sizeof why) < 0) {
         host_log("update: not checked: %s", why);
+    } else if (!tag_from(buf, found)) {
+        host_log("update: GitHub's answer had no release version");
     } else {
-        if (tag_from(buf, tag)) {
-            snprintf(latest, sizeof latest, "%s", tag);
-            checked_at = (long long)time(NULL);
-            cache_write();
-            if (newer_than(latest, CFJ_VERSION_STR)) {
-                host_log("update: %s is out (this is %s): %s", latest, CFJ_VERSION_STR, PAGE);
-            } else {
-                host_log("update: this is the latest release (%s)", latest);
-            }
+        got = UPDATE_CHECKED;
+        if (newer_than(found, CFJ_VERSION_STR)) {
+            host_log("update: %s is out (this is %s): %s", found, CFJ_VERSION_STR, PAGE);
         } else {
-            host_log("update: GitHub's answer had no release version");
+            host_log("update: this is the latest release (%s)", found);
         }
     }
     free(buf);
-    SDL_SetAtomicInt(&ready, 1);
+    SDL_SetAtomicInt(&answer, got);
     return 0;
+}
+
+int update_can_ask(void)
+{
+    int n[3];
+
+    return numbers(CFJ_VERSION_STR, n);
+}
+
+int update_asked(void)
+{
+    int a = SDL_SetAtomicInt(&answer, 0);
+
+    if (a != 0) {
+        state = a;
+        if (a == UPDATE_CHECKED) {
+            memcpy(latest, found, sizeof latest);
+        }
+    }
+    return state;
+}
+
+void update_ask(void)
+{
+    SDL_Thread *t;
+
+    if (!update_can_ask() || update_asked() == UPDATE_ASKING) {
+        return;
+    }
+    state = UPDATE_ASKING;
+    if ((t = SDL_CreateThread(check, "update-check", NULL)) != NULL) {
+        SDL_DetachThread(t);
+    } else {
+        host_log("update: no check (no thread: %s)", SDL_GetError());
+        state = UPDATE_UNKNOWN;
+    }
 }
 
 void update_start(void)
 {
     const char *env = getenv("CFJ_UPDATE_CHECK");
-    char by[64] = "";
-    int n[3];
-    long long now = (long long)time(NULL);
-    SDL_Thread *t;
+    char old[1100];
 
     if (started || front_test_run) {
         return;
@@ -393,32 +411,19 @@ void update_start(void)
         host_log("update: no check (%s)", env != NULL ? "CFJ_UPDATE_CHECK=0" : "update_check = off");
         return;
     }
-    if (!numbers(CFJ_VERSION_STR, n)) {
+    if (!update_can_ask()) {
         host_log("update: no check (a build without a version)");
         return;
     }
     started = 1;
-    front_path(CACHE, cache, sizeof cache);
-    cache_read(by, sizeof by);
-    if (latest[0] != 0 && strcmp(by, CFJ_VERSION_STR) == 0 && now >= checked_at && now - checked_at < DAY) {
-        host_log("update: checked in the last day: the latest release is %s%s", latest,
-                 newer_than(latest, CFJ_VERSION_STR) ? ", newer than this" : "");
-        SDL_SetAtomicInt(&ready, 1);
-        return;
-    }
-    latest[0] = 0;
-    if ((t = SDL_CreateThread(check, "update-check", NULL)) != NULL) {
-        SDL_DetachThread(t);
-    } else {
-        host_log("update: no check (no thread: %s)", SDL_GetError());
-    }
+    front_path(OLD_CACHE, old, sizeof old);
+    remove(old);
+    update_ask();
 }
 
 const char *update_newer(void)
 {
-    if (!SDL_GetAtomicInt(&ready)) {
-        return NULL;
-    }
+    update_asked();
     return latest[0] != 0 && newer_than(latest, CFJ_VERSION_STR) ? latest : NULL;
 }
 

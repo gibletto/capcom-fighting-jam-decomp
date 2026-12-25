@@ -122,7 +122,7 @@ ports/port/net/lobby_relay.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_relay.c
 ports/port/net/lobby_relay.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_relay.h		adapted: as it is
 ports/port/net/lobby_report.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_report.c		adapted: as it is
 ports/port/net/lobby_report.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_report.h		adapted: as it is
-ports/port/net/lobby_turn.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_turn.c		adapted: as it is
+ports/port/net/lobby_turn.c	gibletto/cvs2-naomi-dc	ports/port/net/lobby_turn.c		adapted: the other side's address kept when the port changes
 ports/port/net/lobby_turn.h	gibletto/cvs2-naomi-dc	ports/port/net/lobby_turn.h		adapted: as it is
 ports/port/net/net_code.c	gibletto/cvs2-naomi-dc	ports/port/net/net_code.c		adapted: as it is
 ports/port/net/net_code.h	gibletto/cvs2-naomi-dc	ports/port/net/net_code.h		adapted: as it is

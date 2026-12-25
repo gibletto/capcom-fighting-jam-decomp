@@ -878,7 +878,7 @@ int main(int argc, char **argv)
     if (joy == NULL) {
         open_pads();
     }
-    if (net_on() && !mister_net_start(joy, own_pace ? 0 : display_hz(), set_pace)) {
+    if (net_on() && mister_net_start(joy, own_pace ? 0 : display_hz(), set_pace) <= 0) {
         net_close();
         SDL_DestroyWindow(window);
         SDL_Quit();

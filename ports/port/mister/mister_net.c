@@ -74,6 +74,8 @@ static int inside; /* MISTER_NET_* */
 static int (*match_pads)(uint32_t held[2]);
 static void (*match_show)(const uint32_t *frame);
 static double match_from;
+static int starting; /* in net_start */
+static int again;    /* the lobby gave another way to connect: from the start */
 
 static int connecting(int first)
 {
@@ -98,6 +100,7 @@ static int meet(char theirs[24], int *port)
     if (got > 0 && lobby_meet_host() && strcmp(theirs, "NONE") != 0) {
         net_open_way(theirs);
     }
+    again |= lobby_meet_moved();
     return got;
 }
 
@@ -106,7 +109,7 @@ static int match_waiting(void)
     char theirs[24];
     int port;
 
-    if (meet(theirs, &port) < 0 && lobby_meet_host()) {
+    if ((meet(theirs, &port) < 0 && lobby_meet_host()) || (again && starting)) {
         return 0;
     }
     return connecting(0);
@@ -150,6 +153,7 @@ static void tell(const char *text)
 /* rollback (cfj.cfg's net_mode = delay for delay-based), corrections kept to 3 frames (the ARM runs few in one) */
 static NET_FRONT front = { now_ms, sleep_ms, waiting, title, tell, NULL, NULL, 0, 0, 0, NULL, 0, 3 };
 
+/* 1 it runs, 0 it doesn't, -1 the TURN service failed and the lobby gives another way */
 int mister_net_start(volatile CfjJoyShm *p, double display_hz, void (*set_rate)(double hz))
 {
     int ok;
@@ -165,7 +169,15 @@ int mister_net_start(volatile CfjJoyShm *p, double display_hz, void (*set_rate)(
     front.screen_hz = display_hz;
     front.set_rate = display_hz > 0 ? NULL : set_rate;
     host_log("netplay: %s", display_hz > 0 ? "at the display's rate" : "this program pacing itself");
+    starting = 1;
     ok = net_start(&front);
+    starting = 0;
+    if (!ok && (again || (net_way_lost() && lobby_meet_fall()))) {
+        return -1;
+    }
+    if (!ok && net_way_lost()) {
+        tell("Netplay: the relay didn't answer.");
+    }
     if (page != NULL) {
         page->net_state = ok ? CFJ_NET_PLAYING : CFJ_NET_OFF;
         if (ok) {
@@ -187,6 +199,7 @@ static int find_way(void)
         }
         sleep_ms(5);
     }
+    again = 0;
     return way == 1 || (way == 2 && net_lane(relay, ticket));
 }
 
@@ -197,6 +210,9 @@ static int find_host(void)
     int port = 0, got, n = 3;
 
     while ((got = meet(theirs, &port)) == 0) {
+        if (again) {
+            return -1;
+        }
         if (!connecting(0)) {
             return 0;
         }
@@ -219,25 +235,12 @@ int mister_net_inside(void)
     return inside;
 }
 
-int mister_net_match(int kind, volatile CfjJoyShm *p, double display_hz, void (*set_rate)(double hz),
-                     int (*pads)(uint32_t held[2]), void (*show)(const uint32_t *frame))
+static int try_match(int kind, volatile CfjJoyShm *p, double display_hz, void (*set_rate)(double hz))
 {
     char *host[] = { "", "--host", NULL }, *lan[] = { "", "--join", "lan", NULL };
-    int n = 2, three = 3;
+    int n = 2, three = 3, found;
 
-    page = p != NULL && p->version >= 4 ? p : NULL;
-    if (page != NULL) {
-        cancel_seen = page->net_cancel;
-    }
-    inside = kind;
-    match_pads = pads;
-    match_show = show;
-    match_from = now_ms();
-    step = 0;
-    left_out = 0;
-    front.fought = kind == MISTER_NET_LOBBY ? net_report_frame : NULL;
-    net_report_begin();
-    if (!connecting(1) || (kind == MISTER_NET_LOBBY && !find_way())) {
+    if (kind == MISTER_NET_LOBBY && !find_way()) {
         return 0;
     }
     if (kind == MISTER_NET_JOIN_LAN) {
@@ -247,10 +250,37 @@ int mister_net_match(int kind, volatile CfjJoyShm *p, double display_hz, void (*
     } else if (lobby_meet_host()) {
         net_port_told();
         net_args(&n, host);
-    } else if (!find_host()) {
-        return 0;
+    } else if ((found = find_host()) <= 0) {
+        return found;
     }
     return mister_net_start(p, display_hz, set_rate);
+}
+
+int mister_net_match(int kind, volatile CfjJoyShm *p, double display_hz, void (*set_rate)(double hz),
+                     int (*pads)(uint32_t held[2]), void (*show)(const uint32_t *frame))
+{
+    int ok;
+
+    page = p != NULL && p->version >= 4 ? p : NULL;
+    if (page != NULL) {
+        cancel_seen = page->net_cancel;
+    }
+    inside = kind;
+    match_pads = pads;
+    match_show = show;
+    match_from = now_ms();
+    again = 0;
+    step = 0;
+    left_out = 0;
+    front.fought = kind == MISTER_NET_LOBBY ? net_report_frame : NULL;
+    net_report_begin();
+    if (!connecting(1)) {
+        return 0;
+    }
+    while ((ok = try_match(kind, p, display_hz, set_rate)) < 0) {
+        net_close();
+    }
+    return ok;
 }
 
 int mister_net_frame(int test_run)

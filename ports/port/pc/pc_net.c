@@ -66,6 +66,8 @@ static void draw_page(int which)
 
 static char their_code[24];
 static int their_port, their_got; /* 1 when their code has come, -1 when the meeting failed */
+static int again;                 /* the lobby gave another way to connect: from the start */
+static int starting;              /* in net_start */
 
 /* a lobby's match: this side's code told, and the host's way opened to the joiner's. Their code comes only once, so
    it's kept. Below 0 when the meeting failed */
@@ -78,6 +80,10 @@ static int meet(void)
     }
     if (got != 0) {
         their_got = got;
+    }
+    if (lobby_meet_moved()) {
+        again = 1;
+        their_got = got < 0 ? got : 0;
     }
     if (lobby_from == 0) {
         lobby_from = now();
@@ -98,10 +104,15 @@ static int waiting(void)
 
     if (lobby_meeting()) {
         static int asks;
+        int got;
 
         redraw |= asks != lobby_meet_asks();
         asks = lobby_meet_asks();
-        if (meet() < 0 && lobby_meet_host()) {
+        got = meet();
+        if (again && starting) {
+            return 0;
+        }
+        if (got < 0 && lobby_meet_host()) {
             pc_net_said(lobby_note(), 1);
             return 0;
         }
@@ -187,7 +198,8 @@ static void say_error(const char *text)
 
 static NET_FRONT front = { now, wait_ms, waiting, title, say_error, NULL, NULL, 1, 0, 0, NULL, 0 };
 
-/* the lobby's match: how the two connect, and for the joiner where; 0 when they can't, or the player gave up */
+/* the lobby's match: how the two connect, and for the joiner where; 0 when they can't, or the player gave up, -1 when
+   the lobby gives another way */
 static int find_match(void)
 {
     const char *relay, *ticket;
@@ -200,6 +212,7 @@ static int find_match(void)
         }
         SDL_Delay(5);
     }
+    again = 0;
     if (way < 0 || (way == 2 && !net_lane(relay, ticket))) {
         pc_net_said(lobby_note(), 1);
         return 0;
@@ -212,6 +225,9 @@ static int find_match(void)
     while (their_got == 0) {
         if (!waiting()) {
             return 0;
+        }
+        if (again) {
+            return -1;
         }
         SDL_Delay(5);
     }
@@ -229,20 +245,47 @@ static int find_match(void)
     return 1;
 }
 
+/* one try at the session: 1 it runs, 0 it's given up, -1 the TURN service failed and the lobby gives another way */
+static int try_connect(void)
+{
+    int ok;
+
+    their_got = again = 0;
+    if (lobby_meeting() && (ok = find_match()) <= 0) {
+        return ok;
+    }
+    starting = 1;
+    ok = net_start(&front);
+    starting = 0;
+    if (!ok && (again || (net_way_lost() && lobby_meet_fall()))) {
+        return -1;
+    }
+    if (!ok && net_way_lost()) {
+        say_error("Netplay: the relay didn't answer.");
+    }
+    return ok;
+}
+
 int pc_net_connect(void)
 {
     const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
+    int ok;
 
     redraw = 1;
     netpage_connecting_fresh();
     front.screen_hz = m != NULL ? m->refresh_rate : 0;
     front.fought = lobby_meeting() ? net_report_frame : NULL;
     net_report_begin();
-    their_got = 0;
-    if (lobby_meeting() && !find_match()) {
-        return 0;
+    while ((ok = try_connect()) < 0) {
+        char *host[] = { "", "--host", NULL };
+        int two = 2;
+
+        net_close();
+        if (lobby_meet_host()) {
+            net_args(&two, host); /* the joiner's place is set in find_match */
+        }
     }
-    return net_start(&front);
+    return ok;
 }
 
 static int asked, leave;

@@ -184,6 +184,8 @@ const char *pc_menu_copied(void)
     static char text[64];
     static Uint64 read_at;
     char *clip;
+    uint32_t ip;
+    uint16_t port;
     size_t i = 0, n;
 
     if (read_at != 0 && SDL_GetTicks() - read_at < 250) {
@@ -203,7 +205,7 @@ const char *pc_menu_copied(void)
         }
         SDL_free(clip);
     }
-    if (!code_read(text, NULL, NULL, NULL) && !ip_port(text)) {
+    if (!code_read(text, &ip, &port, NULL) && !ip_port(text)) {
         text[0] = 0;
     }
     return text;

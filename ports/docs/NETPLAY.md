@@ -82,8 +82,9 @@ after two hours with no matches and nobody new.
 | Routers | works when a router would block you | a router can get in the way |
 
 The relay is [Cloudflare's](https://developers.cloudflare.com/realtime/turn/), with servers all over the world, so it
-usually adds only a few ms. What the games send each other is encrypted, so the relay can't read it. If one of you can't
-reach it, that match doesn't start: try again, and you play through the lobby's own relay, which can be further away.
+usually adds only a few ms. What the games send each other is encrypted, so the relay can't read it. If it doesn't work
+for one of you, the game tries it once more, then goes over to the lobby's own relay by itself, which can be further
+away. That can take around 20 seconds.
 
 Direct is only used when you've **both** picked it, so only pick it with people you trust. If one of you is on RELAY,
 you both get the relay. If the relay is ever down, the game asks you both before connecting directly.

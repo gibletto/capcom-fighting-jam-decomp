@@ -1,7 +1,8 @@
 /*
  * lobby_report.c  Finished games on their way to the server (lobby_report.h): each is kept till the server has it, in a
  * file too, so leaving the match or closing the game loses none. They go over a connection of its own that's only open
- * while there is one to send. The server keeps a game only when both players' reports are the same.
+ * while there is one to send. The server keeps a game only when both players' reports are the same. Why a match ended
+ * goes the same way, for the server's log.
  */
 
 #include <stdio.h>
@@ -14,17 +15,23 @@
 enum { WAITING = 8, TRIES = 5, AGAIN_MS = 5000, ANSWER_MS = 20000 };
 
 typedef struct {
-    char id[24], text[LINK_LINE];       /* the match, and what's said: REPORT n key numbers */
+    char id[24], text[LINK_LINE];       /* the match, and what's said: REPORT n key numbers, or END key why seconds */
 } REPORT;
 
 static char match_id[24], match_key[36];
 static int games;               /* the match's so far */
+static int playing;             /* it hasn't been told as over */
 static REPORT list[WAITING];
 static int nlist, said, tries;
 static LINK* sock;
 static double retry_at, said_at;
 static char path[512], at[160];         /* the file, and the server its games are for */
 static void (*log_line)(const char* fmt, ...);
+
+/* the game's number in its match, which the server answers with; 0 for the match's end */
+static int number(const REPORT* r) {
+    return strncmp(r->text, "REPORT ", 7) == 0 ? atoi(r->text + 7) : 0;
+}
 
 /* the file: a line each, the server, the match and what's said. It's gone once they all are */
 static void keep(void) {
@@ -58,7 +65,7 @@ void report_start(const char* file, const char* server, void (*log)(const char* 
     while (nlist < WAITING && fgets(line, sizeof line, f) != NULL) {
         REPORT* r = &list[nlist];
         if (sscanf(line, "%159s %23[a-z0-9] %511[^\r\n]", to, r->id, r->text) == 3 && strcmp(to, at) == 0 &&
-            strncmp(r->text, "REPORT ", 7) == 0) {
+            (strncmp(r->text, "REPORT ", 7) == 0 || strncmp(r->text, "END ", 4) == 0)) {
             nlist++;
         }
     }
@@ -69,6 +76,7 @@ void report_match(const char* id, const char* key) {
     snprintf(match_id, sizeof match_id, "%s", id);
     snprintf(match_key, sizeof match_key, "%s", key);
     games = 0;
+    playing = key[0] != 0;
 }
 
 void report_game(const char* numbers) {
@@ -79,6 +87,23 @@ void report_game(const char* numbers) {
     }
     memcpy(r->id, match_id, sizeof r->id);
     if (snprintf(r->text, sizeof r->text, "REPORT %d %s %s", games, match_key, numbers) < (int)sizeof r->text) {
+        nlist++;
+        keep();
+    }
+}
+
+void report_end(const char* why, int seconds) {
+    REPORT* r = &list[nlist];
+    if (!playing) {
+        return;
+    }
+    playing = 0;
+    if (nlist == WAITING) {
+        return;
+    }
+    memcpy(r->id, match_id, sizeof r->id);
+    if (snprintf(r->text, sizeof r->text, "END %s %s %d", match_key, why, seconds) < (int)sizeof r->text) {
+        log_line("lobby: the match ended: %s, after %d s", why, seconds);
         nlist++;
         keep();
     }
@@ -111,10 +136,12 @@ void report_tick(double now_ms, const char* game, const char* token) {
         said_at = now_ms;
     }
     while (sock != NULL && said && link_read(sock, line)) {
-        if (strncmp(line, "OK ", 3) == 0 && atoi(line + 3) == atoi(list[0].text + 7)) {
+        if (strncmp(line, "OK ", 3) == 0 && atoi(line + 3) == number(&list[0])) {
             char id[sizeof list[0].id];
             memcpy(id, list[0].id, sizeof id);
-            log_line("lobby: the server has the match's game %d", atoi(line + 3));
+            if (number(&list[0]) > 0) {
+                log_line("lobby: the server has the match's game %d", number(&list[0]));
+            }
             drop_first();
             if (nlist == 0 || strcmp(list[0].id, id) != 0) {
                 hang_up();
@@ -129,8 +156,9 @@ void report_tick(double now_ms, const char* game, const char* token) {
     if (sock == NULL || link_state(sock) == LINK_OVER || now_ms - said_at > ANSWER_MS) {
         int status = sock != NULL ? link_status(sock) : 0, heard = said;
         int refused = status >= 400 && status < 500 && status != 429;
-        log_line("lobby: a finished game not sent (%s, %d, after %.1f s)", heard ? "no answer" : "no connection", status,
-                 (now_ms - said_at) / 1000);
+        log_line("lobby: %s not sent (%s, %d, after %.1f s)",
+                 number(&list[0]) > 0 ? "a finished game" : "why the match ended",
+                 heard ? "no answer" : "no connection", status, (now_ms - said_at) / 1000);
         hang_up();
         retry_at = now_ms + AGAIN_MS;
         /* one the server won't have is let go: only a count is lost. With no way to the server, it waits */

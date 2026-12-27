@@ -329,7 +329,7 @@ static void open_renderer(const char *want)
    the program ends */
 static int session_end(void)
 {
-    char left[64] = "", said[256];
+    char left[64] = "", said[256] = "";
     int lobby;
 
     if (front_test_run) {
@@ -339,11 +339,11 @@ static int session_end(void)
         snprintf(left, sizeof left, "%s left the match", lobby_meet_name());
     } else {
         snprintf(said, sizeof said, "%s", net_end_text());
-        if (said[0] != 0) {
-            pc_net_said(said, 1);
-        }
     }
-    lobby = pc_net_end();
+    lobby = pc_net_end(); /* before the message waits for a key: the other side isn't left waiting too */
+    if (said[0] != 0) {
+        pc_net_said(said, 1);
+    }
     if (pc_net_quit_asked() || !host_restart()) {
         return 0;
     }
@@ -451,6 +451,7 @@ int main(int argc, char **argv)
     if (!pc_net_connect()) { /* (a session's game starts as a new machine finds it: no card, no backup) */
         if (front_test_run || pc_net_quit_asked()) {
             net_close();
+            lobby_meet_end();
             host_end();
             SDL_Quit();
             return pc_net_quit_asked() ? 0 : 1;
@@ -583,6 +584,7 @@ int main(int argc, char **argv)
             host_log("netplay: %s", said);
         }
         net_close();
+        lobby_meet_end(); /* the server hears why at the next start */
     }
     front_close();
     pc_audio_close();

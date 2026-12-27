@@ -98,6 +98,8 @@
 #define CLOCK_HI 2147483647LL   /* 2038-01-19, the last second a 32-bit time_t holds */
 #define START_MOST 60000        /* ms: a session not started by then is over (the other side may unpack first), */
 #define SILENT_MOST 10000       /* and one that shows no frame for this long */
+#define QUIET 1000              /* the other side gone after no frame for this long was lost: it didn't leave */
+#define PLAYED_MOST 22200       /* s: the longest the server takes */
 /* what a side may send of its player: the pad's sixteen buttons and nothing of the cabinet's. On the PS2 programs
    each is a player's control (ps2PAD.c reads them all); the arcade's switches (namco_host.c) leave out L1, L2, L3
    and R3, and take select as the coin. The test and service switches (host_cabinet) aren't sent: net_run clears
@@ -329,6 +331,9 @@ static int back_now, back_most;     /* frames shown on a guess: the most in this
 static int their_delay = -1, their_back = -1;
 static double stats_last;
 static char over_text[160];
+static const char* over_why;            /* the same in a word, for the server's log; NULL when the other side left */
+static const char* ended_why;           /* and once the session is let go, till net_end_why */
+static int ended_s;
 
 #define DEPTHS 10
 
@@ -1715,6 +1720,9 @@ static int session_events(void) {
             break;
         case GekkoPlayerDisconnected:
             host_log("netplay: player %d left", se[i]->data.disconnected.handle + 1);
+            if (started && now_ms() - shown_at > QUIET) {
+                over_why = "lost";      /* gone quiet first: it never said it was leaving */
+            }
             over = 1;
             break;
         case GekkoSessionStarted:
@@ -1742,6 +1750,7 @@ static int session_events(void) {
             if (role != STRESS && !over) {
                 /* the two games no longer the same: played on, each side would see another match */
                 snprintf(over_text, sizeof over_text, "The two games went out of step, so the match was stopped.");
+                over_why = "desync";
                 over = 1;
                 net_out_of_step();
             }
@@ -1763,6 +1772,7 @@ static int check_data(void) {
                  : "The two sides' game data differ (another dump or version of the ROM or disc).");
         host_log("netplay: the data differs: %016llX here, %016llX there", (unsigned long long)data_mine,
                  (unsigned long long)data_theirs);
+        over_why = "differs";
         over = 1;
         return 0;
     }
@@ -1855,6 +1865,7 @@ static int frame_turn(HOST_INPUT* in, int test_run) {
         } while (!host_wait_settled());
         booted = 1;
         if (!start_session()) {
+            over_why = "failed";
             over = 1;
         }
         return 1;
@@ -2007,6 +2018,7 @@ static int frame_turn(HOST_INPUT* in, int test_run) {
             st.saved_top = f > st.saved_top ? f : st.saved_top;
             timed(&st.save_ms, &st.save_most, t0);
         } else if (e->type == GekkoLoadEvent && lockstep && role != STRESS) {
+            over_why = "failed";
             over = 1;       /* delay-based play keeps no state to load */
         } else if (e->type == GekkoLoadEvent) {
             const STATE* s = (const STATE*)e->data.load.state;
@@ -2023,6 +2035,7 @@ static int frame_turn(HOST_INPUT* in, int test_run) {
                     abort();
                 }
                 snprintf(over_text, sizeof over_text, "Netplay stopped: a state it needed wasn't kept. See the log.");
+                over_why = "failed";
                 over = 1;
                 break;
             }
@@ -2039,6 +2052,7 @@ static int frame_turn(HOST_INPUT* in, int test_run) {
                 }
                 snprintf(over_text, sizeof over_text, "This side couldn't go back to fix a frame, so the match "
                          "was stopped. See the log.");
+                over_why = "failed";
                 over = 1;
                 break;
             }
@@ -2117,6 +2131,7 @@ static int frame_turn(HOST_INPUT* in, int test_run) {
         if (started ? t - shown_at > SILENT_MOST : t - session_at > START_MOST) {
             snprintf(over_text, sizeof over_text, "The connection to the other player was lost.");
             host_log("netplay: %s", started ? "no frame for 10 s" : "not started in 60 s");
+            over_why = started ? "lost" : "never";
             over = 1;
         }
     }
@@ -2567,6 +2582,13 @@ void net_report(void) {
     crypto_wipe(own_secret, sizeof own_secret);
 }
 
+const char* net_end_why(int* seconds) {
+    const char* why = ended_why != NULL ? ended_why : "never";
+    *seconds = ended_why != NULL ? ended_s : 0;
+    ended_why = NULL;
+    return why;
+}
+
 /* a session over (after net_report) or one that never started: what it held let go and this side as before it, so
    that another can start. The front starts the game again after it, which puts the board's netplay settings back */
 void net_close(void) {
@@ -2574,6 +2596,11 @@ void net_close(void) {
     int i;
     if (gs != NULL) {
         net_report();
+    }
+    if (role != OFF && role != STRESS) {
+        double s = (st.last_ms - st.first_ms) / 1000;
+        ended_why = over_why != NULL ? over_why : !started ? "never" : over ? "left" : "quit";
+        ended_s = s > PLAYED_MOST ? PLAYED_MOST : (int)s;
     }
     if (relayed) {
         relay_close();
@@ -2607,6 +2634,7 @@ void net_close(void) {
     lane_at[0] = 0;
     crypto_wipe(lane_ticket, sizeof lane_ticket);
     peer[0] = peer_too[0] = stun_to[0] = code_text[0] = punch_to[0] = refused[0] = refused_maybe[0] = over_text[0] = 0;
+    over_why = NULL;
     finding = relayed = laned = turned = port_told = lane_said = limited = lockstep = 0;
     other_version = 0;
     near_port = 0, lan_port = LAN_PORT;

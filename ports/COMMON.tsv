@@ -128,7 +128,7 @@ ports/port/net/net_code.c	gibletto/cvs2-naomi-dc	ports/port/net/net_code.c		adap
 ports/port/net/net_code.h	gibletto/cvs2-naomi-dc	ports/port/net/net_code.h		adapted: as it is
 ports/port/net/net_opts.c	gibletto/cvs2-naomi-dc	ports/port/net/net_opts.c		adapted: cfj.cfg
 ports/port/net/net_opts.h	gibletto/cvs2-naomi-dc	ports/port/net/net_opts.h		adapted: as it is
-ports/port/net/net_play.c	gibletto/cvs2-naomi-dc	ports/port/net/net_play.c		adapted: this game's programs, pads and build id; the state's plain saves and checksum, or the game's own sums between unlike builds; the boot run till the game's wait settles; netplay starts the game fresh (no card, no backup, fixed date); the players' own colours not taken
+ports/port/net/net_play.c	gibletto/cvs2-naomi-dc	ports/port/net/net_play.c		adapted: this game's programs, pads and build id; the state's plain saves and checksum, or the game's own sums between unlike builds; the boot run till the game's wait settles; netplay starts the game fresh (no card, no backup, fixed date); the players' own colours and the two sides' own languages not taken
 ports/port/net/net_play.h	gibletto/cvs2-naomi-dc	ports/port/net/net_play.h		adapted: the pads as HOST_INPUT, the host's side (net_host.c) declared here
 ports/port/net/net_relay.c	gibletto/cvs2-naomi-dc	ports/port/net/net_relay.c		adapted: its packets' own start ("CFJR")
 ports/port/net/net_relay.h	gibletto/cvs2-naomi-dc	ports/port/net/net_relay.h		adapted: no server path in its comment (the server is not taken); its packets' own start ("CFJR")

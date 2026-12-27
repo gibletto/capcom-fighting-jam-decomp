@@ -649,6 +649,7 @@ static int way_ask;                             /* no relay: 1 the player is ask
 static double meet_from, meet_retry;
 
 static int meet(const char* side, const char* id, const char* with) {
+    int unused;
     lobby_meet_end();
     if (strlen(id) >= sizeof meet_id || strspn(id, "abcdefghijklmnopqrstuvwxyz0123456789") != strlen(id) ||
         (strcmp(side, "host") != 0 && strcmp(side, "join") != 0)) {
@@ -657,10 +658,16 @@ static int meet(const char* side, const char* id, const char* with) {
     snprintf(meet_id, sizeof meet_id, "%s", id);
     snprintf(meet_name, sizeof meet_name, "%s", with);
     meet_host = side[0] == 'h';
+    net_end_why(&unused);       /* an earlier session's, outside the lobby, isn't this match's */
     return 1;
 }
 
 void lobby_meet_end(void) {
+    if (meet_id[0] != 0) {
+        int seconds;
+        const char* why = net_end_why(&seconds);
+        report_end(why, seconds);
+    }
     link_close(login_sock);
     login_sock = NULL;
     link_close(meet_sock);

@@ -332,6 +332,7 @@ int pc_net_end(void)
 {
     int lobby = lobby_meeting();
 
+    lobby_meet_cut(); /* why it ended goes into the file before the goodbye, which takes a moment */
     net_close();
     net_game_back();
     lobby_meet_end();

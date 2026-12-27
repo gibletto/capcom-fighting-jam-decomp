@@ -352,6 +352,7 @@ void mister_net_end(void)
         page->net_state = CFJ_NET_OFF;
         page->net_code[0] = 0;
     }
+    lobby_meet_cut(); /* why it ended goes into the file before the goodbye, which takes a moment */
     net_close();
     mister_lobby_stats();
     if (inside) {

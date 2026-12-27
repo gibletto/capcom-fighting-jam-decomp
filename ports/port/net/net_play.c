@@ -167,6 +167,7 @@ static uint64_t build;      /* the program's build (net_build_id): both sides ru
 static GekkoSession* gs;
 static GekkoNetAdapter* sock;
 static int local, booted, started, over;
+static int gone;                /* the other side left or went quiet: nobody to say goodbye to */
 static int test_desync;     /* CFJ_NET_TEST_DESYNC=frame: left held on this side alone, to test the ending */
 static unsigned next;       /* the session's next frame */
 static unsigned coin_for = (unsigned)-1;    /* the frame whose input the session took last */
@@ -324,6 +325,7 @@ typedef struct {
 #define STATS_SIZE 7            /* and each side's delay and rollback, twice a second, for the players to see */
 #define STATS_EACH 500
 #define LEAVE_MS 450
+#define LAST_WORD_MS 100    /* before it, when this side stops the match: its last sum or data on its way, so the other sees why */
 static uint64_t data_mine, data_theirs;
 static int data_have, data_acked, data_owed, data_agreed;
 static double data_last;
@@ -1723,7 +1725,7 @@ static int session_events(void) {
             if (started && now_ms() - shown_at > QUIET) {
                 over_why = "lost";      /* gone quiet first: it never said it was leaving */
             }
-            over = 1;
+            over = gone = 1;
             break;
         case GekkoSessionStarted:
             host_log("netplay: started");
@@ -1763,10 +1765,22 @@ static int session_events(void) {
     return n;
 }
 
+static void send_data(void) {
+    unsigned char p[DATA_SIZE];
+    int k = header(p, M_DATA);
+    put64(p + k, data_mine), k += 8;
+    p[k++] = (unsigned char)(data_have | (data_have && data_acked) << 1);   /* have theirs; done */
+    seal_to(peer, p, k);
+}
+
 /* each side's data sent until both have the other's; 0 when they differ */
 static int check_data(void) {
     double t = now_ms();
     if (data_have && data_theirs != data_mine) {
+        int i;
+        for (i = 0; i < 3; i++) {
+            send_data();        /* the other side finds it too: this one sends no more after it, and a packet may be lost */
+        }
         snprintf(over_text, sizeof over_text, "%s", data_mine == 0 || data_theirs == 0
                  ? "One side's game data could not be read."
                  : "The two sides' game data differ (another dump or version of the ROM or disc).");
@@ -1782,11 +1796,7 @@ static int check_data(void) {
     }
     if ((!(data_have && data_acked) || data_owed) && t - data_last > 250) {
         data_owed = 0;
-        unsigned char p[DATA_SIZE];
-        int k = header(p, M_DATA);
-        put64(p + k, data_mine), k += 8;
-        p[k++] = (unsigned char)(data_have | (data_have && data_acked) << 1);   /* have theirs; done */
-        seal_to(peer, p, k);
+        send_data();
         data_last = t;
     }
     return 1;
@@ -2132,7 +2142,7 @@ static int frame_turn(HOST_INPUT* in, int test_run) {
             snprintf(over_text, sizeof over_text, "The connection to the other player was lost.");
             host_log("netplay: %s", started ? "no frame for 10 s" : "not started in 60 s");
             over_why = started ? "lost" : "never";
-            over = 1;
+            over = gone = 1;
         }
     }
     if (role != STRESS && started) {
@@ -2242,8 +2252,9 @@ void net_poll(void) {
 }
 
 /* for a front whose frames can take any time (the PC's): GekkoNet's frames ahead (each side's half of the gap,
-   averaged), as frames up to 10% longer when ahead or shorter when behind, from a quarter frame on. It keeps the
-   gap near none, so a front that can only leave frames out (net_slow) seldom has to. */
+   averaged), as frames up to 5% longer when ahead or shorter when behind, from a quarter frame on. It keeps the
+   gap near none, so a front that can only leave frames out (net_slow) seldom has to. The sound's pitch goes with it:
+   5% is less than a semitone. */
 double net_pace(void) {
     float ahead;
     if (gs == NULL || role == STRESS || !started) {
@@ -2252,7 +2263,7 @@ double net_pace(void) {
     gk_take();
     ahead = gekko_frames_ahead(gs);
     gk_give();
-    ahead = ahead > 4 ? 4 : ahead < -4 ? -4 : ahead;
+    ahead = ahead > 2 ? 2 : ahead < -2 ? -2 : ahead;
     return ahead >= 0.25f || ahead <= -0.25f ? 0.025 * ahead : 0;
 }
 
@@ -2286,10 +2297,14 @@ int net_wait_holds(void) {
 /* a wait isn't owed: this side is three quarters of a frame or more ahead of the other, so it can't make the wait up.
    A side nearer even still catches up after a wait, which both sides may have shared (a late packet) */
 int net_wait_free(void) {
+    float ahead;
     if (gs == NULL || role == STRESS || !started) {
         return 0;
     }
-    return gekko_frames_ahead(gs) >= 0.75f;
+    gk_take();
+    ahead = gekko_frames_ahead(gs);
+    gk_give();
+    return ahead >= 0.75f;
 }
 
 double net_slow(void) {
@@ -2444,6 +2459,14 @@ const char* net_end_text(void) {
     return text;
 }
 
+static void poll_for(double ms) {
+    double until = now_ms() + ms;
+    while (now_ms() < until) {
+        gekko_network_poll(gs);
+        front->sleep_ms(5);
+    }
+}
+
 void net_report(void) {
     GekkoRollbackStats r;
     NET_UDP_COUNTS calls;
@@ -2560,14 +2583,13 @@ void net_report(void) {
         fclose(frames_file);
         frames_file = NULL;
     }
-    if (role != STRESS && !over) {
+    if (role != STRESS && !gone) {
         /* the other side told now, not at its timeout: a few times, as a packet may be lost */
-        double until = now_ms() + LEAVE_MS;
-        gekko_disconnect_actor(gs, local);
-        while (now_ms() < until) {
-            gekko_network_poll(gs);
-            front->sleep_ms(5);
+        if (over_why != NULL) {
+            poll_for(LAST_WORD_MS);
         }
+        gekko_disconnect_actor(gs, local);
+        poll_for(LEAVE_MS);
     }
     if (relayed) {
         relay_close();
@@ -2582,8 +2604,18 @@ void net_report(void) {
     crypto_wipe(own_secret, sizeof own_secret);
 }
 
+static void end_note(void) {
+    if (role != OFF && role != STRESS) {
+        double s = (st.last_ms - st.first_ms) / 1000;
+        ended_why = over_why != NULL ? over_why : !started ? "never" : over ? "left" : "quit";
+        ended_s = s > PLAYED_MOST ? PLAYED_MOST : (int)s;
+    }
+}
+
 const char* net_end_why(int* seconds) {
-    const char* why = ended_why != NULL ? ended_why : "never";
+    const char* why;
+    end_note();
+    why = ended_why != NULL ? ended_why : "never";
     *seconds = ended_why != NULL ? ended_s : 0;
     ended_why = NULL;
     return why;
@@ -2597,11 +2629,7 @@ void net_close(void) {
     if (gs != NULL) {
         net_report();
     }
-    if (role != OFF && role != STRESS) {
-        double s = (st.last_ms - st.first_ms) / 1000;
-        ended_why = over_why != NULL ? over_why : !started ? "never" : over ? "left" : "quit";
-        ended_s = s > PLAYED_MOST ? PLAYED_MOST : (int)s;
-    }
+    end_note();
     if (relayed) {
         relay_close();
     }
@@ -2648,7 +2676,7 @@ void net_close(void) {
     stun_last = 0;
     rolling_sum = 0;
     peer_catches_up = 0;
-    local = booted = started = over = 0;
+    local = booted = started = over = gone = 0;
     next = adv_frame = 0;
     cut_from = 0;
     coin_for = (unsigned)-1, coin_left = 0;

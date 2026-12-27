@@ -541,6 +541,10 @@ static uint64_t mono_ns(void)
 static uint64_t swapped_at;
 static volatile uint32_t swaps; /* (the frame record's: the driver's frame that shows a row's picture) */
 
+/* netplay's refreshes given up while the picture stays up, which the next swap waits for besides its own: waited for by
+   the clock alone the driver's queue empties, the swaps after come back sooner and the frame is made up again */
+static int hold;
+
 static void wait_refresh(void)
 {
     uint64_t period = (uint64_t)(1e9 / display_hz()), now = mono_ns();
@@ -574,6 +578,10 @@ static void present(void)
                         filter_given >= 0 ? filter_given : mister_menu_linear());
     if (r == 2) { /* (drawn into the window directly, and nothing new: the last picture stays up) */
         if (!own_pace) {
+            if (net_on() && mister_net_held() && hold < 3) {
+                hold++;
+                SDL_GL_SetSwapInterval(1 + hold);
+            }
             wait_refresh();
         }
         return;
@@ -591,6 +599,10 @@ static void present(void)
         window_shot = NULL;
     }
     SDL_GL_SwapWindow(window);
+    if (hold > 0) {
+        hold = 0;
+        SDL_GL_SetSwapInterval(1);
+    }
     swapped_at = mono_ns();
     swaps++;
 }
@@ -1014,6 +1026,7 @@ int main(int argc, char **argv)
         if ((net_over() || left) && joy != NULL) {
             exit_code = CFJ_RESTART_EXIT; /* (the player's own game again, after the session) */
         }
+        lobby_meet_cut(); /* first of all, as a new core may cut the rest short */
         mister_net_end();
     }
     lobby_close();

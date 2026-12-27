@@ -93,7 +93,7 @@ ports/port/ext/monocypher/LICENCE.md	gibletto/cvs2-naomi-dc	ports/port/ext/monoc
 ports/port/ext/monocypher/monocypher.c	gibletto/cvs2-naomi-dc	ports/port/ext/monocypher/monocypher.c		taken as it is: a third-party library
 ports/port/ext/monocypher/monocypher.h	gibletto/cvs2-naomi-dc	ports/port/ext/monocypher/monocypher.h		taken as it is: a third-party library
 ports/port/front/front_config.c	gibletto/cvs2-naomi-dc	ports/port/sdl/start.c		adapted: cfj.cfg's half (read, the template, set), each platform's own settings after the shared ones
-ports/port/front/lobby_view.c	gibletto/cvs2-naomi-dc	ports/port/sdl/lobby_view.c		adapted: this game's editions, no game page; a 448-line page for the MiSTer
+ports/port/front/lobby_view.c	gibletto/cvs2-naomi-dc	ports/port/sdl/lobby_view.c		adapted: this game's editions, no game page; a 448-line page for the MiSTer; its long note's cut (say_note) from a later one
 ports/port/front/lobby_view.h	gibletto/cvs2-naomi-dc	ports/port/sdl/lobby_view.h		adapted: as it is
 ports/port/front/menu.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_sdl.c		adapted: its drawing and working without SDL, for every platform: logical buttons, a pointer, a frame of any size; the rows and their values the platform's
 ports/port/front/menu_font.c	gibletto/cvs2-naomi-dc	ports/port/sdl/menu_font.c		adapted: as it is

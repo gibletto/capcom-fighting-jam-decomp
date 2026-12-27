@@ -13,6 +13,8 @@ int mister_net_start(volatile CfjJoyShm *page, double display_hz, void (*set_rat
 /* a vsync in the session: the frame run with the pads (1), after any a correction runs again, or none (0: the
    session waits for the other side, or a frame is left out for a clock running ahead), the picture then shown again */
 int mister_net_frame(int test_run);
+/* its last vsync without a frame is a refresh given up, which the frames after it aren't to make up */
+int mister_net_held(void);
 /* once a frame, after the picture: a poll, then the ping and the state for the OSD */
 void mister_net_show(void);
 /* a session begun inside the program: the lobby's match (LOBBY_MATCHED), or one from the menu */

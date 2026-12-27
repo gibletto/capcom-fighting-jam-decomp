@@ -662,12 +662,16 @@ static int meet(const char* side, const char* id, const char* with) {
     return 1;
 }
 
-void lobby_meet_end(void) {
+void lobby_meet_cut(void) {
     if (meet_id[0] != 0) {
         int seconds;
         const char* why = net_end_why(&seconds);
         report_end(why, seconds);
     }
+}
+
+void lobby_meet_end(void) {
+    lobby_meet_cut();
     link_close(login_sock);
     login_sock = NULL;
     link_close(meet_sock);

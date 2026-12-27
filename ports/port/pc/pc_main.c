@@ -511,6 +511,7 @@ int main(int argc, char **argv)
         }
         while (((!paused && !front_paused()) || net_on()) && running && now >= next && ran < 2) {
             Uint64 t0 = SDL_GetPerformanceCounter();
+            double slow;
 
             set_input();
             if (net_on()) {
@@ -532,11 +533,15 @@ int main(int argc, char **argv)
             } else if (!host_frame() || (have_frames && host_vsyncs >= (unsigned)host_frames())) {
                 running = 0;
             }
-            pc_audio_frame();
+            slow = net_on() ? net_pace() : 0.0;
+            pc_audio_frame(slow);
             front_frame();
             busy += SDL_GetPerformanceCounter() - t0;
             frames_second++;
-            next += (Uint64)(freq / FRAME_HZ * (1.0 + (net_on() ? net_pace() : 0.0)));
+            next += (Uint64)(freq / FRAME_HZ * (1.0 + slow));
+            if (slow > 0 && now > next) {
+                next = now; /* ahead of the other side: nothing more to make up */
+            }
             ran++;
         }
         if (ran != 0 || paused || front_paused()) {
@@ -579,6 +584,8 @@ int main(int argc, char **argv)
     }
     if (net_on()) {
         const char *said = net_end_text();
+
+        lobby_meet_cut(); /* into the file before the goodbye, which takes a moment */
 
         if (said[0] != 0) {
             host_log("netplay: %s", said);

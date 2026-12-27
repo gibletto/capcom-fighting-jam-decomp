@@ -119,7 +119,7 @@ static double queued_frames(void)
     return SDL_GetAudioStreamQueued(out) / 4.0 / (SND_RATE * snd_base_us() / 1e6);
 }
 
-static void play(const int16_t *s, int n)
+static void play(const int16_t *s, int n, double slow)
 {
     static int16_t buf[2 * 1024];
     static const int16_t quiet[2 * 4096];
@@ -150,6 +150,7 @@ static void play(const int16_t *s, int n)
     level = level < 0 ? frames : level + (frames - level) * 0.05;
     stretch = (TARGET - level) * 0.0025;
     stretch = stretch > 0.005 ? 0.005 : stretch < -0.005 ? -0.005 : stretch;
+    stretch += slow;
     SDL_SetAudioStreamFrequencyRatio(out, (float)(1.0 / (1.0 + stretch)));
     for (i = 0; i < n * 2; i++) {
         int v = s[i] * volume / 100;
@@ -163,14 +164,16 @@ static void play(const int16_t *s, int n)
     played++;
 }
 
-/* the blanks run since the last call, each once (netplay's run again are left out) */
-void pc_audio_frame(void)
+/* the blanks run since the last call, each once (netplay's run again are left out). slow: how much longer than its
+   own time each lasts, as a part (netplay keeping the two sides together); the sound is as much longer, or the queue
+   would fill or run dry */
+void pc_audio_frame(double slow)
 {
     const int16_t *s;
     int n;
 
     while ((n = snd_heard(&s)) > 0) {
-        play(s, n);
+        play(s, n, slow);
     }
 }
 

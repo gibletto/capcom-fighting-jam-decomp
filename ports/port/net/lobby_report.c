@@ -33,19 +33,31 @@ static int number(const REPORT* r) {
     return strncmp(r->text, "REPORT ", 7) == 0 ? atoi(r->text + 7) : 0;
 }
 
-/* the file: a line each, the server, the match and what's said. It's gone once they all are */
+/* the file: a line each, the server, the match and what's said. It's gone once they all are. Written beside the old one
+   first, which stays till the new one is whole */
 static void keep(void) {
+    char tmp[sizeof path + 4];
     FILE* f;
-    int i;
+    int i, whole;
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
     if (nlist == 0) {
+        remove(tmp);
         remove(path);
         return;
     }
-    f = link_secret_file(path);
+    f = link_secret_file(tmp);
+    whole = f != NULL;
     for (i = 0; f != NULL && i < nlist; i++) {
-        fprintf(f, "%s %s %s\n", at, list[i].id, list[i].text);
+        whole = fprintf(f, "%s %s %s\n", at, list[i].id, list[i].text) > 0 && whole;
     }
-    if (f == NULL || fclose(f) != 0) {
+    whole = f != NULL && fclose(f) == 0 && whole;
+    if (whole) {
+        remove(path);
+        whole = rename(tmp, path) == 0;
+    } else {
+        remove(tmp);
+    }
+    if (!whole) {
         log_line("lobby: finished games not sent yet couldn't be saved");
     }
 }
@@ -60,7 +72,12 @@ void report_start(const char* file, const char* server, void (*log)(const char* 
     snprintf(path, sizeof path, "%s", file);
     snprintf(at, sizeof at, "%s", server);
     if ((f = fopen(path, "r")) == NULL) {
-        return;
+        /* cut off between the old file's removal and the new one's name (keep) */
+        char tmp[sizeof path + 4];
+        snprintf(tmp, sizeof tmp, "%s.tmp", path);
+        if ((f = fopen(tmp, "r")) == NULL) {
+            return;
+        }
     }
     while (nlist < WAITING && fgets(line, sizeof line, f) != NULL) {
         REPORT* r = &list[nlist];

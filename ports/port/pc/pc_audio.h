@@ -13,7 +13,7 @@ const char *pc_audio_output(int i);
 /* the output named, at once (NULL: the default) */
 void pc_audio_use(const char *name);
 /* the game's last frame's sound queued: after each host_frame */
-void pc_audio_frame(void);
+void pc_audio_frame(double slow);
 void pc_audio_close(void);
 
 #endif

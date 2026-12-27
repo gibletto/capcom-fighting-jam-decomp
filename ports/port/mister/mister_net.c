@@ -30,6 +30,7 @@ static volatile CfjJoyShm *page;
 static uint32_t cancel_seen;
 static double step;
 static unsigned left_out;
+static int held;
 
 static double now_ms(void)
 {
@@ -300,17 +301,25 @@ int mister_net_frame(int test_run)
     if (step >= 1.0) {
         step -= 1.0;
         left_out++;
+        held = 1;
         net_keep_presses(&in);
         net_poll();
         return 0;
     }
     if (!net_frame(&in, test_run)) {
         net_keep_presses(&in);
+        held = net_wait_holds();
         net_poll();
         return 0;
     }
+    held = 0;
     net_poll();
     return 1;
+}
+
+int mister_net_held(void)
+{
+    return held;
 }
 
 void mister_net_show(void)
